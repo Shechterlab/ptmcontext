@@ -124,19 +124,32 @@
     const btn = wrap.querySelector('button'),
       menu = wrap.querySelector('ul'),
       items = [...menu.querySelectorAll('a')];
+    // the open menu is a child of <body>, placed against the window: no header overflow clips it and no sticky bar covers it
+    const place = () => {
+      const vw = document.documentElement.clientWidth,
+        vh = window.innerHeight,
+        b = btn.getBoundingClientRect();
+      menu.style.maxWidth = `${vw - 16}px`;
+      const w = menu.offsetWidth,
+        left = Math.max(8, Math.min(b.right - w, vw - 8 - w)),
+        top = Math.min(b.bottom + 6, vh - 48);
+      menu.style.left = `${left}px`;
+      menu.style.top = `${top}px`;
+      menu.style.maxHeight = `${vh - top - 8}px`;
+    };
     const open = (at) => {
       refresh(items);
+      document.body.append(menu);
+      menu.classList.add('floating');
       menu.hidden = false;
-      // keep the open menu inside the window: a bar short of room can put the button near the edge
-      menu.style.right = '';
-      const r = menu.getBoundingClientRect(),
-        over = r.right - (document.documentElement.clientWidth - 8);
-      if (over > 0) menu.style.right = `${over}px`;
+      place();
       btn.setAttribute('aria-expanded', 'true');
-      (items[at] || items.find((a) => a.getAttribute('aria-current')) || items[0]).focus();
+      (items[at] || items.find((a) => a.getAttribute('aria-current')) || items[0]).focus({ preventScroll: true });
     };
     const close = (back) => {
       menu.hidden = true;
+      menu.classList.remove('floating');
+      wrap.append(menu);
       btn.setAttribute('aria-expanded', 'false');
       if (back) btn.focus();
     };
@@ -177,9 +190,14 @@
       if (acc()) hasProtein(site, acc()).then(go);
       else go(false);
     });
-    document.addEventListener('click', (e) => {
-      if (!menu.hidden && !wrap.contains(e.target)) close(false);
+    document.addEventListener('pointerdown', (e) => {
+      if (!menu.hidden && !wrap.contains(e.target) && !menu.contains(e.target)) close(false);
     });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !menu.hidden) close(true);
+    });
+    window.addEventListener('resize', () => menu.hidden || place());
+    window.addEventListener('scroll', () => menu.hidden || place(), { passive: true });
   };
   // from a selection that has a search: "Same genes in <other explorer>", each the other explorer's address with this q=
   // (not its filters, which that explorer may not have). The list is sites.json, read once; the bar is drawn again when it is in.
