@@ -8949,10 +8949,6 @@ details.sc-vars[open] > summary {
     white-space: nowrap;
     flex: none;
   }
-  .dock .site-switch-list {
-    right: 0;
-    left: auto;
-  }
   .dock .wrap {
     gap: 1rem;
   }
@@ -9620,6 +9616,13 @@ a.btn:hover {
 .site-switch-list[hidden] {
   display: none;
 }
+.site-switch-list.floating {
+  position: fixed;
+  z-index: 100000;
+  right: auto;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
 .site-switch-list a {
   display: flex;
   align-items: center;
@@ -9669,12 +9672,6 @@ a.btn:hover {
   color: inherit;
   font-size: 1.2rem;
   cursor: pointer;
-}
-@media (max-width: 640px) {
-  .site-switch-list {
-    right: auto;
-    left: 0;
-  }
 }
 
 /* Sections sidebar: group headings and question families are disclosures (a caret, open only around the current page) */
