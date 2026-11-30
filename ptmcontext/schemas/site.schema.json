@@ -4006,6 +4006,10 @@
                     "type": "string",
                     "description": "a column of the citation box's lookup table, for each value"
                   },
+                  "table_lookup": {
+                    "type": "string",
+                    "description": "lookup: a website.tables lookup table of its own (default: the citation box's)"
+                  },
                   "analysis": {
                     "type": "string",
                     "description": "a residue question's classes"
@@ -7407,6 +7411,10 @@
                   "lookup": {
                     "type": "string",
                     "description": "a column of the citation box's lookup table, for each value"
+                  },
+                  "table_lookup": {
+                    "type": "string",
+                    "description": "lookup: a website.tables lookup table of its own (default: the citation box's)"
                   },
                   "analysis": {
                     "type": "string",

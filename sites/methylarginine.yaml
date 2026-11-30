@@ -2241,6 +2241,7 @@ website:                  # the look and words of the website (ptmc web); layout
       - {name: arg_odds_q, attribute: arg_enrichment_q}
       - {name: sites_in_idr, classes: {analysis: disorder, classes: [disordered]}}
       - {name: condensates, attribute: condensates}
+      - {name: condensate_names, attribute: condensates, lookup: name, table_lookup: condensates}
       - {name: disease_families_by_enriched_terms, attribute: disease_families}
       - {name: disease_family_gene_sets, attribute: disease_family_terms}
       - {name: als_ftd_audited_gene, attribute: als_ftd_gene}
