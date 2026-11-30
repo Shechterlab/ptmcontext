@@ -8561,7 +8561,27 @@
                                     "values": {
                                       "type": "object",
                                       "additionalProperties": {
-                                        "type": "string"
+                                        "oneOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "title",
+                                              "partner_class"
+                                            ],
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "title": {
+                                                "type": "string"
+                                              },
+                                              "partner_class": {
+                                                "type": "string"
+                                              }
+                                            }
+                                          }
+                                        ]
                                       }
                                     }
                                   }

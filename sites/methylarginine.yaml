@@ -3417,7 +3417,7 @@ website:                  # the look and words of the website (ptmc web); layout
               title: Protein partners (STRING)
               question: Which PRMTs and reader-domain proteins associate with the methylated proteins?
               blocks:
-                - {kind: bars, table: string, label: partner, partner: partner_accession, groups: {column: classes, values: {prmt: Protein arginine methyltransferases, tudor: Tudor-domain proteins, wd40: WD40-repeat proteins, phd: PHD-finger proteins}}, top: 12}
+                - {kind: bars, table: string, label: partner, partner: partner_accession, groups: {column: classes, values: {prmt: Protein arginine methyltransferases, reader_tudor: {title: Methylarginine-reading Tudor proteins, partner_class: reader_tudor}, tudor_other: {title: Other Tudor-domain proteins, partner_class: tudor_other}, wd40: WD40-repeat proteins, phd: PHD-finger proteins}}, top: 12}
             - id: ix-wr
               title: PRMTs and Tudor proteins with shared protein partners
               question: Which methylated proteins are bound by both a PRMT and a Tudor-domain protein?
