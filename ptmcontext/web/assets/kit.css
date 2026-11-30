@@ -2294,6 +2294,21 @@ body.has-selection .tabs {
 .rows-wrap {
   position: relative;
 }
+.map-opt {
+  display: none;
+}
+@media (max-width: 700px) {
+  .map-opt {
+    display: inline-flex;
+  }
+  .map-ctl:not(.opts-open) .map-opt-item {
+    display: none;
+  }
+  .map-ctl:not(.opts-open) {
+    margin: 0;
+    gap: 0;
+  }
+}
 .rows-menu {
   position: absolute;
   z-index: 25;
@@ -10490,6 +10505,31 @@ html[data-density] .sites-tbl .cv {
   }
   .pgroup {
     padding-left: 0.25rem;
+  }
+  /* a section's count goes under its name instead of squeezing the name onto two lines */
+  .pgroup > summary,
+  .pfold > summary {
+    flex-wrap: wrap;
+    gap: 0 0.6rem;
+  }
+  .pgroup > summary h2,
+  .pfold > summary h3 {
+    flex: 1 1 0;
+    min-width: 8rem;
+  }
+  .pgroup > summary .fsum,
+  .pfold > summary .fsum {
+    flex-basis: 100%;
+    padding-left: 1.9rem;
+  }
+  .pfold > summary {
+    padding: 0.5rem 0.6rem;
+  }
+  .pgroup > summary {
+    padding: 0.25rem 0;
+  }
+  .pgroup-tools {
+    margin: 0.2rem 0;
   }
 }
 

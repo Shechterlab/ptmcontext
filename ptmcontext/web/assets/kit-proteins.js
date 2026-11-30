@@ -282,7 +282,7 @@
     siteName: (pos) => siteOf(byAcc[PV.acc] || PV.lightP || { acc: PV.acc }, pos),
   });
   const mapExp = (kinds) =>
-    K.expBar(kinds, 'mexp', 'the map', 'sources').replace(/<\/div>$/, (K.map?.exportOpts?.() || '') + '</div>');
+    K.expBar(kinds, 'mexp', 'the map', 'sources').replace(/<\/div>$/, (K.map?.exportOpts?.() || '') + (K.map?.optsButton?.() || '') + '</div>');
   function drawMap() {
     const el = document.getElementById('pmap');
     if (el && PV.rec) K.map.render(el, mapCtx());
@@ -2474,8 +2474,11 @@
       // the first sentence, and the rest behind More
       const fnAll = texts.join(' '),
         cut = fnAll.search(/\.\s+(?=\S)/),
-        fnFirst = cut < 0 ? fnAll : fnAll.slice(0, cut + 1),
-        fnRest = cut < 0 ? '' : fnAll.slice(cut + 1).trim();
+        first1 = cut < 0 ? fnAll : fnAll.slice(0, cut + 1),
+        // the first sentence's PubMed references go behind More with the rest
+        fnRefs = first1.match(/\((?:PubMed:\d+|[,;\s])+\)/g) || [],
+        fnFirst = first1.replace(/\s*\((?:PubMed:\d+|[,;\s])+\)/g, ''),
+        fnRest = [...fnRefs, cut < 0 ? '' : fnAll.slice(cut + 1).trim()].filter(Boolean).join(' ');
       fill(
         'fn',
         texts.length
