@@ -10444,9 +10444,7 @@ html[data-density] .sites-tbl .cv {
   border-top: 1px solid var(--line);
   padding: 0.3rem 0 0.45rem;
 }
-.sc-group:first-of-type {
-  border-top: 0;
-}
+/* each group is its own section of the card, in website.protein.card.blocks order, so each keeps its rule */
 .sc-group > summary {
   cursor: pointer;
   font-size: 0.78rem;

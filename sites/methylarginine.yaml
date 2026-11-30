@@ -1721,32 +1721,35 @@ website:                  # the look and words of the website (ptmc web); layout
           - {analysis: depmap_dependency, title: Cancer cell dependency (DepMap)}
       - name: Classes and pathways
         about: "Protein classes, pathways and condensates of the methylated proteins."
+        show: 3
         cards:
           - {analysis: panther_group, title: "Protein classes (PANTHER), grouped"}
           - {analysis: reactome_top_level, title: Reactome pathways (top level), rows: 4}
-          - {analysis: panther_subclass}
           - {analysis: condensate_proteome, title: Biomolecular condensates, order: q}   # the proteome background, by evidence: a small condensate reaches the largest fold when every member is methylated
+          - {analysis: panther_subclass}
           - {analysis: condensate_role, title: Driver or client in condensates}
       - name: Enzymes and readers
         about: "The enzymes that add methyl groups, the proteins that read them, and what happens when the enzymes are blocked."
         #  counted from the partner classes (website.search.partners), not tested
         links: [interactions, network]
         cards:
-          - reader_classes
           - {analysis: perturbations, wide: true}
+          - reader_classes
       - name: Other modifications
         about: "Whether methylated arginines are near other modifications (phosphosites and methyllysines), within 10 residues."
+        show: 2
         cards:
           - {analysis: near_phospho}
-          - {analysis: near_phospho_high}
           - {analysis: near_methyllysine}
+          - {analysis: near_phospho_high}
       - name: Position in the protein
         about: "Where in the protein the methylated arginines are: motifs, folded or disordered parts, domains."
+        show: 4
         cards:
-          - {analysis: structure_context}
-          - {analysis: idr_charge}
           - {analysis: domain_class, title: Nearest domain class}
+          - {analysis: structure_context}
           - {analysis: motif, title: Sequence motifs}
+          - {analysis: idr_charge}
           - {analysis: sticker_context_3}
           - {analysis: sticker_context_5}
           - {analysis: sticker_context_3_idr}
@@ -1754,9 +1757,10 @@ website:                  # the look and words of the website (ptmc web); layout
           - {analysis: which_factor, wide: true}
       - name: More questions
         about: "Further protein classes, pathways, cell maps and maps of bound RNAs, one question each."
-        cards: [panther_class, {analysis: condensate, order: q}, {analysis: reactome_pathway, title: Reactome pathways (all levels)},
-                {analysis: hpa_location, title: Human Protein Atlas locations}, cell_hcm_compartment, cell_hcm_domain, cell_organelle_ip, cell_chromatin,
-                eclip_rna_apexseq, eclip_gene_tsaseq, eclip_gene_hic, disorder, domain_context]
+        show: 5
+        cards: [disorder, {analysis: hpa_location, title: Human Protein Atlas locations}, cell_hcm_compartment, domain_context,
+                {analysis: condensate, order: q}, panther_class, {analysis: reactome_pathway, title: Reactome pathways (all levels)},
+                cell_hcm_domain, cell_organelle_ip, cell_chromatin, eclip_rna_apexseq, eclip_gene_tsaseq, eclip_gene_hic]
       - name: Studies and databases
         about: "Which studies and databases reported the sites."
         #  counted, not tested (website.counts)
@@ -2587,25 +2591,25 @@ website:                  # the look and words of the website (ptmc web); layout
     complex_names:         # complexes and families a writer name must never resolve to one protein (they link to a UniProt search)
       [AMPK, CK2, CK1, IKK, PKA, PKC, CaMKII, CDK, MAPK, ERK, PP2A, PP1]
     open_partners: true    # the Interaction partners fold is open when the protein has partners in the site's table
-    order: [p-map, p-sitetab, p-sites, p-cell, p-cond, p-dis, p-dependency, p-mutations, p-germline, p-kinds, p-cc, p-ix, p-na, p-ptm, p-cluster, p-regions, p-seq, p-pert, p-exp, p-cons, p-struct]   # the page's order, as the Overview's sections
+    order: [p-map, p-sitetab, p-sites, p-cell, p-cond, p-dis, p-mutations, p-germline, p-dependency, p-kinds, p-ix, p-cc, p-na, p-ptm, p-regions, p-cluster, p-seq, p-struct, p-cons, p-pert, p-exp]   # the page's order, as the Overview's sections
     groups:                # the headings in the Overview's order: location, disease, classes, interactions, other modifications, position, then the experiments (website.protein.groups)
       - {id: g-overview, title: Map and summary, folds: [p-map, p-sitetab, p-sites]}
       - {id: g-location, title: Localization, switch: true, folds: [p-cell, p-cond]}
-      - {id: g-disease, title: Disease associations and mutations, switch: true, folds: [p-dis, p-dependency, p-mutations, p-germline]}
+      - {id: g-disease, title: Disease associations and mutations, switch: true, folds: [p-dis, p-mutations, p-germline, p-dependency]}
       - {id: g-classes, title: Classes and pathways, switch: true, folds: [p-kinds]}
-      - {id: g-binding, title: Interactions, folds: [p-cc, p-ix, p-na]}
+      - {id: g-binding, title: Interactions, folds: [p-ix, p-cc, p-na]}
       - {id: g-modifications, title: Other modifications, folds: [p-ptm]}
-      - {id: g-position, title: Position in the protein, folds: [p-cluster, p-regions, p-seq]}
-      - {id: g-evidence, title: "Experiments, conservation and structure", folds: [p-pert, p-exp, p-cons, p-struct]}
+      - {id: g-position, title: Position in the protein, folds: [p-regions, p-cluster, p-seq]}
+      - {id: g-evidence, title: "Experiments, conservation and structure", folds: [p-struct, p-cons, p-pert, p-exp]}
     headings:              # the cards front end's folds under labeled headings, each fold in its group; "switch" adds the This protein / Dataset context switch
       - {id: h-ix, title: Interactions, folds: [p-cc, p-na]}
       - {id: h-sites, title: Sites and structure, folds: [p-pert, p-exp]}
-      - {id: h-context, title: Protein context, switch: true, folds: [p-cond, p-dis, p-dependency, p-mutations, p-germline, p-kinds, p-regions, p-cons]}
+      - {id: h-context, title: Protein context, switch: true, folds: [p-cond, p-dis, p-mutations, p-germline, p-dependency, p-kinds, p-regions, p-cons]}
       - {id: h-seq, title: Sequence features, folds: [p-cluster, p-ptm, p-seq]}
     context:               # the sets a fold lists for the protein, each tested across the dataset (the Dataset context view)
       p-cond: [condensate_proteome, hpa_location]
       p-dis: [disease_ontology]
-    open: [p-map]   # the map opens, every other fold is shut
+    open: [p-map, p-sitetab, p-cell]   # the folds that start open; the others are shut
     cards:                 # the context cards (kit-pcards.js; CONTRACTS.md, Protein page cards), each from the tables above
       location:
         title: Condensates and HPA location
@@ -2800,6 +2804,8 @@ website:                  # the look and words of the website (ptmc web); layout
       - {analysis: condensate_proteome, best: true, label: "CD-CODE condensates, with {class}", kind: Condensates, glyph: drops, opens: p-kinds}
       - {analysis: disease_ontology, branches: true, label: Disease Ontology branches, kind: Disease, glyph: cross, opens: p-kinds, hide_in: cards}
     card:                  # the site card: its blocks, each reading an attribute or a table above (a block without its data is absent)
+      blocks: [site, interactions, variants, experiments, records, questions]   # under the summary, first to last: position, interactions, mutations, experiments, sources, other attributes
+      open: [site]             # the summary and Position in the protein start open; ?open=sc-variants and ?open=sc-interactions open and scroll to their block
       labels: {states: Methylation state, calls: PRMT inhibitors, knockouts and knockdowns, changes: In cancers, reported: Reported by}
       hide: [perturbation, nucleic_acid, nucleic_acid_type, n_studies, partner_class]   # attributes the blocks show in full (calls, bound sequences; the study count the Reported by list gives; the partner classes the Writer and reader block gives)
       hide_questions: [cancer_change]        # questions whose row repeats a block (the changes in cancers, under Variants)

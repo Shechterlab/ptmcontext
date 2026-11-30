@@ -17,18 +17,21 @@ THEME = [
     'p-sitetab',
     'p-cond',
     'p-dis',
-    'p-dependency',
     'p-mutations',
     'p-germline',
+    'p-dependency',
     'p-kinds',
-    'p-cc',
     'p-ix',
+    'p-cc',
     'p-na',
     'p-ptm',
+    'p-regions',
     'p-cluster',
-    'p-pert',
-    'p-cons',
+    'p-seq',
     'p-struct',
+    'p-cons',
+    'p-pert',
+    'p-exp',
 ]
 
 
@@ -47,11 +50,34 @@ def test_sections_follow_the_theme_order_on_every_human_explorer():
         assert 'p-score' not in order and all('p-score' not in g['folds'] for g in p['groups']), site
         at = [order.index(x) for x in THEME]
         assert at == sorted(at), site
-        # the where-in-the-cell fold comes with the location, and starts closed
-        assert order.index('p-cell') < order.index('p-cond') and 'p-cell' not in p['open'], site
+        # the where-in-the-cell fold comes with the location; the map, the sites table and the cell fold start open
+        assert order.index('p-cell') < order.index('p-cond'), site
+        assert p['open'] == ['p-map', 'p-sitetab', 'p-cell'], site
         folds = [f for g in p['groups'] for f in g['folds']]
         assert folds == [x for x in order if x in folds] and sorted(folds) == sorted(order), site
         assert all(set(g) <= {'id', 'title', 'folds', 'switch'} for g in p['groups']), site
+
+
+def test_fold_order_within_the_groups_follows_the_vote():
+    want = {
+        'g-binding': ['p-ix', 'p-cc', 'p-na'],
+        'g-disease': ['p-dis', 'p-mutations', 'p-germline', 'p-dependency'],
+        'g-evidence': ['p-struct', 'p-cons', 'p-pert', 'p-exp'],
+        'g-position': ['p-regions', 'p-cluster', 'p-seq'],
+    }
+    for site in HUMAN:
+        groups = {g['id']: g['folds'] for g in protein(site)['groups']}
+        for gid, folds in want.items():
+            assert groups[gid] == folds, (site, gid)
+
+
+def test_site_card_blocks_are_a_config_list_with_position_open():
+    js = read('kit-proteins.js')
+    assert 'CC.blocks' in js and "(CC.open || ['site']).includes(id)" in js
+    for site in HUMAN:
+        card = protein(site)['card']
+        assert card['blocks'] == ['site', 'interactions', 'variants', 'experiments', 'records', 'questions'], site
+        assert card['open'] == ['site'], site
 
 
 def test_old_score_links_land_on_the_site_table():
