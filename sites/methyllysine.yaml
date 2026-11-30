@@ -2151,25 +2151,25 @@ website:                  # the look and words of the website (ptmc web); layout
       logo: true
       logo_mode: freq      # the logo's first stack is residue frequency, as the explorer's; bits is a switch
     open_partners: true
-    order: [p-map, p-sitetab, p-sites, p-cell, p-cond, p-dis, p-dependency, p-mutations, p-germline, p-kinds, p-cc, p-ix, p-na, p-ptm, p-cluster, p-regions, p-seq, p-pert, p-exp, p-cons, p-struct]   # the page's order, as the Overview's sections
+    order: [p-map, p-sitetab, p-sites, p-cell, p-cond, p-dis, p-mutations, p-germline, p-dependency, p-kinds, p-ix, p-cc, p-na, p-ptm, p-regions, p-cluster, p-seq, p-struct, p-cons, p-pert, p-exp]   # the page's order, as the Overview's sections
     groups:                # the headings in the Overview's order: location, disease, classes, interactions, other modifications, position, then the experiments (website.protein.groups)
       - {id: g-overview, title: Map and summary, folds: [p-map, p-sitetab, p-sites]}
       - {id: g-location, title: Localization, switch: true, folds: [p-cell, p-cond]}
-      - {id: g-disease, title: Disease associations and mutations, switch: true, folds: [p-dis, p-dependency, p-mutations, p-germline]}
+      - {id: g-disease, title: Disease associations and mutations, switch: true, folds: [p-dis, p-mutations, p-germline, p-dependency]}
       - {id: g-classes, title: Classes and pathways, switch: true, folds: [p-kinds]}
-      - {id: g-binding, title: Interactions, folds: [p-cc, p-ix, p-na]}
+      - {id: g-binding, title: Interactions, folds: [p-ix, p-cc, p-na]}
       - {id: g-modifications, title: Other modifications, folds: [p-ptm]}
-      - {id: g-position, title: Position in the protein, folds: [p-cluster, p-regions, p-seq]}
-      - {id: g-evidence, title: "Experiments, conservation and structure", folds: [p-pert, p-exp, p-cons, p-struct]}
+      - {id: g-position, title: Position in the protein, folds: [p-regions, p-cluster, p-seq]}
+      - {id: g-evidence, title: "Experiments, conservation and structure", folds: [p-struct, p-cons, p-pert, p-exp]}
     headings:              # the cards front end's folds under labeled headings, each fold in its group; "switch" adds the This protein / Dataset context switch
       - {id: h-ix, title: Interactions, folds: [p-cc, p-na]}
       - {id: h-sites, title: Sites and structure, folds: [p-pert, p-exp]}
-      - {id: h-context, title: Protein context, switch: true, folds: [p-cond, p-dis, p-dependency, p-mutations, p-germline, p-kinds, p-regions, p-cons]}
+      - {id: h-context, title: Protein context, switch: true, folds: [p-cond, p-dis, p-mutations, p-germline, p-dependency, p-kinds, p-regions, p-cons]}
       - {id: h-seq, title: Sequence features, folds: [p-cluster, p-ptm, p-seq]}
     context:               # the sets a fold lists for the protein, each tested across the dataset (the Dataset context view)
       p-cond: [condensate_proteome, hpa_location]
       p-dis: [disease_ontology]
-    open: [p-map]   # the map opens, every other fold is shut
+    open: [p-map, p-sitetab, p-cell]   # the folds that start open; the others are shut
     map:
       combined_marks: {default: folded}   # one "All modifications" block (a thin lane for each modification, the site's own first); the rows of the context marks fold behind it
       default_off: [ptm]                  # the gray live UniProt row (glycosylation, lipidation, cross-links, other) starts off: the Rows menu turns it on

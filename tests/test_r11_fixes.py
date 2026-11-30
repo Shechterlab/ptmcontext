@@ -37,7 +37,7 @@ def test_the_cancer_card_is_two_cards_and_the_old_fold_id_opens_the_mutations_ca
         prot = yaml.safe_load((ROOT / 'sites' / f'{site}.yaml').read_text())['website']['protein']
         folds = [f for g in prot['groups'] for f in g['folds']]
         assert 'p-depmap' not in prot['order'] and 'p-depmap' not in folds, site
-        assert folds.index('p-mutations') + 1 == folds.index('p-germline') > folds.index('p-dependency'), site
+        assert folds.index('p-mutations') + 1 == folds.index('p-germline') < folds.index('p-dependency'), site
         assert prot['cards']['dependency']['title'] == 'Cancer cell dependency (DepMap)', site
 
 
