@@ -1658,6 +1658,14 @@
     ['germline', 'p-germline', `${K.srcName('ClinVar')} and ${K.srcName('gnomAD')}`, germlineBuild],
   ].filter(([k]) => PC[k] || k === 'location_cell');
   const BUILD = { live: liveBuild };
+  // the condensates a protein is in, as its Condensates section lists them (the headline tile counts the same list)
+  K.pcCondensates = (acc) => {
+    const c = PC.location?.condensates,
+      tb = TB[acc];
+    if (!c || !tb) return null;
+    const names = LK[c.names] || {};
+    return { analysis: c.analysis, names: rows(tb, c.members).map((r) => names[r.condensate]?.name || r.condensate) };
+  };
   K.pcards = BUILD; // the cards' builders: (protein, record, tables) -> { html, sum }
   K.proteinFolds ||= [];
   for (const [key, id, title, build] of CARDS) {

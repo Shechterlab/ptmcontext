@@ -1370,14 +1370,16 @@
           if (!names.length) return '';
           const best = f.best ? bestRow(f.analysis, names) : null,
             setLab = (s) => (A[f.analysis].labels || {})[s] || s;
-          big = int(names.length);
+          const own = K.pcCondensates?.(p.acc),
+            all = own && own.analysis === f.analysis ? own.names : null;
+          big = int(all ? all.length : names.length);
           lab = fill(best ? f.label : String(f.label || A[f.analysis].title).replace(/,? ?with \{class\}/, ''), {
             cls: best ? setLab(best.category) : '',
           });
           tip =
-            `<b>${esc(p.gene || p.acc)}</b> is in ${int(names.length)}: ${esc(
-              names.slice(0, 12).map(setLab).join('; ')
-            )}${names.length > 12 ? ' …' : ''}` +
+            `<b>${esc(p.gene || p.acc)}</b> is in ${big}: ${esc(
+              (all || names.map(setLab)).slice(0, 12).join('; ')
+            )}${(all || names).length > 12 ? ' …' : ''}` +
             (best
               ? `<br>${esc(setLab(best.category))}: across this explorer, ${esc(W.marked)} proteins are ${esc(K.fxn(best.eff))}× over-represented ` +
                 `in it (q ${K.fq(best.q)})`
