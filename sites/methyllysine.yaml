@@ -712,7 +712,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
   - {id: motif, layer: motif, new: true}
   - {id: disorder, layer: disorder, title: Disorder context, family_label: All states, new: true}
   - {id: domain_context, layer: domain_context, new: true}
-  - {id: domain_class, layer: domain_class, with: {classes: sites/data/domain_classes.json}, new: true}
+  - {id: domain_class, layer: domain_class, with: {classes: sites/data/domain_classes.json}, new: true, title: Nearest domain class (InterPro)}
   - {id: structure_context, layer: structure_context, new: true}
   - {id: idr_charge, layer: idr_charge, new: true, title: Charge of disordered regions}   # not in the release: CIDER's charge classes of IDRs
   # Changes at the methyllysines in tumors and cell lines: a missense or stop change in at least one TCGA tumor (MC3) or DepMap

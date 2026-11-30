@@ -282,7 +282,10 @@
     siteName: (pos) => siteOf(byAcc[PV.acc] || PV.lightP || { acc: PV.acc }, pos),
   });
   const mapExp = (kinds) =>
-    K.expBar(kinds, 'mexp', 'the map', 'sources').replace(/<\/div>$/, (K.map?.exportOpts?.() || '') + (K.map?.optsButton?.() || '') + '</div>');
+    K.expBar(kinds, 'mexp', 'the map', 'sources').replace(
+      /<\/div>$/,
+      (K.map?.exportOpts?.() || '') + (K.map?.optsButton?.() || '') + '</div>'
+    );
   function drawMap() {
     const el = document.getElementById('pmap');
     if (el && PV.rec) K.map.render(el, mapCtx());
@@ -894,7 +897,7 @@
             }${
               amv?.n
                 ? `${pl != null ? ' · ' : ''}<span title="Mean ` +
-                  `AlphaMissense pathogenicity of the ${amv.n} substitutions of this residue">AlphaMissense ${(amv.sum / amv.n).toFixed(2)} <span class="muted">(${amCls(amv.sum / amv.n)})</span>${amDis ? ' <span class="muted">· disordered region: less reliable</span>' : ''}</span>`
+                  `AlphaMissense pathogenicity of the ${amv.n} substitutions of this residue">AlphaMissense ${(amv.sum / amv.n).toFixed(2)} <span class="muted">(${amCls(amv.sum / amv.n)}${amDis ? ', less reliable in a disordered region' : ''})</span></span>`
                 : ''
             }`,
             'AlphaFold DB: the model’s confidence at this residue and the mean AlphaMissense score of its substitutions (AlphaMissense is less reliable in disordered regions)'

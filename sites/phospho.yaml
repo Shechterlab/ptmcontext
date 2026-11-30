@@ -943,7 +943,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     sub: "Phosphotyrosines against the other tyrosines of the same proteins, by MobiDB disorder class: the residue's own background, as a tyrosine kinase class has no sequence pattern of its own here"
     only_in: {residues: Y}
   - {id: domain_context, layer: domain_context, new: true}
-  - {id: domain_class, layer: domain_class, with: {classes: sites/data/domain_classes.json}, new: true}
+  - {id: domain_class, layer: domain_class, with: {classes: sites/data/domain_classes.json}, new: true, title: Nearest domain class (InterPro)}
   - {id: structure_context, layer: structure_context, new: true}
   - {id: idr_charge, layer: idr_charge, new: true, title: Charge of disordered regions}   # not in the release: CIDER's charge classes of IDRs
 # Controls (CONTRACTS.md, Controls): questions repeated with one change each, shown on each question's page beside its
