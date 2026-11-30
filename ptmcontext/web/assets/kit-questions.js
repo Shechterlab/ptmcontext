@@ -122,7 +122,7 @@
     const shownOnly = rows.length > 0 && rows.every((r) => r.descriptive);
     const body =
       v.ontology && A[a.id].parents && !rows.some((r) => r.vs) && !shownOnly
-        ? ontologyBody(a, rows, v.ontology)
+        ? ontologyBody(a, rows, v.ontology, card)
         : K.cardBody(a, rows);
     return (
       sw +
@@ -157,7 +157,7 @@
   }
 
   // ---- an ontology: the short list, the tree, the table of every tested set ------------------------------------------
-  function ontologyBody(a, rows, o) {
+  function ontologyBody(a, rows, o, card) {
     const site = new Map(K.rowsFor(a, 'enricher').map((r) => [r.category, r])),
       R = new Map(rows.map((r) => [r.category, r]));
     const root = A[a.id].root,
@@ -208,10 +208,20 @@
     } else {
       const listed = [...site.keys()].filter((s) => enr(s) && size(s) >= (o.short || 50)),
         set = new Set(listed);
-      const specific = listed.filter((s) => ![...below(a.id, s)].some((x) => set.has(x))).sort(byFe);
+      // a card with `top`: the terms of its tile, in the tile's order
+      const top = !!card?.top && !!K.topTerms,
+        specific = top
+          ? K.topTerms(
+              rows.filter((r) => r.category !== root && site.has(r.category)),
+              A[a.id].parents,
+              [],
+              { ...card.top, n: undefined },
+              K.valOf
+            ).map((x) => x.row.category)
+          : listed.filter((s) => ![...below(a.id, s)].some((x) => set.has(x))).sort(byFe);
       if (specific.length)
         items.push(
-          ['head', `Enriched (q ≤ ${PADJ}): the most specific ${nouns}`],
+          ['head', `Enriched (q ≤ ${PADJ}): the ${top ? 'strongest' : 'most specific'} ${nouns}`],
           ...specific.map((s) => ['row', s, 0])
         );
       else items.push(['head', `No ${o.noun || 'set'} of ${int(o.short || 50)} or more is enriched (q ≤ ${PADJ})`]);
@@ -232,7 +242,7 @@
       ? `Indented rows are ${nouns} under the row above, of at least ${int(o.tree || 100)} ${u}. Their ${u} are among its ${u}, and ${nouns} overlap,` +
         ` so they do not add up.`
       : `A ${o.noun || 'set'} holds the ${u} of every ${o.noun || 'set'} under it, so broad ${nouns} repeat the ` +
-        `narrower ones. The list keeps the narrowest enriched ${o.noun || 'set'} of each branch, of at least ${int(o.short || 50)} ${u}.`;
+        `narrower ones. The list keeps ${card?.top ? `the strongest enriched ${o.noun || 'set'} of each branch, of ${int(card.top.min_genes)} to ${int(card.top.max_genes)}` : `the narrowest enriched ${o.noun || 'set'} of each branch, of at least ${int(o.short || 50)}`} ${u}.`;
     const tbl = UI.table.has(a.id);
     return (
       `<div class="card-body"><div class="card-head"><div><h3>${esc(a.title)}</h3><p class="sub">${esc(K.shortSub(a.sub))}. <a href="#method">` +

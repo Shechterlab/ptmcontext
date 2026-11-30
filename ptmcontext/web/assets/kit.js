@@ -1827,8 +1827,9 @@
   }
   // topTerms begin
   // a card with `top`: its strongest specific terms. Rows that pass the card's thresholds (q, fold, term size a + c),
-  // most evidence first (q, then p, then the larger fold), each skipped when it is an ancestor or a descendant of one
-  // already picked, up to `n`; each with the first of `classes` that is the term or one of its ancestors
+  // the larger fold first (rank: fold; otherwise the smaller q first), ties by q then p, each skipped when it is an
+  // ancestor or a descendant of one already picked, up to `n`; each with the first of `classes` that is the term or one
+  // of its ancestors
   const topTerms = (rows, parents, classes, cfg, val) => {
     const up = {},
       above = (t) => {
@@ -1845,9 +1846,13 @@
         (r) => r.q != null && r.q <= cfg.q && val(r) >= cfg.fold && big(r) >= cfg.min_genes && big(r) <= cfg.max_genes
       ),
       picked = [];
-    ok.sort((x, y) => x.q - y.q || (x.p ?? 1) - (y.p ?? 1) || val(y) - val(x));
+    ok.sort(
+      cfg.rank === 'fold'
+        ? (x, y) => val(y) - val(x) || x.q - y.q || (x.p ?? 1) - (y.p ?? 1)
+        : (x, y) => x.q - y.q || (x.p ?? 1) - (y.p ?? 1) || val(y) - val(x)
+    );
     for (const r of ok) {
-      if (picked.length >= cfg.n) break;
+      if (picked.length >= (cfg.n ?? Infinity)) break;
       if (
         cfg.distinct_lineage !== false &&
         picked.some((x) => above(r.category).has(x.category) || above(x.category).has(r.category))
@@ -1871,10 +1876,20 @@
     const a = A[card.analysis],
       labels = a.labels || {};
     return {
-      shown: topTerms(rows, a.parents || {}, card.classes, card.top, valOf).map(({ row, cls }) => ({
-        ...row,
-        tag: cls ? labels[cls] || cls : '',
-      })),
+      shown: topTerms(rows, a.parents || {}, card.classes, card.top, valOf).map(({ row, cls }) => {
+        // the class word is left out when the term's own name has it ("liver cancer", cancer)
+        const name = cls ? labels[cls] || cls : '';
+        return {
+          ...row,
+          tag: [
+            name && !String(row.label).toLowerCase().includes(name.toLowerCase()) ? name : '',
+            row.q != null ? `q ${fq(row.q)}` : '',
+            row.a != null ? `n ${int(row.a)}` : '',
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        };
+      }),
       more: 0,
       left: [],
     };
@@ -3227,10 +3242,18 @@
   // the question's strongest rows as 2-3 tiles above its table: up to two more often and one less often (effect, q, n)
   function qTiles(a, rows, card) {
     const ok = rows.filter((r) => r.eff != null && !r.vs && !EXCL.test(r.label || '') && rankable(r)),
-      up = ok
-        .filter((r) => r.dir === 'more')
-        .sort(byOrder(card))
-        .slice(0, 2),
+      // a card with `top` leads with the tile's own terms, in the tile's order
+      up = (
+        card.top && a.parents
+          ? topTerms(
+              rows.filter((r) => r.eff != null && !r.vs),
+              a.parents,
+              [],
+              card.top,
+              valOf
+            ).map((x) => x.row)
+          : ok.filter((r) => r.dir === 'more').sort(byOrder(card))
+      ).slice(0, 2),
       dn = ok
         .filter((r) => r.dir === 'less')
         .sort((x, y) => valOf(x) - valOf(y))

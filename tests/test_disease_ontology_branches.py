@@ -41,7 +41,7 @@ def test_every_explorer_lists_the_same_branches_and_keeps_the_disgenet_views_on_
     for name in SITES:
         card, _ = _card(name)
         assert card['analysis'] == 'disease_ontology'
-        assert card['title'] == 'Disease classes (Disease Ontology)'
+        assert card['title'] == 'Disease associations (Disease Ontology)'
         lists.append(card['classes'])
         assert [v['analysis'] for v in card['views']] == ['disease_ontology', 'disease_family']
         assert card['views'][1]['more']['analysis'] == 'disease_family_additional'

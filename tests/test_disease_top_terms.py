@@ -1,4 +1,4 @@
-"""The Overview's Disease Ontology tile leads with the strongest specific terms (card `top`); the organ-system classes are its second view."""
+"""The Overview's Disease Ontology tile leads with the specific terms of the largest fold (card `top`); the organ-system classes are its second view."""
 
 import json
 import re
@@ -10,7 +10,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 SITES = ('methylarginine', 'methyllysine', 'lysine', 'phospho')
-CFG = {'q': 0.05, 'fold': 1.1, 'min_genes': 10, 'max_genes': 500, 'n': 8, 'distinct_lineage': True}
+CFG = {'q': 0.05, 'fold': 1.1, 'min_genes': 15, 'max_genes': 500, 'n': 8, 'rank': 'fold', 'distinct_lineage': True}
+CFG_Q = {k: v for k, v in CFG.items() if k != 'rank'}
 SRC = (ROOT / 'ptmcontext/web/assets/kit.js').read_text()
 
 
@@ -32,15 +33,24 @@ def _row(cat, q, fold, a=20, c=30, p=None):
 PARENTS = {'cls1': ['root'], 'mid': ['cls1'], 'leaf': ['mid'], 'leaf2': ['mid'], 'cls2': ['root'], 'other': ['cls2']}
 
 
-def test_rank_by_evidence_skip_lineage_and_tag_with_the_first_class():
+def test_rank_by_fold_skip_lineage_and_tag_with_the_first_class():
+    rows = [
+        _row('mid', 1e-9, 1.5),  # ancestor of leaf: skipped
+        _row('leaf', 1e-8, 2.0),
+        _row('leaf2', 1e-7, 1.4),  # a sibling of leaf is not its ancestor or descendant: kept
+        _row('cls1', 1e-6, 1.3),  # ancestor of leaf: skipped
+        _row('other', 1e-5, 1.2),
+    ]
+    assert _run(rows, PARENTS, ['cls2', 'cls1'], CFG) == [['leaf', 'cls1'], ['leaf2', 'cls1'], ['other', 'cls2']]
+
+
+def test_without_rank_fold_the_smaller_q_comes_first():
     rows = [
         _row('mid', 1e-9, 1.5),
         _row('leaf', 1e-8, 2.0),  # descendant of mid: skipped
-        _row('leaf2', 1e-7, 1.4),  # descendant of mid: skipped
-        _row('cls1', 1e-6, 1.3),  # ancestor of mid: skipped
         _row('other', 1e-5, 1.2),
     ]
-    assert _run(rows, PARENTS, ['cls2', 'cls1'], CFG) == [['mid', 'cls1'], ['other', 'cls2']]
+    assert _run(rows, PARENTS, ['cls2', 'cls1'], CFG_Q) == [['mid', 'cls1'], ['other', 'cls2']]
 
 
 def test_a_term_that_is_a_class_is_tagged_with_itself():
@@ -52,9 +62,9 @@ def test_thresholds_and_size_limits():
     rows = [
         _row('a1', 0.06, 2),  # q too large
         _row('a2', 0.01, 1.09),  # fold too small
-        _row('a3', 0.01, 2, a=4, c=5),  # 9 genes
+        _row('a3', 0.01, 2, a=7, c=7),  # 14 genes
         _row('a4', 0.01, 2, a=300, c=201),  # 501 genes
-        _row('a5', 0.01, 2, a=10, c=0),  # 10 genes
+        _row('a5', 0.01, 2, a=15, c=0),  # 15 genes
         _row('a6', 0.01, 2, a=250, c=250),  # 500 genes
         {'category': 'a7', 'q': None, 'fold': 3, 'a': 20, 'c': 30},
     ]
@@ -62,10 +72,15 @@ def test_thresholds_and_size_limits():
     assert sorted(got) == ['a5', 'a6']
 
 
-def test_ties_in_q_go_to_the_smaller_p_then_the_larger_fold_and_n_caps_the_list():
-    rows = [_row('x', 0.01, 1.5, p=2e-4), _row('y', 0.01, 1.2, p=1e-4), _row('z', 0.01, 1.9, p=1e-4)]
-    assert [x[0] for x in _run(rows, {}, [], CFG)] == ['z', 'y', 'x']
-    assert [x[0] for x in _run(rows, {}, [], {**CFG, 'n': 2})] == ['z', 'y']
+def test_ties_in_fold_go_to_the_smaller_q_then_p_and_n_caps_the_list():
+    rows = [
+        _row('x', 0.02, 1.5, p=2e-4),
+        _row('y', 0.01, 1.5, p=3e-4),
+        _row('z', 0.04, 1.9, p=1e-4),
+        _row('w', 0.01, 1.5, p=1e-4),
+    ]
+    assert [x[0] for x in _run(rows, {}, [], CFG)] == ['z', 'w', 'y', 'x']
+    assert [x[0] for x in _run(rows, {}, [], {**CFG, 'n': 2})] == ['z', 'w']
     assert _run([], {}, [], CFG) == []
 
 
@@ -75,9 +90,11 @@ def test_every_site_file_carries_the_rule(name):
     sec = next(s for s in site['website']['overview']['sections'] if s['name'] == 'Disease associations')
     card = sec['cards'][0]
     assert card['top'] == CFG and card['classes']
+    assert card['title'] == 'Disease associations (Disease Ontology)'
 
 
 def test_the_tile_has_two_views_and_the_strongest_terms_come_first():
+    assert "cfg.rank === 'fold'" in SRC
     assert "['top', 'Strongest terms']" in SRC and "['classes', 'Classes']" in SRC
     assert "TV[card.analysis] !== 'classes' ? 'top' : 'classes'" in SRC
 
@@ -111,12 +128,12 @@ def test_built_methylarginine_statistics_give_the_expected_terms_in_order():
     ]
     got = [names[c] for c, _ in _run(rows, parents, [], CFG)]
     assert got == [
-        'intellectual disability',
-        'liver cancer',
-        'congenital nervous system abnormality',
-        'motor neuron disease',
         'Emery-Dreifuss muscular dystrophy',
-        'complex cortical dysplasia with other brain malformations',
+        'Coffin-Siris syndrome',
         'myofibrillar myopathy',
-        'lung carcinoma',
+        'complex cortical dysplasia with other brain malformations',
+        'Diamond-Blackfan anemia',
+        'Charcot-Marie-Tooth disease type 2',
+        'microcephaly',
+        'spinal muscular atrophy',
     ]
