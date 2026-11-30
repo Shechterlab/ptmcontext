@@ -1245,11 +1245,16 @@
       .map((x) => x[0]);
     const shown = LT.all ? order : order.slice(0, LIST_SHOWN);
     const lower = cur.s.lower_tail && !cur.s.descriptive;
+    const noted = new Set(); // the note on a protein's enriched residues is said once, on its first row
+    const hotOnce = (r) =>
+      r.v.hot && !noted.has(r.acc)
+        ? (noted.add(r.acc), `<br><span class="small muted">${esc(K.prop.hotNote(r.acc, r.v.hot, cur.s.id))}</span>`)
+        : '';
     const body = shown
       .map((r) =>
         !r.v
           ? `<tr class="mu-faint"><td>${esc(listSiteNameU(r))}</td><td colspan="${lower ? 7 : 5}" class="muted">no row in the release</td></tr>`
-          : `<tr class="mu-go" data-mu-go="${esc(r.acc)}:${r.pos}"><td><a href="${esc(K.link('protein', `${r.acc}/${r.pos}`))}">${esc(listSiteNameU(r))}</a>${r.v.hot ? `<br><span class="small muted">${esc(K.prop.hotNote(r.acc, r.v.hot, cur.s.id))}</span>` : ''}</td>` +
+          : `<tr class="mu-go" data-mu-go="${esc(r.acc)}:${r.pos}"><td><a href="${esc(K.link('protein', `${r.acc}/${r.pos}`))}">${esc(listSiteNameU(r))}</a>${hotOnce(r)}</td>` +
             `<td class="num">${int(r.v.k ?? 0)}</td><td class="num">${K.prop.fe(r.v.e)}</td><td class="num">${K.prop.fo(r.v.o)}</td>` +
             (cur.s.descriptive
               ? `<td colspan="2" class="muted">descriptive: no test</td>`
@@ -1679,9 +1684,13 @@
       return `<section class="mu-rank" data-mu-rank="${esc(s.id)}">${head}<p class="muted small">${
         l.n ? `No ${esc(W.mark)} of the selection has a test here.` : `The selection has no ${esc(W.marks)}.`
       }</p></section>`;
+    const noted = new Set(); // the note on a protein's enriched residues is said once, on its first row
     const body = shown
       .map((r) => {
-        const note = r.hot ? `<br><span class="small muted">${esc(K.prop.hotNote(r.acc, r.hot, s.id))}</span>` : '';
+        const note =
+          r.hot && !noted.has(r.acc)
+            ? (noted.add(r.acc), `<br><span class="small muted">${esc(K.prop.hotNote(r.acc, r.hot, s.id))}</span>`)
+            : '';
         return (
           `<tr class="mu-go${r.qq < RING_Q ? '' : ' mu-faint'}" data-mu-go="${esc(r.acc)}:${r.pos}"><td>${esc(geneOf(r.acc))}${note}</td>` +
           `<td><a href="${esc(K.link('protein', `${r.acc}/${r.pos}`))}">${esc(siteOnly(r))}</a>${
@@ -2032,15 +2041,29 @@
   // germline ones after them
   function sourceTiles(lists) {
     if (!lists?.length) return '';
-    const ordered = [...lists.filter((l) => !l.g), ...lists.filter((l) => l.g)];
-    return `<div class="tiles mu-tiles mu-src-tiles">${ordered
-      .map(
-        (l) =>
-          `<article class="tile mu-src"><header><h3>${esc(l.s.label)}</h3></header><p class="mu-src-n"><b>${int(l.sig)}</b> of ${int(
-            l.rows.length
-          )} sites</p><p class="small muted">q &lt; 0.05${l.g ? ', fewer than expected' : ''}</p></article>`
-      )
-      .join('')}</div>`;
+    const ordered = [...lists.filter((l) => !l.g), ...lists.filter((l) => l.g)],
+      tail = (l) => `q &lt; 0.05${l.g ? ', fewer than expected' : ''}`,
+      // a source with no site at q < 0.05 is one line, not a card
+      none = ordered.filter((l) => !l.sig),
+      some = ordered.filter((l) => l.sig);
+    return (
+      (some.length
+        ? `<div class="tiles mu-tiles mu-src-tiles">${some
+            .map(
+              (l) =>
+                `<article class="tile mu-src"><header><h3>${esc(l.s.label)}</h3></header><p class="mu-src-n"><b>${int(l.sig)}</b> of ${int(
+                  l.rows.length
+                )} sites</p><p class="small muted">${tail(l)}</p></article>`
+            )
+            .join('')}</div>`
+        : '') +
+      none
+        .map(
+          (l) =>
+            `<p class="small muted mu-src-0"><b>${esc(l.s.label)}</b>: 0 of ${int(l.rows.length)} sites, ${tail(l)}</p>`
+        )
+        .join('')
+    );
   }
   const CHART_LINK = `<p class="small muted mu-more">Every site in one chart: <button type="button" class="mu-linkbtn" data-mu-view="waterfall">All sites as a chart</button></p>`;
   function view() {

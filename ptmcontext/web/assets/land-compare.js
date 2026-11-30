@@ -145,23 +145,27 @@
       : `<td colspan="${cols.length}" class="nt">not tested</td></tr>`;
     const onlyGroup = diff && same('test') && same('note') && !same('group');
     // the label "Compared with" is printed once in a group; its later rows keep it for assistive technology
-    if (diff)
-      html +=
-        `<tr class="q q-d"><th scope="row" aria-label="${onlyGroup ? 'Compared with' : 'Where the explorers differ'}">${
-          onlyGroup && !seen.cw ? 'Compared with' : ''
-        }</th>` +
-        cols
-          .map((e) => {
-            const t = q.tests[e.id];
-            if (!t) return '<td class="nt">not tested</td>';
-            const o = [];
-            if (!same('test')) o.push(`Test: ${t.test}`);
-            if (!same('group')) o.push(onlyGroup ? t.group : `Compared with: ${t.group}`);
-            if (!same('note') && inlineNote(t)) o.push(inlineNote(t));
-            return `<td>${o.map((x) => `<span class="q-group">${esc(x)}</span>`).join('')}</td>`;
-          })
-          .join('') +
-        '</tr>';
+    if (diff) {
+      const cells = cols.map((e) => {
+        const t = q.tests[e.id];
+        if (!t) return '<td class="nt">not tested</td>';
+        const o = [];
+        if (!same('test')) o.push(`Test: ${t.test}`);
+        if (!same('group')) o.push(onlyGroup ? t.group : `Compared with: ${t.group}`);
+        if (!same('note') && inlineNote(t)) o.push(inlineNote(t));
+        // a caption is printed once per group and explorer; the rows under it do not repeat it
+        const fresh = o.filter((x) => !seen.txt.has(e.id + '\n' + x));
+        o.forEach((x) => seen.txt.add(e.id + '\n' + x));
+        return `<td>${fresh.map((x) => `<span class="q-group">${esc(x)}</span>`).join('')}</td>`;
+      });
+      if (cells.some((c) => c.includes('q-group') || c.includes('class="nt"')))
+        html +=
+          `<tr class="q q-d"><th scope="row" aria-label="${onlyGroup ? 'Compared with' : 'Where the explorers differ'}">${
+            onlyGroup && !seen.cw ? 'Compared with' : ''
+          }</th>` +
+          cells.join('') +
+          '</tr>';
+    }
     if (onlyGroup) seen.cw = true;
     return html;
   }
@@ -189,7 +193,7 @@
       '</tr>';
     const body = v
       .map((g) => {
-        const seen = { cw: false }; // one group's rows: whether "Compared with" has been printed yet
+        const seen = { cw: false, txt: new Set() }; // one group's rows: whether "Compared with" has been printed yet, and the captions printed
         return (
           `<tr class="cmp-gh"><td colspan="${cols.length + 1}"><h2>${esc(g.title)}</h2>${g.note ? `<p>${esc(g.note)}</p>` : ''}</td></tr>` +
           g.questions
@@ -233,7 +237,7 @@
       .map(([d, f, t]) => `<li>${marker(d, f, false, 20)}<span>${esc(t)}</span></li>`)
       .join('') +
     (legendNote ? `<li><span>† ${esc(legendNote)}</span></li>` : '') +
-    '<li><span>Circle size grows with the fold.</span></li><li><span><i>Not tested</i>: no test, or too few.</span></li></ul>';
+    '</ul>';
 
   // ---- the controls ------------------------------------------------------------------------------------------------------
   function frame() {

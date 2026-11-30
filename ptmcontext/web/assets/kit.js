@@ -1827,8 +1827,9 @@
   }
   // topTerms begin
   // a card with `top`: its strongest specific terms. Rows that pass the card's thresholds (q, fold, term size a + c),
-  // most evidence first (q, then p, then the larger fold), each skipped when it is an ancestor or a descendant of one
-  // already picked, up to `n`; each with the first of `classes` that is the term or one of its ancestors
+  // the larger fold first (rank: fold; otherwise the smaller q first), ties by q then p, each skipped when it is an
+  // ancestor or a descendant of one already picked, up to `n`; each with the first of `classes` that is the term or one
+  // of its ancestors
   const topTerms = (rows, parents, classes, cfg, val) => {
     const up = {},
       above = (t) => {
@@ -1845,9 +1846,13 @@
         (r) => r.q != null && r.q <= cfg.q && val(r) >= cfg.fold && big(r) >= cfg.min_genes && big(r) <= cfg.max_genes
       ),
       picked = [];
-    ok.sort((x, y) => x.q - y.q || (x.p ?? 1) - (y.p ?? 1) || val(y) - val(x));
+    ok.sort(
+      cfg.rank === 'fold'
+        ? (x, y) => val(y) - val(x) || x.q - y.q || (x.p ?? 1) - (y.p ?? 1)
+        : (x, y) => x.q - y.q || (x.p ?? 1) - (y.p ?? 1) || val(y) - val(x)
+    );
     for (const r of ok) {
-      if (picked.length >= cfg.n) break;
+      if (picked.length >= (cfg.n ?? Infinity)) break;
       if (
         cfg.distinct_lineage !== false &&
         picked.some((x) => above(r.category).has(x.category) || above(x.category).has(r.category))
@@ -1871,10 +1876,20 @@
     const a = A[card.analysis],
       labels = a.labels || {};
     return {
-      shown: topTerms(rows, a.parents || {}, card.classes, card.top, valOf).map(({ row, cls }) => ({
-        ...row,
-        tag: cls ? labels[cls] || cls : '',
-      })),
+      shown: topTerms(rows, a.parents || {}, card.classes, card.top, valOf).map(({ row, cls }) => {
+        // the class word is left out when the term's own name has it ("liver cancer", cancer)
+        const name = cls ? labels[cls] || cls : '';
+        return {
+          ...row,
+          tag: [
+            name && !String(row.label).toLowerCase().includes(name.toLowerCase()) ? name : '',
+            row.q != null ? `q ${fq(row.q)}` : '',
+            row.a != null ? `n ${int(row.a)}` : '',
+          ]
+            .filter(Boolean)
+            .join(' · '),
+        };
+      }),
       more: 0,
       left: [],
     };
@@ -2013,7 +2028,7 @@
         : ms0,
       ax = fr ? K.tilekit.axisOf(K.tilekit.valsOf(ms)) : null;
     const ans =
-      fr && !made && !card.rows_from && !top && shown.length > 1 ? K.tilekit.answerOf(ms, SETS(a.id), title) : '';
+      fr && !made && !card.rows_from && !top && shown.length > 1 ? K.tilekit.answerOf(ms, SETS(a.id), title, true) : '';
     return (
       `<article class="tile" id="tile-${esc(a.id)}" data-tile="${esc(a.id)}"${card.rows_from ? ' data-group' : ' tabindex="0"'}><header><h3>${srcAbbr(title)}</h3>${card.rows_from ? '' : detailsLink(a.id)}</header>` +
       tviewHtml(card) +
@@ -2160,7 +2175,7 @@
     tag: r.tag || '',
     v: r.absent ? null : valOf(r),
     lo: ciOf(r),
-    sub: r.absent ? '' : testLine(r),
+    sub: r.absent ? '' : testLine(r).replace(/^OR [^·]*· /, ''), // the fold is the value shown; the odds ratio is in the hover
     tip: r.absent ? '' : [countLine(r), testLine(r), sameWhy(r)].filter(Boolean).join('. '),
     pop: r.absent ? null : popOf(a, r),
     q: r.q,
@@ -2856,7 +2871,8 @@
       return {
         empty: emptyLine(front.empty),
         main: front.drawn.map(tileH).join('') + (bare ? '' : more(x.name)),
-        rest: back.drawn.map(tileH).join('') + emptyLine(back.empty),
+        rest: back.drawn.map(tileH).join(''),
+        restEmpty: emptyLine(back.empty), // outside the tiles' grid: a line, not a cell
         n: cs.length - k,
       };
     };
@@ -2891,7 +2907,7 @@
     const sectionHtml = (x, i, bare) => {
       if (lazyOn && i >= FIRST && !K.ovOpen.has(x.name)) return lazyHtml(x);
       const b = secBody(x, bare);
-      if (!b.main && !b.rest && !b.empty) return '';
+      if (!b.main && !b.rest && !b.empty && !b.restEmpty) return '';
       const id = esc(x.name.replace(/\W+/g, '-').toLowerCase());
       return (
         `<section class="ov-sec${x.caveat ? ' caveat' : ''}" aria-labelledby="sec-${id}"><header ` +
@@ -2899,7 +2915,7 @@
         `<div class="tiles">${b.main}</div>${b.empty}` +
         (b.n
           ? `<details class="sec-more"><summary>${esc(x.more || 'More in ' + x.name)} (${b.n})</summary>` +
-            `<div class="tiles">${b.rest}</div></details>`
+            `${b.rest ? `<div class="tiles">${b.rest}</div>` : ''}${b.restEmpty}</details>`
           : '') +
         pointer(x) +
         '</section>'
@@ -3227,10 +3243,18 @@
   // the question's strongest rows as 2-3 tiles above its table: up to two more often and one less often (effect, q, n)
   function qTiles(a, rows, card) {
     const ok = rows.filter((r) => r.eff != null && !r.vs && !EXCL.test(r.label || '') && rankable(r)),
-      up = ok
-        .filter((r) => r.dir === 'more')
-        .sort(byOrder(card))
-        .slice(0, 2),
+      // a card with `top` leads with the tile's own terms, in the tile's order
+      up = (
+        card.top && a.parents
+          ? topTerms(
+              rows.filter((r) => r.eff != null && !r.vs),
+              a.parents,
+              [],
+              card.top,
+              valOf
+            ).map((x) => x.row)
+          : ok.filter((r) => r.dir === 'more').sort(byOrder(card))
+      ).slice(0, 2),
       dn = ok
         .filter((r) => r.dir === 'less')
         .sort((x, y) => valOf(x) - valOf(y))
@@ -5684,7 +5708,10 @@
         const a = document.createElement('a');
         a.className = 'tile-link';
         a.href = h;
-        a.append(...h3.childNodes);
+        // one inline child: a touch screen lays the link out as a flex box, which would split the title's abbr from its words
+        const words = document.createElement('span');
+        words.append(...h3.childNodes);
+        a.append(words);
         h3.append(a);
       } else h3?.querySelector('a.tile-link')?.setAttribute('href', h);
     });

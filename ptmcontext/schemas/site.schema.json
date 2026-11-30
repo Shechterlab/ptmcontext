@@ -3227,9 +3227,10 @@
                                 "min_genes": {"type": "integer"},
                                 "max_genes": {"type": "integer"},
                                 "n": {"type": "integer", "minimum": 1},
+                                "rank": {"enum": ["fold", "q"]},
                                 "distinct_lineage": {"type": "boolean"}
                               },
-                              "description": "with classes, for a question with a hierarchy: the tile's first view lists the question's strongest specific terms (q at most q, fold at least fold, term size a + c from min_genes to max_genes; most evidence first; with distinct_lineage a term whose ancestor or descendant is already listed is skipped; n terms), each with the first of the classes that is the term or one of its ancestors; the classes are its second view"
+                              "description": "with classes, for a question with a hierarchy: the tile's first view lists the question's strongest specific terms (q at most q, fold at least fold, term size a + c from min_genes to max_genes; the larger fold first with rank fold, else the smaller q first; with distinct_lineage a term whose ancestor or descendant is already listed is skipped; n terms), each with the first of the classes that is the term or one of its ancestors; the classes are its second view"
                             },
                             "wide": {
                               "type": "boolean",
