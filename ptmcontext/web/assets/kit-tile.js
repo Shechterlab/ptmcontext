@@ -137,8 +137,9 @@
       .flatMap((r) => [r.v, r.wv, ...(r.lo || [])])
       .filter((v) => v != null);
   // the one-line answer, from the tile's own rows: the strongest two that are more often and the strongest less often
-  // `title` is the question's name: a lone row whose words are all in it is not named again
-  function answerOf(rows, fold, title) {
+  // `title` is the question's name: a lone row whose words are all in it is not named again; `rest` leaves out the
+  // sentence that only repeats the rows' values (a tile's rows show them)
+  function answerOf(rows, fold, title, rest = false) {
     const ok = rows.filter((r) => !r.absent && !r.mine && r.v != null && !r.desc),
       sig = (r) => r.q != null && r.q <= K.PADJ && (r.dir === 'more' || r.dir === 'less');
     const more = ok
@@ -165,7 +166,7 @@
       const near = ok.filter((r) => r.q != null && r.q <= K.PADJ && r.dir === 'same').length;
       return `None ≥ 1.1×${near ? `; ${near} with q ≤ 0.05 below 1.1×` : ''}.`;
     }
-    return `${[...more, ...less].map(nm).join('; ')}.`;
+    return rest ? '' : `${[...more, ...less].map(nm).join('; ')}.`;
   }
   // a Download menu that opens on a tap: the formats given, and the question's Method
   const dlMenu = (label, kinds, attrs, method) =>

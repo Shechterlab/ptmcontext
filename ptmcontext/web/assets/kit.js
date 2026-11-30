@@ -2028,7 +2028,7 @@
         : ms0,
       ax = fr ? K.tilekit.axisOf(K.tilekit.valsOf(ms)) : null;
     const ans =
-      fr && !made && !card.rows_from && !top && shown.length > 1 ? K.tilekit.answerOf(ms, SETS(a.id), title) : '';
+      fr && !made && !card.rows_from && !top && shown.length > 1 ? K.tilekit.answerOf(ms, SETS(a.id), title, true) : '';
     return (
       `<article class="tile" id="tile-${esc(a.id)}" data-tile="${esc(a.id)}"${card.rows_from ? ' data-group' : ' tabindex="0"'}><header><h3>${srcAbbr(title)}</h3>${card.rows_from ? '' : detailsLink(a.id)}</header>` +
       tviewHtml(card) +
