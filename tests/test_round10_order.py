@@ -81,7 +81,8 @@ def test_methyllysine_classes_show_the_all_states_tiles_and_fold_the_per_state_o
     ids = [c['analysis'] for c in sec['cards']]
     per_state = [i for i in ids if i.endswith(('_me1', '_me2', '_me3'))]
     assert per_state and ids[-len(per_state) :] == per_state
-    assert sec['show'] == len(ids) - len(per_state)
+    # the all-states tiles of the vote show; the per-state tiles are behind "More" with the others the vote hid
+    assert sec['show'] <= len(ids) - len(per_state) and set(per_state) <= set(ids[sec['show'] :])
 
 
 def test_the_four_site_files_pass_the_site_checks():
@@ -96,7 +97,9 @@ def test_the_site_card_has_a_mutations_block_then_an_interactions_block():
     card = (ROOT / 'ptmcontext/web/assets/kit-sitecard.js').read_text()
     assert '<h4>Mutations at ${esc(siteOf(p, m[0]))}</h4>' in src and 'id="sc-variants"' in src
     assert 'Variants at' not in src
-    assert src.index('id="sc-variants"') < src.index('id="sc-interactions"') < src.index('${wr}${recs}${ev}')
+    assert (
+        src.index('id="sc-variants"') < src.index('id="sc-interactions"') < src.index('${wr}${recs}${ev}')
+    )  # the code; the card's order is website.protein.card.blocks
     assert "group('records', 'Sources'" in src and 'UniProt and sources' not in src
     assert '<summary>Key</summary>' not in card
 
