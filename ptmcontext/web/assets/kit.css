@@ -2152,13 +2152,12 @@ body.has-selection .tabs {
 .fn-text {
   margin: 0;
   font-size: 1.02rem;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
-.fn-text.open {
-  display: block;
+.fn-text .fn-rest {
+  display: none;
+}
+.fn-text.open .fn-rest {
+  display: inline;
 }
 .fn .src {
   font-size: 0.8rem;
@@ -12282,5 +12281,6 @@ details.controls[open] > summary::before {
   margin: 0.1rem 0 0.4rem;
 }
 .tile .fr-row .fr-lab > span:first-child:has(.fr-tag) {
-  -webkit-line-clamp: 5;
+  display: block;
+  overflow: visible;
 }
