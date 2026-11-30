@@ -138,12 +138,23 @@
     K.render();
     return true;
   }
+  // a group's "n sections, m open" counts the folds the page has drawn, so it follows folds that come and go and the reader's toggles
+  function groupCounts() {
+    document.querySelectorAll('#view details.pgroup').forEach((g) => {
+      const f = g.querySelectorAll('details.pfold'),
+        o = [...f].filter((d) => d.open).length,
+        el = g.querySelector(':scope > summary > .fsum');
+      if (el) el.textContent = `${f.length} section${f.length === 1 ? '' : 's'}${o ? `, ${o} open` : ''}`;
+    });
+  }
+  (K.afterRender ||= []).push(groupCounts);
   K.drawOpenFolds = drawOpened; // the page's PDF and print open every section first (kit-export.js)
   document.addEventListener(
     'toggle',
     (e) => {
       const d = e.target;
       if (d.classList?.contains('pfold') || d.classList?.contains('pgroup')) PV.open[d.id] = d.open;
+      if (d.classList?.contains('pfold')) groupCounts();
       if (d.open && d.querySelector?.(':scope > .pfold-body[data-later]')) {
         clearTimeout(laterT);
         laterT = setTimeout(drawOpened, 0);
