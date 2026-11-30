@@ -242,7 +242,20 @@
       nar = matchMedia('(max-width: 700px)').matches,
       dr = ms ? (nar ? K.cell.drawingsNarrow(p) : K.cell.drawings(p)) : '';
     if (!ms || !dr) return { html: '', hide: true, pic: '' };
-    const sets = [...new Set(ms.filter((m) => !m.graded).flatMap((m) => m.sets))],
+    // the places by the source's own ranking: its main locations first (the Human Protein Atlas's), then those more maps agree on
+    const hpa = PC.location?.hpa,
+      tb0 = TB[p.acc],
+      main = new Set(
+        hpa && tb0
+          ? rows(tb0, hpa.table)
+              .filter((r) => r.main === '1' || /^true$/i.test(r.main))
+              .map((r) => r.location)
+          : []
+      ),
+      nMaps = (x) => ms.filter((m) => !m.graded && m.sets.includes(x)).length,
+      sets = [...new Set(ms.filter((m) => !m.graded).flatMap((m) => m.sets))].sort(
+        (a, b) => main.has(b) - main.has(a) || nMaps(b) - nMaps(a)
+      ),
       nPl = ms.filter((m) => m.sets.length).length;
     // a map that grades (a probability band) is said apart from the places: "chromatin probability 0.2–0.5"
     const grades = [...new Set(ms.filter((m) => m.graded).flatMap((m) => m.sets))].map(
@@ -271,13 +284,9 @@
                 : `<span class="muted">` + `No map finds ${esc(gene(p))} in a compartment.</span>`
             }</p>`) +
         `<details class="pc-mapsfold"><summary>Cell maps <span class="muted">(terms on ${esc(gene(p))})</span></summary>${mapsTable(p, ms)}</details>`,
-      sum:
-        sets.length || grades.length
-          ? `Located in ${nPl} of ${ms.length} maps: ${sumList(sets, 3)}${
-              grades.length ? (sets.length ? '; ' : '') + grades.join(', ') : ''
-            }`
-          : `Located in 0 of ${ms.length} maps`,
-      pic: K.pfolds ? K.pfolds.bigN([[`${nPl}/${ms.length}`, 'maps locate it']]) : '',
+      // the count once, here; the places once, in the body
+      sum: `Located in ${nPl} of ${ms.length} maps`,
+      pic: '',
     };
   }
   // where the RNAs the protein binds gather: for each map of the bound RNAs (protein-set questions), the compartments of the protein's own sets, each with the dataset's test of it
@@ -423,10 +432,15 @@
       wait: !!((cfg.maps || cfg.rna_maps?.length) && !K.sel.pdata(p.i)),
       pic:
         K.pfolds && (nLoc || nCond)
-          ? K.pfolds.bigN([
-              [int(nCond), nCond === 1 ? 'condensate' : 'condensates'],
-              [int(nLoc), nLoc === 1 ? 'location' : 'locations'],
-            ])
+          ? K.pfolds.bigN(
+              // a count of none is said once, in the summary ("no CD-CODE condensate")
+              [
+                [nCond, int(nCond), nCond === 1 ? 'condensate' : 'condensates'],
+                [nLoc, int(nLoc), nLoc === 1 ? 'location' : 'locations'],
+              ]
+                .filter((x) => x[0])
+                .map((x) => x.slice(1))
+            )
           : '',
     };
   }
