@@ -30,7 +30,7 @@ SET_TEST_NAMES = {
     'enricher': 'proteins, hypergeometric',
     'mantel_haenszel': 'proteins, within abundance deciles (estimate)',
 }
-SET_NOTE = 'Not adjusted for protein abundance; abundant proteins have more detected sites.'
+SET_NOTE = 'Not adjusted for protein abundance.'
 
 MATCH = Path(__file__).parent / 'assets' / 'land-match.js'  # the search's matching, shared with the landing page
 ASSET = Path(__file__).parent / 'assets' / 'land-compare.js'

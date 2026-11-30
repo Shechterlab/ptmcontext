@@ -23,7 +23,7 @@ def test_one_helper_gives_the_reading_and_says_it_is_not_adjusted():
     src = _kit()
     assert 'K.setReading' in src and 'K.readingOf' in src
     assert "measure: 'fold enrichment'" in src and 'adjusted: false' in src
-    assert 'Not adjusted for protein abundance; abundant proteins have more detected sites.' in src
+    assert 'Not adjusted for protein abundance.' in src
     assert "'proteins, hypergeometric'" in src
 
 

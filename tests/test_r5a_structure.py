@@ -21,7 +21,7 @@ def test_a_link_to_a_block_of_the_site_card_lands_on_that_block():
 
 def test_the_site_table_names_the_cohort_of_k_for_somatic_sources():
     st = src('kit-sitetable.js')
-    assert "s.kind === 'somatic'" in st and 'cohortTag()' in st and 'SRC.map(kName)' in st
+    assert "s.kind === 'somatic'" in st and 'cohortTag()' in st and 'som.map(kName)' in st
 
 
 def test_the_site_table_has_a_with_a_writer_chip_from_the_existing_writer_column():

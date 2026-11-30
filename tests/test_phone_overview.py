@@ -92,12 +92,11 @@ def test_the_part_lists_are_one_column_on_a_phone_and_their_labels_wrap_by_words
     assert '.cp-n {\n  min-width: 0;\n  overflow-wrap: break-word;' in CSS
 
 
-def test_the_effect_summary_has_one_pair_of_parentheses_per_part_and_the_legend_is_one_line_per_item():
-    assert 'ith = (p) => `${inText(p.row)}, ${hText(p.h)}`' in CELL
+def test_the_effect_summary_is_the_reference_share_and_the_legend_is_one_line_per_item():
     key = CELL[CELL.index('function pctKey') :]
     key = key[: key.index('const { range, ref } = parts(scoped')]
     order = [
-        'effect: share against all mapped proteins',
+        'effect: vs mapped proteins',
         'Filled: q ≤ ${Q_MAX} and |effect| ≥ ${MIN_H}',
         'Outline: q ≤ ${Q_MAX}, |effect| &lt; ${MIN_H}',
         'Hatched: q &gt; ${Q_MAX}',

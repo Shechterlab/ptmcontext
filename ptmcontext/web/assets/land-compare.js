@@ -225,8 +225,8 @@
   const legend = () =>
     '<ul class="cmp-legend" aria-label="Legend">' +
     [
-      ['more', 3, '▲ more often (q ≤ 0.05, fold at least 1.1)'],
-      ['less', 0.4, '▼ less often (q ≤ 0.05, fold at most 1/1.1)'],
+      ['more', 3, '▲ more often (q ≤ 0.05, fold ≥ 1.1)'],
+      ['less', 0.4, '▼ less often (q ≤ 0.05, fold ≤ 1/1.1)'],
       ['same', 1.05, 'about the same (q ≤ 0.05, fold within 1.1)'],
       ['ns', 1.5, 'hollow: q > 0.05, or fold and test disagree'],
     ]

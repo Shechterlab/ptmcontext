@@ -822,7 +822,7 @@
     scoped
       ? `${pctText(ref)} of mapped proteins are in the selection`
       : pctProteome() != null
-        ? `${pctText(pctProteome())} of all reviewed proteins · ${pctText(ref)} of mapped proteins`
+        ? `${pctText(ref)} of mapped proteins (${pctText(pctProteome())} of all reviewed)`
         : `${pctText(ref)} of mapped proteins`;
   const pctBy = (scoped) =>
     VIEW === 'z'
@@ -3063,29 +3063,10 @@
     const it = (p) => `${inText(p.row)} (${pctText(p.share)})`;
     if (!rows.length) return `No part of the cell holds ${READ.min_group} or more proteins in these maps.`;
     if (VIEW === 'z') {
-      const ref = pctRef(scoped),
-        clear = rows.filter((p) => p.clear && p.h != null),
-        ith = (p) => `${inText(p.row)}, ${hText(p.h)}`,
-        up = clear
-          .filter((p) => p.h > 0)
-          .sort((a, b) => b.h - a.h)
-          .slice(0, 2),
-        down = clear
-          .filter((p) => p.h < 0)
-          .sort((a, b) => a.h - b.h)
-          .slice(0, 2);
-      return (
-        (scoped
-          ? `Mapped proteins in the selection: ${pctText(ref)}. `
-          : `Mapped proteins with ${/^[aeiou]/i.test(W.mark) ? 'an' : 'a'} ${W.mark}: ${pctText(ref)}. `) +
-        (up.length || down.length
-          ? cap(
-              [up.length ? `highest: ${and(up.map(ith))}` : '', down.length ? `lowest: ${and(down.map(ith))}` : '']
-                .filter(Boolean)
-                .join('; ')
-            ) + '.'
-          : `No part differs from that.`)
-      );
+      const ref = pctRef(scoped);
+      return scoped
+        ? `Mapped proteins in the selection: ${pctText(ref)}.`
+        : `Mapped proteins with ${/^[aeiou]/i.test(W.mark) ? 'an' : 'a'} ${W.mark}: ${pctText(ref)}.`;
     }
     if (scoped) {
       const top = rows.slice(0, 2),
@@ -3759,9 +3740,7 @@
       const { ref } = parts(scoped, 'z'),
         steps = ['f3', 'f2', 'f1', 'f0', 'ns', 'm0', 'm1', 'm2', 'm3'];
       return (
-        `<div class="key cell-keys pct-key pk-lines" role="group" aria-label="Color key"><span>effect: share against all mapped proteins${
-          ref != null ? ` (${esc(pctText(ref))})` : ''
-        }</span><span class="pk-lo">effect −1</span><span class="pk-bar" role="img" aria-label="effect from −1 to +1; red above, slate below">${steps
+        `<div class="key cell-keys pct-key pk-lines" role="group" aria-label="Color key"><span>effect: vs mapped proteins</span><span class="pk-lo">effect −1</span><span class="pk-bar" role="img" aria-label="effect from −1 to +1; red above, slate below">${steps
           .map((s) => `<i class="${s === 'ns' ? 'f0' : s}"></i>`)
           .join('')}<b class="pk-ref" style="left:50%"></b></span><span class="pk-hi">effect +1</span>` +
         `<span class="cell-key"><i class="cg-k u3"></i><i class="cg-k d3"></i>Filled: q ≤ ${Q_MAX} and |effect| ≥ ${MIN_H}</span>` +

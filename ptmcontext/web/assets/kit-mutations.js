@@ -1657,9 +1657,8 @@
   function testedNote(l) {
     const { s, rows, g } = l,
       n = int(rows.length);
-    if (g)
-      return `Tested: the ${n} ${esc(W.marks)} with a stored test for fewer ${esc(s.unit?.[1] || 'variants')} than expected.`;
-    return `Tested: the ${n} ${esc(W.marks)} with a change in at least one ${esc(s.unit?.[0] || 'sample')} (hypermutated ${esc(s.unit?.[1] || 'samples')} count here) and a test in the chosen cohort. Sites without a change are not listed.`;
+    if (g) return `Tested: ${n} ${esc(W.marks)} with a test for fewer ${esc(s.unit?.[1] || 'variants')} than expected.`;
+    return `Tested: ${n} ${esc(W.marks)} changed in at least one ${esc(s.unit?.[0] || 'sample')}.`;
   }
   function rankSection(l) {
     const { s, rows, sig } = l,

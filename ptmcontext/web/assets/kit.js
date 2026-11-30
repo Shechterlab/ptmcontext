@@ -196,7 +196,7 @@
   const A = Object.fromEntries(D.analyses.map((a) => [a.id, a]));
   // a protein set's result is not adjusted for protein abundance (abundant proteins have more detected sites): said once,
   // by the axis or the line under a tile's rows; the test within abundance deciles is an estimate, for the hover
-  const SET_NOTE = 'Not adjusted for protein abundance; abundant proteins have more detected sites.';
+  const SET_NOTE = 'Not adjusted for protein abundance.';
   const EST_TEST = 'within abundance deciles (estimate)';
   // the Overview's switch: its words, and what each compares
   const BTN = {
@@ -219,11 +219,9 @@
   const GLOSS = {
     fold: 'The share in the class divided by the share in the comparison group. 1× means no difference.',
     'odds ratio': 'How many times higher the odds are inside the class than outside it. 2× means twice the odds.',
-    q: 'The p value adjusted for the many tests run (Benjamini–Hochberg false discovery rate). A difference counts at q ≤ 0.05 and an odds ratio (or fold, where the test gives one) of at least 1.1×.',
-    'within each protein':
-      `Each ${W.mark} is compared only with the other ${W.residues} of the same protein, so a ` +
-      `protein with many sites does not dominate.`,
-    pooled: `All the ${W.residues} are put in one group and compared together.`,
+    q: 'The p value adjusted for the tests run (Benjamini–Hochberg false discovery rate). A difference counts at q ≤ 0.05 and odds ratio or fold ≥ 1.1×.',
+    'within each protein': `Each ${W.mark} is compared only with the other ${W.residues} of the same protein.`,
+    pooled: `All the ${W.residues} are compared as one group.`,
     strata:
       'The groups inside which a test compares like with like, such as single proteins, before the groups are combined.',
   };
@@ -3831,30 +3829,29 @@
     return (
       `<div class="page-head"><h2>${esc(tabName('method', 'Methods'))}</h2></div>${methodMenu()}<div class="doc">` +
       (`<span id="m-g1"></span><section id="m-tests"><h3>How the tests work</h3><p>Each question asks whether a ${esc(W.mark)} is more ` +
-        `or less likely than another ${esc(W.residue)} of the same protein to lie in a class, such as a ` +
-        `disordered region, a domain or a motif. Each class is tested two ways.</p><ul>`) +
-      (`<li>Within each protein, each protein is analyzed on its own and its ${esc(W.marks)} are compared only with its own ${esc(W.residues)}: Mantel–Haenszel ` +
+        `or less likely than another ${esc(W.residue)} of the same protein to lie in a class (disordered region, domain, motif). ` +
+        `Each class is tested two ways.</p><ul>`) +
+      (`<li>Within each protein, its ${esc(W.marks)} are compared only with its own ${esc(W.residues)}: Mantel–Haenszel ` +
         `odds ratio, 95% confidence interval (Robins–Breslow–Greenland), continuity-corrected ` +
-        `Cochran–Mantel–Haenszel test. This separates where in a protein ${esc(W.marks)} occur from which proteins were found ${esc(W.marked)}, since abundant ` +
-        `proteins are detected more often and differ in structure.</li>`) +
-      (`<li>Across all proteins, all the ${esc(W.residues)} of the ${esc(W.marked)} proteins are taken together: ` +
+        `Cochran–Mantel–Haenszel test. This separates where in a protein ${esc(W.marks)} occur from which proteins were found ${esc(W.marked)}.</li>`) +
+      (`<li>Across all proteins, all ${esc(W.residues)} of the ${esc(W.marked)} proteins together: ` +
         `Fisher’s exact test, Haldane–Anscombe odds ratio.</li></ul>`) +
-      (`<p>Both count the same ${esc(W.marks)}, those on a protein with at least one other ${esc(W.residue)}. q is Benjamini–Hochberg ` +
+      (`<p>Both count ${esc(W.marks)} on a protein with at least one other ${esc(W.residue)}. q: Benjamini–Hochberg ` +
         `across the classes of a question, for each test. A class counts as more or less often at q ≤ 0.05 and ` +
-        `at least 1.1×.</p>`) +
+        `≥ 1.1×.</p>`) +
       (D.analyses.some((a) => a.kind === 'protein_sets')
         ? `<p>Questions about protein classes count proteins, not ` +
           `residues. The ${esc(W.marked)} proteins in each set are compared with the other proteins of the ` +
-          `question’s universe, in a one-sided hypergeometric test as clusterProfiler’s enricher runs it, with ` +
-          `fold enrichment and Benjamini–Hochberg q across the sets.${
+          `question’s universe: one-sided hypergeometric test as in clusterProfiler’s enricher, ` +
+          `fold enrichment, Benjamini–Hochberg q across the sets.${
             D.analyses.some((a) => a.stratified)
               ? ` ${
                   D.analyses.every((a) => a.kind !== 'protein_sets' || a.stratified)
                     ? 'Each is'
                     : 'Those with an abundance input are'
                 } repeated ` +
-                `within protein-abundance deciles (Mantel–Haenszel odds ratio across them), because mass spectrometry ` +
-                `finds abundant proteins most often. Their results are not adjusted for it; the estimate within abundance deciles ` +
+                `within protein-abundance deciles (Mantel–Haenszel odds ratio), because mass spectrometry ` +
+                `finds abundant proteins most often. Their results are not adjusted for it; the decile estimate ` +
                 `is in each row's hover.`
               : ''
           }</p>`

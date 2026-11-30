@@ -1739,7 +1739,7 @@ website:                  # the look and words of the website (ptmc web); layout
       meter: common_essential                   # the class whose share the tile shows
       meter_words: commonly essential in cancer cell lines
       population: screened proteins
-      intro: "{n} of {the} {total} {who} were screened (DepMap 24Q4, 1,178 cell lines). A protein's score is its median Chronos gene effect across the lines: 0 is no effect, −1 the median of commonly essential genes, and lower is a stronger dependency."
+      intro: "{n} of {the} {total} {who} were screened (DepMap 24Q4, 1,178 cell lines). A protein's score is its median Chronos gene effect across the lines: 0 is no effect, −1 the median of commonly essential genes."
       box: {value: median, title: Median gene effect of each protein, axis: "median gene effect per protein (Chronos)",
             sub: "DepMap Public 24Q4 CRISPR (Chronos), median gene effect per protein across 1,178 lines. Boxes span the middle half of proteins, whiskers the 5th to 95th percentile. Lower is a stronger dependency"}
       caveat: "Essential proteins are abundant, and mass spectrometry finds abundant proteins most often, so proteins with modified lysines look more essential than the proteome whatever their modification does. A selection is also compared with the other proteins with modified lysines, which share that bias, and that comparison is fairer."
@@ -2297,7 +2297,7 @@ website:                  # the look and words of the website (ptmc web); layout
       germline:
         title: Inherited variants (ClinVar, gnomAD)
         excluded: germline
-        sub: "Variants in ClinVar (clinical classifications) and gnomAD v4.1 (population frequencies) at the protein's lysines, against the protein's average for the same residue type. A variant at a residue does not show an effect on the mark, and a variant observed in the population is not necessarily benign."
+        sub: "Variants in ClinVar and gnomAD v4.1 at the protein's lysines, against the protein's average for the same residue type. A variant at a residue does not show an effect on the mark, and a variant observed in the population is not necessarily benign."
         note: "Data: ClinVar (NCBI; public domain; submitters may claim rights in what they submitted) and gnomAD v4.1 exomes (CC0 1.0; Chen et al., Nature 625:92 (2024), doi:10.1038/s41586-023-06045-0). A variant counts only at a lysine of the canonical UniProt sequence."
     sets:                  # cards of the protein's own sets, each linked to its page and selecting its proteins
       - id: p-dis

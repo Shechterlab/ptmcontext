@@ -1493,7 +1493,7 @@ website:                  # the look and words of the website (ptmc web); layout
   default_background: other reviewed human proteins   # examples inside the Highlight and partner boxes
   start:                   # the Overview's start panel for a first visit, and the Help page's starts (kit-help.js)
     protein: TP53
-    text: "Human phosphorylation sites from UniProt and iPTMnet. Each tile compares the phosphosites with the other serines, threonines and tyrosines of the same proteins. Search a protein or gene list to test your own selection."
+    text: "Each tile compares the phosphosites with the other serines, threonines and tyrosines of the same proteins. Search a protein or gene list to test your own selection."
     examples:
       - {label: A tumor suppressor, query: TP53, help: "p53's phosphosites, with its kinase motifs and readers."}
       - {label: A list of genes, query: AKT1 MAPK1 EGFR, help: "Every question is tested again on their phosphosites."}
@@ -1651,10 +1651,10 @@ website:                  # the look and words of the website (ptmc web); layout
       meter: common_essential                   # the class whose share the tile shows
       meter_words: commonly essential in cancer cell lines
       population: screened proteins
-      intro: "{n} of {the} {total} {who} were screened (DepMap 24Q4, 1,178 cell lines). A protein's score is its median Chronos gene effect across the lines: 0 is no effect, −1 the median of commonly essential genes, and lower is a stronger dependency."
+      intro: "{n} of {the} {total} {who} were screened (DepMap 24Q4, 1,178 cell lines). A protein's score is its median Chronos gene effect across the lines: 0 is no effect, −1 the median of commonly essential genes."
       box: {value: median, title: Median gene effect of each protein, axis: "median gene effect per protein (Chronos)",
             sub: "DepMap Public 24Q4 CRISPR (Chronos), median gene effect per protein across 1,178 lines. Boxes span the middle half of proteins, whiskers the 5th to 95th percentile. Lower is a stronger dependency"}
-      caveat: "Essential proteins are abundant, and mass spectrometry finds abundant proteins most often, so phosphorylated proteins look more essential than the proteome whatever their phosphorylation does. A selection is also compared with the other phosphorylated proteins, which share that bias, and that comparison is fairer."
+      caveat: "Essential proteins are abundant, and mass spectrometry finds abundant proteins most often, so phosphorylated proteins look more essential than the proteome whatever their phosphorylation does. A selection compared with the other phosphorylated proteins, which share that bias, is fairer."
       chips:
         - {title: Strongest dependencies, value: median, order: ascending}
         - {title: Selective dependencies, note: "not commonly essential; 5% to under half of the lines depend on them, share shown", sets: [some_lines],
@@ -1717,7 +1717,7 @@ website:                  # the look and words of the website (ptmc web); layout
       unit: [band, bands]
       noun: score bands
       top: 3
-      note: "The score is a model's estimate of how likely a site is to matter for the cell, not a measurement of its function. It is highest for sites that are conserved, in structured regions, or have a known kinase."
+      note: "The score is a model's estimate of how likely a site is to matter, not a measurement of its function. It is highest for conserved sites, in structured regions, or with a known kinase."
       method: "The functional_score column of the sites table (Ochoa et al. 2020), cut at 0.2 and 0.5."
   filters:                 # the Filters panel: groups in order, from the questions and the sites' attributes
     - {name: Localization, analyses: [cell_region_hpa, cell_region_hcm, cell_region_organelle_ip, hpa_location, cell_hcm_compartment, cell_hcm_domain, cell_organelle_ip, cell_chromatin, condensate_proteome, eclip_rna_apexseq, eclip_gene_tsaseq, eclip_gene_hic]}
@@ -2347,7 +2347,7 @@ website:                  # the look and words of the website (ptmc web); layout
       germline:
         title: Inherited variants (ClinVar, gnomAD)
         excluded: germline
-        sub: "Variants in ClinVar (clinical classifications) and gnomAD v4.1 (population frequencies) at the protein's serines, threonines and tyrosines, against the protein's average for the same residue type. A variant at a residue does not show an effect on phosphorylation, and a variant observed in the population is not necessarily benign."
+        sub: "Variants in ClinVar and gnomAD v4.1 at the protein's serines, threonines and tyrosines, against the protein's average for the same residue type. A variant at a residue does not show an effect on phosphorylation, and a variant observed in the population is not necessarily benign."
         note: "Data: ClinVar (NCBI; public domain; submitters may claim rights in what they submitted) and gnomAD v4.1 exomes (CC0 1.0; Chen et al., Nature 625:92 (2024), doi:10.1038/s41586-023-06045-0). A variant counts only at a serine, threonine or tyrosine of the canonical UniProt sequence."
     sets:                  # cards of the protein's own sets, each linked to its page and selecting its proteins
       - id: p-dis

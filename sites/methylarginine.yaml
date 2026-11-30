@@ -1508,7 +1508,7 @@ website:                  # the look and words of the website (ptmc web); layout
       - key: disease
         title: "Disease"
         short: "Disease"
-        note: "Association, not causation: a disease term lists genes linked to it; it does not show that methylation causes or changes the disease."
+        note: "Association, not causation: a disease term lists genes linked to it."
         chip: "Disease"
         analyses: ["disease_family", "disease_family_additional", "disease_ontology", "disease_term", "cancer_change", "depmap_dependency"]
         facets: [{analysis: disease_family, label: "Families"}, {analysis: disease_family_additional, label: "More groups"}]
@@ -1538,7 +1538,7 @@ website:                  # the look and words of the website (ptmc web); layout
         title: "Position"
         short: "Position"
         chip: "Position"
-        note: "IDR counts differ between questions on purpose: \"In a disordered region\" uses MobiDB disorder calls, the structure and interface questions use UniProt disordered regions, and the IDR charge and aromatic questions use IDRs of 20 or more residues. Each question says which."
+        note: "IDR counts differ between questions: \"In a disordered region\" uses MobiDB calls, structure and interface questions use UniProt disordered regions, charge and aromatic questions use IDRs of 20 or more residues."
         analyses: ["disorder", "motif", "domain_context", "domain_class", "structure_context", "idr_charge", "sticker_context_3", "sticker_context_5", "sticker_context_3_idr", "sticker_context_5_idr", "which_factor"]
         facets: [{analysis: disorder, label: "Disorder"}, {analysis: motif, label: "Motifs"}, {analysis: domain_context, label: "Domains"}, {analysis: structure_context, label: "Structure"}]
         home: {analysis: "motif", classes: ["RGG", "RG", "RE"]}
@@ -1631,13 +1631,13 @@ website:                  # the look and words of the website (ptmc web); layout
     glossary:
       "IDR": "an intrinsically disordered region, a stretch with no fixed fold."
       "PRMT": "a protein arginine methyltransferase, an enzyme that adds methyl groups to arginines."
-      "CAPRI": "the RNA crosslinking method of Panhale et al. 2019: peptides crosslinked to RNA in living cells (UV crosslinking and mass spectrometry). Not the protein-docking assessment of the same name."
-      "RBR-ID": "residues whose peptides drop after UV crosslinking to RNA in cells, a sign of RNA contact."
-      "pDockQ": "confidence of a predicted protein-protein interface (AlphaFold); a pDockQ of 0.23 or more suggests a real interface; 0.5 or more is a stronger signal."
+      "CAPRI": "the RNA crosslinking method of Panhale et al. 2019: peptides crosslinked to RNA in living cells. Not the protein-docking assessment."
+      "RBR-ID": "residues whose peptides drop after UV crosslinking to RNA in cells."
+      "pDockQ": "confidence of a predicted protein-protein interface (AlphaFold); 0.23 or more suggests a real interface, 0.5 or more a stronger one."
       "pCLAP": "peptides crosslinked to RNA in cells (summary test only)."
       "RBDmap": "protein fragments that stay crosslinked to RNA (summary test only)."
-      "methylarginine": "an arginine carrying one methyl group (Rme1, monomethyl) or two (Rme2a asymmetric, Rme2s symmetric), added by PRMT enzymes."
-      "RGG": "RGG / RG: arginine-glycine(-glycine) repeats, a common PRMT motif; often in disordered regions of RNA-binding proteins."
+      "methylarginine": "an arginine carrying one methyl group (Rme1) or two (Rme2a asymmetric, Rme2s symmetric), added by PRMT enzymes."
+      "RGG": "RGG / RG: arginine-glycine(-glycine) repeats, a common PRMT motif."
     examples:
       - {label: "FUS", query: "FUS"}
       - {label: "FUS R216", query: "FUS R216"}
@@ -1649,7 +1649,7 @@ website:                  # the look and words of the website (ptmc web); layout
     share: {analysis: disorder, classes: [disordered, disorder_boundary, ordered], labels: {disordered: in disordered regions, disorder_boundary: next to a disordered region, ordered: in ordered regions}}
     findings: [{analysis: motif, class: RGG}, {analysis: panther_group, class: RNA processing and translation}, {analysis: disorder, class: ordered}]
     protein: FUS
-    text: "Human arginine methylation sites from studies and databases. Each tile compares the methylarginines with the other arginines of the same proteins. Search a protein, gene list or disease to test your own selection."
+    text: "Each tile compares the methylarginines with the other arginines of the same proteins. Search a protein, gene list or disease to test your own selection."
     examples:
       - {label: A list of genes, query: TAF15 EWSR1 FUS, help: "Every question is tested again on their methylarginines."}
       - {label: A disease, query: "disease_family:ALS", help: "Methylarginines on proteins of a disease family, against the other arginines of the same proteins."}
@@ -1833,10 +1833,10 @@ website:                  # the look and words of the website (ptmc web); layout
       meter: common_essential                   # the class whose share the tile shows
       meter_words: commonly essential in cancer cell lines
       population: screened proteins
-      intro: "{n} of {the} {total} {who} were screened (DepMap 24Q4, 1,178 cell lines). A protein's score is its median Chronos gene effect across the lines: 0 is no effect, −1 the median of commonly essential genes, and lower is a stronger dependency."
+      intro: "{n} of {the} {total} {who} were screened (DepMap 24Q4, 1,178 cell lines). A protein's score is its median Chronos gene effect across the lines: 0 is no effect, −1 the median of commonly essential genes."
       box: {value: median, title: Median gene effect of each protein, axis: "median gene effect per protein (Chronos)",
             sub: "DepMap Public 24Q4 CRISPR (Chronos), median gene effect per protein across 1,178 lines. Boxes span the middle half of proteins, whiskers the 5th to 95th percentile. Lower is a stronger dependency"}
-      caveat: "Essential proteins are abundant, and mass spectrometry finds abundant proteins most often, so methylated proteins look more essential than the proteome whatever their methylation does. A selection is also compared with the other methylated proteins, which share that bias, and that comparison is fairer."
+      caveat: "Essential proteins are abundant, and mass spectrometry finds abundant proteins most often, so methylated proteins look more essential than the proteome whatever their methylation does. A selection compared with the other methylated proteins, which share that bias, is fairer."
       chips:
         - {title: Strongest dependencies, value: median, order: ascending}
         - {title: Selective dependencies, note: "not commonly essential; 5% to under half of the lines depend on them, share shown", sets: [some_lines],
@@ -2276,7 +2276,7 @@ website:                  # the look and words of the website (ptmc web); layout
       label: Tests (the record that passes most)
       attributes: [test_evidence, test_named, test_unique, test_methyl, test_localised]
     also: [earlier]
-    note: "{all} lower-confidence sites are shown hatched beside the {others} sites. Counts, charts and tests include the {counted} whose own evidence covers the arginine and leaves the methyl group on it. The other {shown} are shown but not counted."
+    note: "{all} lower-confidence sites are shown hatched beside the {others} sites. Counts, charts and tests include the {counted} whose evidence covers the arginine and leaves the methyl group on it; the other {shown} are not counted."
   sites:                   # the Sites page: the explorer's columns (kit-sites.js)
     quick: [interaction]                   # the quick filters above the table (default: every colored attribute)
     state_label: State
@@ -2647,7 +2647,7 @@ website:                  # the look and words of the website (ptmc web); layout
         title: Experiments on its methylation
         table: experiments
         sub: "Curated from papers: what was done, measured and changed. Not part of the site table or any statistic."
-        note: "In the release as supporting/functional_experiments. The curation is small and growing; a protein without rows may not be curated yet."
+        note: "In the release as supporting/functional_experiments. Small curation: a protein without rows may not be curated yet."
       clustering:
         title: Clustering
         table: clusters
@@ -2663,7 +2663,7 @@ website:                  # the look and words of the website (ptmc web); layout
       germline:
         title: Inherited variants (ClinVar, gnomAD)
         excluded: germline
-        sub: "Variants in ClinVar (clinical classifications) and gnomAD v4.1 (population frequencies) at the protein's arginines, against the protein's average for an arginine. A variant at a residue does not show an effect on methylation, and a variant observed in the population is not necessarily benign."
+        sub: "Variants in ClinVar and gnomAD v4.1 at the protein's arginines, against the protein's average for an arginine. A variant at a residue does not show an effect on methylation, and a variant observed in the population is not necessarily benign."
         note: "Data: ClinVar (NCBI; public domain; submitters may claim rights in what they submitted) and gnomAD v4.1 exomes (CC0 1.0; Chen et al., Nature 625:92 (2024), doi:10.1038/s41586-023-06045-0). A variant counts only at an arginine of the canonical UniProt sequence."
     nucleic:               # the RNA and DNA interactions card (CONTRACTS.md, RNA and DNA interactions)
       title: RNA and DNA interactions
@@ -2799,8 +2799,8 @@ website:                  # the look and words of the website (ptmc web); layout
       - {analysis: motif, best: true, label: "in {class} motifs", kind: Sequence motif, glyph: letters, opens: p-score}
       - {analysis: disorder, classes: [disordered], label: in disordered regions, kind: Position in the protein, glyph: wave, opens: p-regions}
       - {attribute: evidence, values: [rna_crosslink, rbdmap_fragment, capri_xl_peptide, capri_adj_peptide, pclap_peptide, pclap_lysc_region, rbrid_residue, rbrid_residue_published_rule, rbrid_region],
-         label: in RNA-bound fragments or peptides, kind: "In cells; not a direct contact", glyph: squiggle, opens: p-sites,
-         tip: "Methylarginines crosslinked to RNA in living cells, or inside an RNA-bound peptide or fragment (RBDmap, CAPRI, pCLAP) or an RNA-contact peptide (RBR-ID). This shows where RNA binds in cells, not a structural contact. The RNA and DNA interactions section counts sites whose side chain is within 4 Å of a nucleic acid in a PDB structure"}
+         label: RNA-bound in cells, kind: RNA binding, glyph: squiggle, opens: p-sites,
+         tip: "Crosslinked to RNA in living cells, or in an RNA-bound peptide or fragment (RBDmap, CAPRI, pCLAP, RBR-ID). Not a structural contact: the RNA and DNA interactions section counts sites within 4 Å of a nucleic acid in a PDB structure"}
       - {analysis: condensate_proteome, best: true, label: "CD-CODE condensates, with {class}", kind: Condensates, glyph: drops, opens: p-kinds}
       - {analysis: disease_ontology, branches: true, label: Disease Ontology branches, kind: Disease, glyph: cross, opens: p-kinds, hide_in: cards}
     card:                  # the site card: its blocks, each reading an attribute or a table above (a block without its data is absent)
@@ -3426,7 +3426,7 @@ website:                  # the look and words of the website (ptmc web); layout
             - id: ixs-complexes
               title: Protein complexes
               question: Which complexes have more methylated members than expected?
-              sub: complexes with a methylated member (curated Complex Portal and predicted hu.MAP together)
+              sub: complexes with a methylated member
               blocks:
                 - {kind: table, table: complexes, chips: curation, columns: [complex_id, complex_name, n_members, n_members_methylated, fold_enrichment, q, methylated_members], sort: q, descending: false, limit: 15, members: methylated_members}
             - id: ixs-intact

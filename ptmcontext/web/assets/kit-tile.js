@@ -5,7 +5,7 @@
    their classes come from the kit (kit.js tileState); nothing is computed here. The classes are kit.css's .fr-row. A module of the site kit: K.tilekit. */
 (window.PTMC_MODULES ||= []).push((K) => {
   'use strict';
-  const { W, esc, int } = K;
+  const { esc, int } = K;
   const narrow = () => matchMedia('(max-width: 700px)').matches;
   const fmtT = (t) =>
     t < 1
@@ -163,10 +163,7 @@
     if (!more.length && !less.length) {
       // the same rule as the colors: a row significant by its test but under 1.1x is said, not hidden (its hover says why)
       const near = ok.filter((r) => r.q != null && r.q <= K.PADJ && r.dir === 'same').length;
-      return (
-        `No row here differs by 1.1× or more from the other ${fold ? 'proteins' : esc(W.residues)}` +
-        (near ? `; ${near === 1 ? 'one has' : `${near} have`} q ≤ 0.05 but a fold under 1.1×.` : '.')
-      );
+      return `None ≥ 1.1×${near ? `; ${near} with q ≤ 0.05 below 1.1×` : ''}.`;
     }
     return `${[...more, ...less].map(nm).join('; ')}.`;
   }
