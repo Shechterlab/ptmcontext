@@ -398,8 +398,8 @@
   // are not independent, so the page makes no test of them)
   const shownOf = (r) => (K.valOf ? K.valOf(r) : r.eff);
   const untestedNote = () =>
-    `<p class="muted small p-untested">Whether a class is unusual for ${esc(W.marks)} is tested across the whole dataset, ` +
-    `not for one protein: <a href="${esc(K.link('overview'))}">see the questions on the Overview</a>.</p>`;
+    `<p class="muted small p-untested">Classes are tested across the dataset, not per protein: ` +
+    `<a href="${esc(K.link('overview'))}">Overview</a>.</p>`;
   const winHtml = (w) => {
     const c = Math.floor(w.length / 2);
     return `<span class="win">${esc(w.slice(0, c))}<b>${esc(w[c])}</b>${esc(w.slice(c + 1))}</span>`;
@@ -2419,12 +2419,6 @@
           );
       });
     }
-    // the function's More/Less only when there is more
-    requestAnimationFrame(() => {
-      const t = document.querySelector('.fn-text'),
-        b = document.querySelector('[data-fn-more]');
-      if (t && b && !PV.fn) b.hidden = t.scrollHeight <= t.clientHeight + 2;
-    });
     drawMap();
     const p = byAcc[acc] || PV.lightP,
       rec = PV.rec;
@@ -2464,12 +2458,20 @@
           /PubMed:(\d+)/g,
           (m0, id) => `<a href="https://pubmed.ncbi.nlm.nih.gov/${id}/">PubMed:${id}</a>`
         );
+      // the first sentence, and the rest behind More
+      const fnAll = texts.join(' '),
+        cut = fnAll.search(/\.\s+(?=\S)/),
+        fnFirst = cut < 0 ? fnAll : fnAll.slice(0, cut + 1),
+        fnRest = cut < 0 ? '' : fnAll.slice(cut + 1).trim();
       fill(
         'fn',
         texts.length
-          ? `<p class="fn-text${PV.fn ? ' open' : ''}">${texts.map(linkPm).join(' ')}</p><p class="src">` +
-              `Function from <a href="https://www.uniprot.org/uniprotkb/${esc(acc)}/entry#function">UniProt ${esc(acc)}</a> · ` +
-              `<button type="button" class="linkish" data-fn-more>${PV.fn ? K.ACT.showLess : K.ACT.showMore}</button></p>`
+          ? `<p class="fn-text${PV.fn ? ' open' : ''}">${linkPm(fnFirst)}${fnRest ? ` <span class="fn-rest">${linkPm(fnRest)}</span>` : ''}</p><p class="src">` +
+              `Function from <a href="https://www.uniprot.org/uniprotkb/${esc(acc)}/entry#function">UniProt ${esc(acc)}</a>${
+                fnRest
+                  ? ` · <button type="button" class="linkish" data-fn-more>${PV.fn ? K.ACT.showLess : K.ACT.showMore}</button>`
+                  : ''
+              }</p>`
           : '<p class="muted">UniProt gives no function text for this entry.</p>'
       );
       if (first) {

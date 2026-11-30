@@ -209,18 +209,18 @@
     [
       'Likely interface',
       /Likely interface/,
-      'a protein-protein interface predicted by AlphaFold-Multimer with a pDockQ (confidence score) of 0.23 or more, the usual cutoff for a model that is likely real.',
+      'a protein-protein interface predicted by AlphaFold-Multimer with a pDockQ (confidence score) of 0.23 or more.',
     ],
     ['Strong interface', /Strong interface/, 'a predicted interface with a pDockQ (confidence score) of 0.5 or more.'],
     [
       'RNA-contact',
       /RNA-contact/,
-      'a residue or peptide whose signal drops after UV crosslinking to RNA in cells (RBR-ID; Oksuz et al. 2023), a sign that it touches RNA.',
+      'a residue or peptide whose signal drops after UV crosslinking to RNA in cells (RBR-ID; Oksuz et al. 2023).',
     ],
     [
       'CAPRI',
       /\bCAPRI\b/,
-      'an RNA crosslinking method (Panhale et al. 2019): peptides crosslinked to RNA in living cells, found by UV crosslinking and mass spectrometry.',
+      'an RNA crosslinking method (Panhale et al. 2019): peptides crosslinked to RNA in living cells.',
     ],
     ['FCR', /\bFCR\b/, 'fraction of charged residues: positive plus negative.'],
     ['NCPR', /\bNCPR\b/, 'net charge per residue: positive minus negative.'],
@@ -322,7 +322,7 @@
           ) +
           term(
             'q',
-            'The p value adjusted for the many tests run (Benjamini–Hochberg false discovery rate). A difference counts at q ≤ 0.05 and an odds ratio (or fold, where the test gives one) of at least 1.1×.'
+            'The p value adjusted for the tests run (Benjamini–Hochberg false discovery rate). A difference counts at q ≤ 0.05 and odds ratio or fold ≥ 1.1×.'
           ) +
           term('Effect', 'Difference between two shares (Cohen’s h); 0.2 small, 0.5 medium, 0.8 large.') +
           (D.propensity
@@ -344,7 +344,7 @@
           ) +
           term(
             'AlphaMissense',
-            `A model's score from 0 to 1 for how likely a missense change is to be harmful (0.564 and above: likely pathogenic). Cards and the 3D view show a residue's mean over its substitutions. Less reliable in disordered regions (<a href="https://doi.org/10.1186/s12864-025-11534-9" target="_blank" rel="noopener">Luppino et al., BMC Genomics 2025</a>).`
+            `Score from 0 to 1 for how likely a missense change is harmful (0.564 and above: likely pathogenic). Cards and the 3D view show a residue's mean over its substitutions. Less reliable in disordered regions (<a href="https://doi.org/10.1186/s12864-025-11534-9" target="_blank" rel="noopener">Luppino et al., BMC Genomics 2025</a>).`
           ) +
           glossaryTerms()
             .map(([t, d]) => term(esc(t), esc(cap(d))))
@@ -355,18 +355,18 @@
       (D.propensity
         ? sec(
             'h-mutations',
-            `<p>Protein cards: each source drawn along the protein. Stick height: count. Circle size: observed/expected. ` +
-              `Ring: q < 0.05. ClinVar's observed/expected has no ring. A protein with no matching coding sequence has no q.</p>` +
-              `<p>The site card has one line with the site's observed/expected and q in each source.</p>` +
+            `<p>Protein cards: each source along the protein. Stick height: count. Circle size: observed/expected. ` +
+              `Ring: q < 0.05, none for ClinVar. A protein with no matching coding sequence has no q.</p>` +
+              `<p>The site card gives observed/expected and q for each source.</p>` +
               (K.views.mutations
                 ? `<p><a href="${esc(K.link('mutations'))}">Mutations</a>: sites of your selection (every ${esc(W.mark)} when nothing is selected).</p><ul>` +
-                  `<li><b>Ranked sites</b>: tumors, cell lines and gnomAD, ranked by p; top 20 per table, the header counts sites with q below 0.05. The download has every tested site.</li>` +
-                  `<li><b>Cancer: tumors</b> is an oncoprint of the sites with the most changed TCGA tumors, with coding calls per Mb above.</li>` +
+                  `<li><b>Ranked sites</b>: tumors, cell lines and gnomAD, ranked by p; top 20 per table. The download has every tested site.</li>` +
+                  `<li><b>Cancer: tumors</b> is an oncoprint of the sites with the most changed TCGA tumors, with coding calls per Mb.</li>` +
                   (D.propensity.cv
-                    ? `<li><b>ClinVar pathogenic</b>: pathogenic and likely pathogenic variants by DisGeNET family, a row per site and a column per family. Click a cell to list its variants. A variant counts once in each of its families. A condition no rule matches is Other / unassigned. Counts are not tested against expectation.</li>`
+                    ? `<li><b>ClinVar pathogenic</b>: pathogenic and likely pathogenic variants by DisGeNET family, a row per site and a column per family. Click a cell to list its variants. A variant counts once in each of its families; a condition no rule matches is Other / unassigned. Counts are not tested.</li>`
                     : '') +
                   `<li><b>Show all sites as a chart</b>: sites ranked by signed −log10 p. Ring: q < 0.05; dashed: fewer than expected. Highlight genes outlines the sites of a pasted list.</li>` +
-                  `<li><b>Paste genes</b>, UniProt accessions or sites, one per line or separated by commas or spaces. The list is tested as a whole for each source; q is across the list's sites only. Up to 5,000 sites.</li></ul>`
+                  `<li><b>Paste genes</b>, UniProt accessions or sites, one per line or separated by commas or spaces, up to 5,000 sites. The list is tested as a whole for each source; q is across its sites only.</li></ul>`
                 : '') +
               `<p>Hypermutated tumors (more than ${D.propensity.hypermutated.per_mb} coding calls per Mb) are left out unless you choose ` +
               `With hypermutated. ${mlink('propensity', 'Methods › Changes vs expected')} has the test and its sources.</p>`

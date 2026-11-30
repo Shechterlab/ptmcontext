@@ -70,14 +70,22 @@
   const inDisorder = (rec, pos) => (rec.units || []).some((u) => disorderKinds.has(u[0]) && pos >= u[1] && pos <= u[2]);
   // the cohort the k columns count: the same switch as the Mutations page
   const cohortTag = () => `${K.prop.state.hyper ? 'with' : 'without'} hypermutated`;
-  // a source's count noun as the column's name (Tumors, Cell lines, Variants) and its line in the legend: a somatic source (tumors,
-  // cell lines) says which cohort the count is of
+  // a source's count noun as its name in the legend (Tumors, Cell lines, Variants); the somatic ones share the cohort of the counts
   const noun = (s) => {
     const n = (s.unit || ['sample', 'samples'])[1];
     return n.charAt(0).toUpperCase() + n.slice(1);
   };
-  const kName = (s) => `${noun(s)}: ${s.label}${s.kind === 'somatic' ? `, ${cohortTag()}` : ''}.`;
-  const kLegend = () => `${SRC.map(kName).join(' ')} Counts are of those with a change at the site.`;
+  const kName = (s) => `${noun(s)}: ${s.label}`;
+  const kLegend = () => {
+    const som = SRC.filter((s) => s.kind === 'somatic'),
+      rest = SRC.filter((s) => s.kind !== 'somatic');
+    return (
+      [
+        ...(som.length ? [`${som.map(kName).join(' · ')} (${som.length > 1 ? 'both ' : ''}${cohortTag()})`] : []),
+        ...rest.map(kName),
+      ].join(' · ') + '.'
+    );
+  };
   const sourceCells = (acc, pos, s) => {
     const v = K.prop.at(acc, s.id, pos);
     if (!v) return { k: null, o: null, q: null, p: null, fewer: false, text: '' };
@@ -418,10 +426,8 @@
     const note =
       M.loaded === null
         ? `<p class="muted small">The changes observed at each site could not be read.</p>`
-        : `<p class="muted small st-note">${esc(kLegend())} O/E: observed/expected changes (from codons). ` +
-          `q: adjusted for the sites tested. Ring: q < ${RING}, more than expected${
-            SRC.some((s) => s.lower_tail) ? '; dashed: fewer' : ''
-          }.</p>`;
+        : `<p class="muted small st-note">${esc(kLegend())} O/E: observed/expected. ` +
+          `Ring: q < ${RING}${SRC.some((s) => s.lower_tail) ? '; dashed: fewer than expected' : ''}.</p>`;
     const withWriter = M.rows.some((r) => r.writer) ? writerChip() : '';
     return (
       `<div class="st-bar">${K.prop.hyperSwitch('Samples')}${withWriter}${K.expBar(['pdf', 'svg', 'png', 'tsv'], 'stexp', 'the table of sites', null)}</div>` +
@@ -529,7 +535,7 @@
       lead: withWriter ? writerChip() : '',
       legend:
         mode !== 'variants' && sites.some((s) => s.sections.length)
-          ? `${esc(kLegend())} O/E: observed/expected changes (from codons). Ring: q < ${RING}.`
+          ? `${esc(kLegend())} O/E: observed/expected. Ring: q < ${RING}.`
           : '',
       title: `Your selected ${P.all === 1 ? W.mark : W.marks}: ${mode === 'variants' ? 'variants' : 'mutations'}`,
       note: `Each ${W.mark}'s variants are counted by its site card; the link opens the card at its variants.`,
