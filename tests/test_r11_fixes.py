@@ -43,7 +43,7 @@ def test_the_cancer_card_is_two_cards_and_the_old_fold_id_opens_the_mutations_ca
 
 def test_compared_with_is_printed_once_in_a_group_of_the_compare_table():
     js = _src('land-compare.js')
-    assert 'onlyGroup && !seen.cw' in js and 'const seen = { cw: false }' in js
+    assert 'onlyGroup && !seen.cw' in js and 'const seen = { cw: false, txt: new Set() }' in js
 
 
 def test_the_all_tests_question_list_follows_the_overview_order_and_names_a_cell_map_once():
