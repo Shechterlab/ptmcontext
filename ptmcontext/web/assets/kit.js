@@ -2871,7 +2871,8 @@
       return {
         empty: emptyLine(front.empty),
         main: front.drawn.map(tileH).join('') + (bare ? '' : more(x.name)),
-        rest: back.drawn.map(tileH).join('') + emptyLine(back.empty),
+        rest: back.drawn.map(tileH).join(''),
+        restEmpty: emptyLine(back.empty), // outside the tiles' grid: a line, not a cell
         n: cs.length - k,
       };
     };
@@ -2906,7 +2907,7 @@
     const sectionHtml = (x, i, bare) => {
       if (lazyOn && i >= FIRST && !K.ovOpen.has(x.name)) return lazyHtml(x);
       const b = secBody(x, bare);
-      if (!b.main && !b.rest && !b.empty) return '';
+      if (!b.main && !b.rest && !b.empty && !b.restEmpty) return '';
       const id = esc(x.name.replace(/\W+/g, '-').toLowerCase());
       return (
         `<section class="ov-sec${x.caveat ? ' caveat' : ''}" aria-labelledby="sec-${id}"><header ` +
@@ -2914,7 +2915,7 @@
         `<div class="tiles">${b.main}</div>${b.empty}` +
         (b.n
           ? `<details class="sec-more"><summary>${esc(x.more || 'More in ' + x.name)} (${b.n})</summary>` +
-            `<div class="tiles">${b.rest}</div></details>`
+            `${b.rest ? `<div class="tiles">${b.rest}</div>` : ''}${b.restEmpty}</details>`
           : '') +
         pointer(x) +
         '</section>'
