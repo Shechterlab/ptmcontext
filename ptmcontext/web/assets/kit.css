@@ -10525,6 +10525,23 @@ html[data-density] .sites-tbl .cv {
   .pfold > summary {
     padding: 0.5rem 0.6rem;
   }
+  /* a closed section is one line: its name (its count and picture show when it is open) */
+  .pfold:not([open]) > summary:has(.fpic),
+  .pfold:not([open]) > summary {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .pfold:not([open]) > summary .fsum,
+  .pfold:not([open]) > summary .fpic {
+    display: none;
+  }
+  .pfold:not([open]) > summary h3 {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .pgroup > summary {
     padding: 0.25rem 0;
   }
@@ -12323,4 +12340,50 @@ details.controls[open] > summary::before {
 .tile .fr-row .fr-lab > span:first-child:has(.fr-tag) {
   display: block;
   overflow: visible;
+}
+
+/* the site card's buttons: labeled on a screen, icons in one row on a phone */
+.btn-i {
+  display: none;
+}
+@media (max-width: 700px) {
+  .site-card .card-head .tools {
+    flex-wrap: nowrap;
+    align-items: center;
+    width: 100%;
+  }
+  .site-card .card-head .tools > .btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    width: 1.75rem;
+    padding: 0.15rem 0;
+  }
+  .site-card .card-head .tools {
+    gap: 0.25rem;
+  }
+  .site-card .card-head .tools .exp summary,
+  .site-card .card-head .tools .exp-btn {
+    white-space: nowrap;
+  }
+  .site-card .card-head .tools .btn-t {
+    display: none;
+  }
+  .site-card .card-head .tools .btn-i {
+    display: block;
+  }
+  .site-card .card-head .tools .exp {
+    flex: 0 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+  .site-card .card-head .tools [data-site-close] {
+    margin-left: auto;
+  }
+}
+
+.site-card .sc-kv .mono {
+  font-size: 1em;
 }

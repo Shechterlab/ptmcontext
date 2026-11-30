@@ -596,6 +596,10 @@
         `and in no count, chart or test.</p><dl class="sc-kv">${rows}</dl></section>`)
     );
   }
+  // a card button's label and, on a phone, its icon in place of it (CSS swaps them; the label stays as aria-label and title)
+  const tbl = (label, d) =>
+    `<span class="btn-t">${esc(label)}</span><svg class="btn-i" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" ` +
+    `stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   const shownAt = (rec, pos) => (rec.shown || []).find((x) => x[0] === pos);
   // opening an address with a site lands on the card's header (under the sticky bar); the page above it settles for several
   // seconds (UniProt's text, AlphaFold, Ensembl, RCSB), so the target is kept pinned until the reader acts
@@ -999,12 +1003,18 @@
         : '') +
       '</div>' +
       `<span class="tools">${
-        typeof K.show3d === 'function' ? '<button type="button" class="btn small" data-site-3d>Show in 3D</button>' : ''
-      }${hasEvRow ? '<button type="button" class="btn small" data-site-ev>Source evidence</button>' : ''}` +
-      (`<a class="btn small" href="${esc(K.link('protein', p.acc + '/' + m[0]))}" target="_blank" rel="noopener" ` +
-        `title="This ${esc(W.mark)}'s card on its own page">Open in a new tab</a><button type="button" ` +
-        `class="btn small" data-site-copy title="Copy a link that opens this page with ${esc(siteOf(p, m[0]))} selected">` +
-        `Copy link</button>${K.expBar(
+        typeof K.show3d === 'function'
+          ? `<button type="button" class="btn small" data-site-3d aria-label="Show in 3D" title="Show in 3D">${tbl('Show in 3D', 'M8 1.5 14 4.7v6.6L8 14.5 2 11.3V4.7zM2 4.7l6 3.2 6-3.2M8 7.9v6.6')}</button>`
+          : ''
+      }${
+        hasEvRow
+          ? `<button type="button" class="btn small" data-site-ev aria-label="Source evidence" title="Source evidence">${tbl('Source evidence', 'M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3M5.5 8h5M5.5 10.5h5')}</button>`
+          : ''
+      }` +
+      (`<a class="btn small" href="${esc(K.link('protein', p.acc + '/' + m[0]))}" target="_blank" rel="noopener" aria-label="Open in a new tab" ` +
+        `title="Open in a new tab: this ${esc(W.mark)}'s card on its own page">${tbl('Open in a new tab', 'M9 2h5v5M14 2 7.5 8.5M12 9.5V14H2.5V4.5H7')}</a><button type="button" ` +
+        `class="btn small" data-site-copy aria-label="Copy link" title="Copy a link that opens this page with ${esc(siteOf(p, m[0]))} selected">` +
+        `${tbl('Copy link', 'M6.5 9.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2L8 3.8M9.5 6.5a3 3 0 0 0-4.2 0L3 8.8a3 3 0 0 0 4.2 4.2L8 12.2')}</button>${K.expBar(
           ['pdf', 'png', 'tsv'],
           'cexp',
           'the site card',
