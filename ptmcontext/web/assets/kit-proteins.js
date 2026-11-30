@@ -742,6 +742,13 @@
     if (card && p && PV.acc === acc && PV.site && PV.rec) card.outerHTML = siteCard(p, PV.rec);
   });
   const SC_OPEN = new Map(); // a group of the site card the reader opened or closed, kept as the card is redrawn
+  // the site card's blocks under the summary, first to last, and those that start open (website.protein.card.blocks and .open)
+  const SC_BLOCKS = ['site', 'interactions', 'variants', 'experiments', 'records', 'questions'];
+  const scBlocks = () => {
+    const b = (CC.blocks || []).filter((x) => SC_BLOCKS.includes(x));
+    return [...b, ...SC_BLOCKS.filter((x) => !b.includes(x))];
+  };
+  const scOpen = (id) => (SC_OPEN.has(id) ? SC_OPEN.get(id) : (CC.open || ['site']).includes(id));
   document.addEventListener(
     'toggle',
     (e) => {
@@ -879,10 +886,10 @@
           )
         : '';
     // the card's rows in groups, each a fold: the site itself, the questions it answers, and the rest (the less used closed)
-    const group = (id, title, rows, open) =>
+    const group = (id, title, rows) =>
       rows
         ? `<details class="sc-group" data-sc-group="${id}"${id === 'records' ? ' id="sc-uniprot"' : ''}${
-            (SC_OPEN.has(id) ? SC_OPEN.get(id) : open) ? ' open' : ''
+            scOpen(id) ? ' open' : ''
           }><summary>${esc(title)}</summary><dl class="sc-kv">${rows}</dl></details>`
         : '';
     // position: the sequence, the model's confidence, the neighbor and the question rows; the sources' states and calls are the experiments
@@ -911,13 +918,13 @@
     const restRows =
       rest.map((n) => kv(esc(SPECS[n].label), attrHtml(m, n, true), SPECS[n].help)).join('') +
       (K.shown?.on && K.shown.counted(m) ? kv(esc(cap(K.shown.label())), esc(K.shown.tip(m, false))) : '');
-    // the Overview's order: mutations, interactions, position, experiments, then the sources and the UniProt lines, and the
-    // other attributes as one closed list
-    const siteHtml =
-      group('site', 'Position in the protein', siteRows, true) + group('experiments', 'Experiments', expRows, true);
-    const srcHtml = group('records', 'Sources', uniRow + citeRow, true);
+    // the blocks under the summary, in website.protein.card.blocks order (default: position, interactions, mutations,
+    // experiments, sources, other attributes); website.protein.card.open names those that start open (default: position)
+    const siteHtml = group('site', 'Position in the protein', siteRows),
+      expHtml = group('experiments', 'Experiments', expRows),
+      srcHtml = group('records', 'Sources', uniRow + citeRow);
     const nMore = qmore.length + rest.length + (K.shown?.on && K.shown.counted(m) ? 1 : 0),
-      moreHtml = group('questions', `Other attributes (${nMore})`, qmore.join('') + restRows, false);
+      moreHtml = group('questions', `Other attributes (${nMore})`, qmore.join('') + restRows);
     const ev = ready ? K.card.evidenceBlock(c) : '',
       recs = ready ? K.card.recordsBlock(c) : '',
       wr = ready ? K.card.writerBlock(c) : '';
@@ -927,7 +934,7 @@
         (CC.tables || []).some((x) => K.card.has(x.table)) ||
         (CC.calls?.tables || []).some(K.card.has));
     const varBlock =
-      `<details class="sc-vars" id="sc-variants" data-sc-group="variants"${SC_OPEN.get('variants') === true ? ' open' : ''} aria-label="Mutations at ${esc(siteOf(p, m[0]))}"><summary><h4>Mutations at ${esc(siteOf(p, m[0]))}</h4></summary><dl ` +
+      `<details class="sc-vars" id="sc-variants" data-sc-group="variants"${scOpen('variants') ? ' open' : ''} aria-label="Mutations at ${esc(siteOf(p, m[0]))}"><summary><h4>Mutations at ${esc(siteOf(p, m[0]))}</h4></summary><dl ` +
       `class="sc-kv">` +
       kv(
         'UniProt variants',
@@ -956,6 +963,20 @@
           near: NEAR ? nearCard(p, m) || attrHtml(m, NEAR, true) : '',
         })
       : '';
+    // interactions: the records of proteins that write, read or bind the site, then the evidence (RNA and DNA contacts with it)
+    const ixBlock =
+      wr || recs || ev
+        ? `<details class="sc-vars" id="sc-interactions" data-sc-group="interactions"${scOpen('interactions') ? ' open' : ''} aria-label="Interactions at ${esc(siteOf(p, m[0]))}"><summary><h4>Interactions</h4></summary><div class="sc-grid one">${wr}${recs}${ev}</div></details>`
+        : '';
+    const sec = (cls, html) => (html ? `<section class="${cls}">${html}</section>` : '');
+    const blocks = {
+      site: sec('sc-site', siteHtml),
+      interactions: ixBlock,
+      variants: varBlock,
+      experiments: sec('sc-exp', expHtml),
+      records: sec('sc-src', srcHtml),
+      questions: sec('sc-more', moreHtml),
+    };
     return (
       `<section class="site-card" id="site-card"><div class="card-head"><div><p class="eyebrow">Selected ${esc(W.mark)}</p><h3>${esc(p.gene || p.acc)} ${esc(siteOf(p, m[0]))} ${statePill(m)}${
         K.shown?.on ? ' ' + K.shown.tag(m, false) : ''
@@ -980,14 +1001,9 @@
         )}<button type="button" ` +
         `class="btn small" data-site-close aria-label="Clear selection" title="Clear selection">×</button></span></div>`) +
       sumHtml +
-      varBlock +
-      // interactions: the records of proteins that write, read or bind the site, then the evidence (RNA and DNA contacts with it)
-      (wr || recs || ev
-        ? `<details class="sc-vars" id="sc-interactions" data-sc-group="interactions"${SC_OPEN.get('interactions') === false ? '' : ' open'} aria-label="Interactions at ${esc(siteOf(p, m[0]))}"><summary><h4>Interactions</h4></summary><div class="sc-grid one">${wr}${recs}${ev}</div></details>`
-        : '') +
-      (siteHtml ? `<section class="sc-site">${siteHtml}</section>` : '') +
-      (srcHtml ? `<section class="sc-src">${srcHtml}</section>` : '') +
-      `<section class="sc-more">${moreHtml}</section>` +
+      scBlocks()
+        .map((k) => blocks[k])
+        .join('') +
       (!ready && Object.keys(D.tables || {}).length ? K.loading('Loading tables…') : '') +
       '</section>'
     );

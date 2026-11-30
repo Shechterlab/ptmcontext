@@ -98,19 +98,15 @@ def test_the_structure_span_group_is_closed_and_named_for_the_site():
 def test_the_card_order_in_the_source():
     src = (ASSETS / 'kit-proteins.js').read_text()
     # Variants closed unless the reader opened it (a link's open= still opens it by id)
-    assert "SC_OPEN.get('variants') === true ? ' open' : ''" in src and 'id="sc-variants"' in src
+    assert "scOpen('variants') ? ' open' : ''" in src and 'id="sc-variants"' in src
     # one closed list for the questions and the attributes
     assert "group('more-questions'" not in src and "group('attributes'" not in src
     assert '`Other attributes (${nMore})`' in src
-    # the Overview's order: variants, interactions, position, experiments, then the sources and the closed list
+    # the blocks under the summary come from website.protein.card.blocks: position, interactions, mutations, experiments,
+    # sources, then the closed list; only Position starts open
     assert src.index("group('site'") < src.index("group('records'")
-    assert (
-        src.index('varBlock +')
-        < src.index('${wr}${recs}${ev}')
-        < src.index('<section class="sc-site">')
-        < src.index('<section class="sc-src">')
-        < src.index('<section class="sc-more">')
-    )
+    assert 'scBlocks()\n        .map((k) => blocks[k])' in src
+    assert "const SC_BLOCKS = ['site', 'interactions', 'variants', 'experiments', 'records', 'questions']" in src
 
 
 def test_every_explorer_names_the_structure_span_group():

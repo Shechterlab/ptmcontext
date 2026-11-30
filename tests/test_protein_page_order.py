@@ -71,6 +71,15 @@ def test_fold_order_within_the_groups_follows_the_vote():
             assert groups[gid] == folds, (site, gid)
 
 
+def test_site_card_blocks_are_a_config_list_with_position_open():
+    js = read('kit-proteins.js')
+    assert 'CC.blocks' in js and "(CC.open || ['site']).includes(id)" in js
+    for site in HUMAN:
+        card = protein(site)['card']
+        assert card['blocks'] == ['site', 'interactions', 'variants', 'experiments', 'records', 'questions'], site
+        assert card['open'] == ['site'], site
+
+
 def test_old_score_links_land_on_the_site_table():
     assert "'p-score': 'p-sitetab'" in read('kit-openlink.js')
     assert "'p-score': 'p-sitetab'" in read('kit-proteins.js')

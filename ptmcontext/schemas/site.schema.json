@@ -4286,7 +4286,7 @@
             },
             "card": {
               "type": "object",
-              "description": "the site card's blocks, read from the attributes and website.tables (evidence, states, changes, change_counts, calls, records, writer, sources, inhibitors, cite); ptmc check names a table, attribute or column a block reads that does not exist",
+              "description": "the site card's blocks, read from the attributes and website.tables (blocks: the order of the folds under the summary, from site, interactions, variants, experiments, records, questions; open: those that start open, default site; evidence, states, changes, change_counts, calls, records, writer, sources, inhibitors, cite); ptmc check names a table, attribute or column a block reads that does not exist",
               "additionalProperties": {
                 "type": [
                   "object",
