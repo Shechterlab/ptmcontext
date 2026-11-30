@@ -12271,6 +12271,15 @@ details.controls[open] > summary::before {
   font-family: var(--font-heading);
   font-size: 1.6rem;
 }
+@media (max-width: 700px) {
+  /* the Samples switch (Without / With hypermutated) stays on one line at 390 px */
+  .mu-ctl .seg > .seg-l,
+  .mu-ctl .seg button {
+    padding-inline: 0.45rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+}
 .fr-tag {
   display: block;
   color: var(--muted, #6b7280);

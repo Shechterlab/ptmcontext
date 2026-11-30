@@ -2175,7 +2175,7 @@
     tag: r.tag || '',
     v: r.absent ? null : valOf(r),
     lo: ciOf(r),
-    sub: r.absent ? '' : testLine(r),
+    sub: r.absent ? '' : testLine(r).replace(/^OR [^·]*· /, ''), // the fold is the value shown; the odds ratio is in the hover
     tip: r.absent ? '' : [countLine(r), testLine(r), sameWhy(r)].filter(Boolean).join('. '),
     pop: r.absent ? null : popOf(a, r),
     q: r.q,
@@ -5707,7 +5707,10 @@
         const a = document.createElement('a');
         a.className = 'tile-link';
         a.href = h;
-        a.append(...h3.childNodes);
+        // one inline child: a touch screen lays the link out as a flex box, which would split the title's abbr from its words
+        const words = document.createElement('span');
+        words.append(...h3.childNodes);
+        a.append(words);
         h3.append(a);
       } else h3?.querySelector('a.tile-link')?.setAttribute('href', h);
     });
