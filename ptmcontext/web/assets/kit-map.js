@@ -438,6 +438,7 @@
     zoom: null,
     items: [],
     rowsMenu: false,
+    opts: false,
     ctx: null,
     d3: [],
   };
@@ -1237,14 +1238,16 @@
         const b0 = ws.slice(k).join(' ') || '',
           b = b0 && K.tw(b0, 10, 600) > ML - 6 ? cut(b0) : b0;
         if (a && b) {
+          // two lines need more than a row's own height: the row starts lower and its label stays on it, so it does not meet
+          // the labels above and below
+          const dy = aside ? 0 : 10;
           parts.push(
-            `<text x="2" y="${r1(yMid - 3)}" font-size="10" font-weight="600" fill="${P.muted}"${
+            `<text x="2" y="${r1(yMid + dy - 7)}" font-size="10" font-weight="600" fill="${P.muted}"${
               ex ? '' : ` data-rowhelp="${esc(lab + ': ' + help)}"`
             }${sw}>${esc(a)}</text><text ` +
-              `x="2" y="${r1(yMid + 9.5)}" font-size="10" font-weight="600" fill="${P.muted}">${esc(b)}</text>`
+              `x="2" y="${r1(yMid + dy + 5.5)}" font-size="10" font-weight="600" fill="${P.muted}">${esc(b)}</text>`
           );
-          // two lines need more than a row's own height: the next row starts lower, so its label does not meet this one's
-          if (!aside) c.y += 5;
+          c.y += dy;
           return;
         }
       }
@@ -2645,13 +2648,13 @@
   const panelUnits = (mm) => Math.round(mm / ((6 * 25.4) / 72 / 8.5));
   function controls() {
     return (
-      `<div class="map-ctl"><label>Color ${esc(W.marks)} by <select data-map-colour>${MODES.map(
+      `<div class="map-ctl${M.opts ? ' opts-open' : ''}"><label class="map-opt-item">Color ${esc(W.marks)} by <select data-map-colour>${MODES.map(
         (md) =>
           `<option value="${esc(md.id)}"${mode().id === md.id ? ' selected' : ''}${
             md.help ? ` title="${esc(md.help)}"` : ''
           }>${esc(md.label)}</option>`
       ).join('')}</select></label>` +
-      `<span class="lbl">Labels <span class="seg">${[
+      `<span class="lbl map-opt-item">Labels <span class="seg">${[
         [
           'auto',
           'Auto',
@@ -2668,12 +2671,12 @@
         )
         .join('')}</span></span>` +
       (COMB_ON
-        ? `<button type="button" class="btn small" data-map-fold aria-expanded="${!M.fold}" ` +
+        ? `<button type="button" class="btn small map-opt-item" data-map-fold aria-expanded="${!M.fold}" ` +
           `title="${esc(`The ${CTX_IDS.length} other modifications each have a row; they start folded into the All modifications block`)}">${
             M.fold ? 'Show each modification' : 'Fold into All modifications'
           }</button>`
         : '') +
-      `<span class="rows-wrap"><button type="button" class="btn small" data-map-rows aria-expanded="${M.rowsMenu}">Rows ▾</button>${M.rowsMenu ? rowsMenu() : ''}</span>` +
+      `<span class="rows-wrap map-opt-item"><button type="button" class="btn small" data-map-rows aria-expanded="${M.rowsMenu}">Rows ▾</button>${M.rowsMenu ? rowsMenu() : ''}</span>` +
       (M.zoom
         ? `<span class="map-range small" id="map-range">residues ${K.prot?.range && M.ctx?.p ? K.prot.range(M.ctx.p.acc, M.zoom[0], M.zoom[1]) : int(M.zoom[0]) + '–' + int(M.zoom[1])} of ${int(plen(M.ctx?.p))}</span><button ` +
           `type="button" class="btn small" data-map-unzoom title="Show the whole protein again (double-click the ` +
@@ -2682,6 +2685,9 @@
       '</div>'
     );
   }
+  // a phone: the controls above the drawing sit behind this button, in the row of the exports (CSS shows it there only)
+  const optsButton = () =>
+    `<button type="button" class="btn small map-opt" data-map-opts aria-expanded="${!!M.opts}">Options ${M.opts ? '▴' : '▾'}</button>`;
   // the exports' size and resolution: a menu beside the PDF, SVG and PNG buttons, not a row of the map's controls
   function exportOpts() {
     return (
@@ -3367,6 +3373,17 @@
       },
     ],
     [
+      '[data-map-opts]',
+      () => {
+        M.opts = !M.opts;
+        document.querySelectorAll('[data-map-opts]').forEach((b) => {
+          b.setAttribute('aria-expanded', String(M.opts));
+          b.textContent = `Options ${M.opts ? '▴' : '▾'}`;
+        });
+        redraw();
+      },
+    ],
+    [
       '[data-map-fold]',
       () => {
         M.fold = !M.fold;
@@ -3805,6 +3822,7 @@
   K.map = {
     render,
     exportOpts,
+    optsButton,
     cross: (pos) => M.cross?.(pos),
     nearby,
     nearMarks,

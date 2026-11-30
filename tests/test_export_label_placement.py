@@ -69,7 +69,7 @@ def test_funnel_names_keep_off_ticks_and_gridlines_are_cut_under_names():
 
 def test_wrapped_map_row_label_has_a_line_pitch_above_its_font_size():
     js = (ASSETS / 'kit-map.js').read_text()
-    ys = re.findall(r'y="\$\{r1\(yMid ([-+]) ([\d.]+)\)\}" font-size="10" font-weight="600"', js)
+    ys = re.findall(r'y="\$\{r1\(yMid(?: \+ dy)? ([-+]) ([\d.]+)\)\}" font-size="10" font-weight="600"', js)
     assert len(ys) == 2
     first, second = (float(f'{s}{v}') for s, v in ys)
     assert second - first >= 12  # a 10 px font's text box is about 11.5 px tall

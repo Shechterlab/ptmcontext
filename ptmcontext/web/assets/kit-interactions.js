@@ -1810,14 +1810,25 @@
       lj = colIdx(t, b.label),
       pj = b.partner ? colIdx(t, b.partner) : -1;
     const groups = b.groups ? Object.entries(b.groups.values) : [['', b.title || '']];
+    // a group may be {title, partner_class}: the partners in a class of the site's partner classes (the Overview's reader split)
+    const byClass = groups.some(([, v]) => v && typeof v === 'object' && v.partner_class);
+    if (byClass && K.partnerClass) {
+      const st = K.partnerClass.status();
+      if (st === 'wait') {
+        K.partnerClass.load().then(() => K.render());
+        return null;
+      }
+    }
     const rows = tableRows(t);
     return groups
-      .map(([code, title]) => {
+      .map(([code, spec]) => {
+        const title = spec && typeof spec === 'object' ? spec.title : spec,
+          pc = spec && typeof spec === 'object' ? spec.partner_class : '';
         const cnt = new Map(),
           acc = new Map();
         rows.forEach((r) => {
           const g = gj < 0 ? [''] : Array.isArray(r[gj]) ? r[gj] : [r[gj]];
-          if (!g.includes(code)) return;
+          if (pc ? !(pj >= 0 && K.partnerClass?.has(r[pj], pc)) : !g.includes(code)) return;
           const l = r[lj];
           if (l == null || l === '') return;
           (cnt.get(l) || cnt.set(l, new Set()).get(l)).add(r[0]);

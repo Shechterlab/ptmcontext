@@ -2294,6 +2294,21 @@ body.has-selection .tabs {
 .rows-wrap {
   position: relative;
 }
+.map-opt {
+  display: none;
+}
+@media (max-width: 700px) {
+  .map-opt {
+    display: inline-flex;
+  }
+  .map-ctl:not(.opts-open) .map-opt-item {
+    display: none;
+  }
+  .map-ctl:not(.opts-open) {
+    margin: 0;
+    gap: 0;
+  }
+}
 .rows-menu {
   position: absolute;
   z-index: 25;
@@ -10491,6 +10506,50 @@ html[data-density] .sites-tbl .cv {
   .pgroup {
     padding-left: 0.25rem;
   }
+  /* a section's count goes under its name instead of squeezing the name onto two lines */
+  .pgroup > summary,
+  .pfold > summary {
+    flex-wrap: wrap;
+    gap: 0 0.6rem;
+  }
+  .pgroup > summary h2,
+  .pfold > summary h3 {
+    flex: 1 1 0;
+    min-width: 8rem;
+  }
+  .pgroup > summary .fsum,
+  .pfold > summary .fsum {
+    flex-basis: 100%;
+    padding-left: 1.9rem;
+  }
+  .pfold > summary {
+    padding: 0.5rem 0.6rem;
+  }
+  /* a closed section is one line: its name (its count and picture show when it is open) */
+  .pfold:not([open]) > summary:has(.fpic),
+  .pfold:not([open]) > summary {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .pfold:not([open]) > summary .fsum,
+  .pfold:not([open]) > summary .fpic {
+    display: none;
+  }
+  .pfold:not([open]) > summary h3 {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pgroup > summary {
+    padding: 0.25rem 0;
+  }
+  /* the map comes first on a phone: Open all and Close all, and the count of an open group, give their rows to it */
+  .pgroup-tools,
+  .pgroup[open] > summary .fsum {
+    display: none;
+  }
 }
 
 /* ---- The compact bar (website.header.bar): with the toolbar slid away on the way down, the fixed bar above carries the site,
@@ -12292,4 +12351,51 @@ details.controls[open] > summary::before {
 .tile .fr-row .fr-lab > span:first-child:has(.fr-tag) {
   display: block;
   overflow: visible;
+}
+
+/* the site card's buttons: labeled on a screen, icons in one row on a phone */
+.btn-i {
+  display: none;
+}
+@media (max-width: 700px) {
+  .site-card .card-head .tools {
+    flex-wrap: nowrap;
+    align-items: center;
+    width: 100%;
+  }
+  .site-card .card-head .tools > .btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    width: 1.75rem;
+    padding: 0.15rem 0;
+  }
+  .site-card .card-head .tools {
+    gap: 0.25rem;
+  }
+  .site-card .card-head .tools .exp summary,
+  .site-card .card-head .tools .exp-btn {
+    white-space: nowrap;
+  }
+  .site-card .card-head .tools .btn-t {
+    display: none;
+  }
+  .site-card .card-head .tools .btn-i {
+    display: block;
+  }
+  .site-card .card-head .tools .exp {
+    flex: 0 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+  .site-card .card-head .tools [data-site-close] {
+    margin-left: auto;
+  }
+}
+
+.site-card .sc-kv .mono,
+.site-card .sc-kv .mono .win {
+  font-size: 1em;
 }

@@ -731,7 +731,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
   - {id: motif, layer: motif, new: true, title: Sequence motifs, family_label: All types}
   - {id: disorder, layer: disorder, title: Disorder context, family_label: All types, new: true}
   - {id: domain_context, layer: domain_context, new: true}
-  - {id: domain_class, layer: domain_class, with: {classes: sites/data/domain_classes.json}, new: true, title: Nearest domain class, family_label: All types}
+  - {id: domain_class, layer: domain_class, with: {classes: sites/data/domain_classes.json}, new: true, title: Nearest domain class (InterPro), family_label: All types}
   - {id: structure_context, layer: structure_context, new: true, title: Structural context, family_label: All types}
   - {id: idr_charge, layer: idr_charge, new: true, title: Charge of disordered regions, family_label: All types}   # not in the release: CIDER's charge classes of IDRs
   # Changes at the modified lysines in tumors and cell lines: a missense or stop change in at least one TCGA tumor (MC3) or DepMap

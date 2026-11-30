@@ -138,12 +138,23 @@
     K.render();
     return true;
   }
+  // a group's "n sections, m open" counts the folds the page has drawn, so it follows folds that come and go and the reader's toggles
+  function groupCounts() {
+    document.querySelectorAll('#view details.pgroup').forEach((g) => {
+      const f = g.querySelectorAll('details.pfold'),
+        o = [...f].filter((d) => d.open).length,
+        el = g.querySelector(':scope > summary > .fsum');
+      if (el) el.textContent = `${f.length} section${f.length === 1 ? '' : 's'}${o ? `, ${o} open` : ''}`;
+    });
+  }
+  (K.afterRender ||= []).push(groupCounts);
   K.drawOpenFolds = drawOpened; // the page's PDF and print open every section first (kit-export.js)
   document.addEventListener(
     'toggle',
     (e) => {
       const d = e.target;
       if (d.classList?.contains('pfold') || d.classList?.contains('pgroup')) PV.open[d.id] = d.open;
+      if (d.classList?.contains('pfold')) groupCounts();
       if (d.open && d.querySelector?.(':scope > .pfold-body[data-later]')) {
         clearTimeout(laterT);
         laterT = setTimeout(drawOpened, 0);
@@ -271,7 +282,10 @@
     siteName: (pos) => siteOf(byAcc[PV.acc] || PV.lightP || { acc: PV.acc }, pos),
   });
   const mapExp = (kinds) =>
-    K.expBar(kinds, 'mexp', 'the map', 'sources').replace(/<\/div>$/, (K.map?.exportOpts?.() || '') + '</div>');
+    K.expBar(kinds, 'mexp', 'the map', 'sources').replace(
+      /<\/div>$/,
+      (K.map?.exportOpts?.() || '') + (K.map?.optsButton?.() || '') + '</div>'
+    );
   function drawMap() {
     const el = document.getElementById('pmap');
     if (el && PV.rec) K.map.render(el, mapCtx());
@@ -585,6 +599,10 @@
         `and in no count, chart or test.</p><dl class="sc-kv">${rows}</dl></section>`)
     );
   }
+  // a card button's label and, on a phone, its icon in place of it (CSS swaps them; the label stays as aria-label and title)
+  const tbl = (label, d) =>
+    `<span class="btn-t">${esc(label)}</span><svg class="btn-i" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" ` +
+    `stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
   const shownAt = (rec, pos) => (rec.shown || []).find((x) => x[0] === pos);
   // opening an address with a site lands on the card's header (under the sticky bar); the page above it settles for several
   // seconds (UniProt's text, AlphaFold, Ensembl, RCSB), so the target is kept pinned until the reader acts
@@ -879,7 +897,7 @@
             }${
               amv?.n
                 ? `${pl != null ? ' · ' : ''}<span title="Mean ` +
-                  `AlphaMissense pathogenicity of the ${amv.n} substitutions of this residue">AlphaMissense ${(amv.sum / amv.n).toFixed(2)} <span class="muted">(${amCls(amv.sum / amv.n)})</span>${amDis ? ' <span class="muted">· disordered region: less reliable</span>' : ''}</span>`
+                  `AlphaMissense pathogenicity of the ${amv.n} substitutions of this residue">AlphaMissense ${(amv.sum / amv.n).toFixed(2)} <span class="muted">(${amCls(amv.sum / amv.n)}${amDis ? ', less reliable in a disordered region' : ''})</span></span>`
                 : ''
             }`,
             'AlphaFold DB: the model’s confidence at this residue and the mean AlphaMissense score of its substitutions (AlphaMissense is less reliable in disordered regions)'
@@ -988,12 +1006,18 @@
         : '') +
       '</div>' +
       `<span class="tools">${
-        typeof K.show3d === 'function' ? '<button type="button" class="btn small" data-site-3d>Show in 3D</button>' : ''
-      }${hasEvRow ? '<button type="button" class="btn small" data-site-ev>Source evidence</button>' : ''}` +
-      (`<a class="btn small" href="${esc(K.link('protein', p.acc + '/' + m[0]))}" target="_blank" rel="noopener" ` +
-        `title="This ${esc(W.mark)}'s card on its own page">Open in a new tab</a><button type="button" ` +
-        `class="btn small" data-site-copy title="Copy a link that opens this page with ${esc(siteOf(p, m[0]))} selected">` +
-        `Copy link</button>${K.expBar(
+        typeof K.show3d === 'function'
+          ? `<button type="button" class="btn small" data-site-3d aria-label="Show in 3D" title="Show in 3D">${tbl('Show in 3D', 'M8 1.5 14 4.7v6.6L8 14.5 2 11.3V4.7zM2 4.7l6 3.2 6-3.2M8 7.9v6.6')}</button>`
+          : ''
+      }${
+        hasEvRow
+          ? `<button type="button" class="btn small" data-site-ev aria-label="Source evidence" title="Source evidence">${tbl('Source evidence', 'M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3M5.5 8h5M5.5 10.5h5')}</button>`
+          : ''
+      }` +
+      (`<a class="btn small" href="${esc(K.link('protein', p.acc + '/' + m[0]))}" target="_blank" rel="noopener" aria-label="Open in a new tab" ` +
+        `title="Open in a new tab: this ${esc(W.mark)}'s card on its own page">${tbl('Open in a new tab', 'M9 2h5v5M14 2 7.5 8.5M12 9.5V14H2.5V4.5H7')}</a><button type="button" ` +
+        `class="btn small" data-site-copy aria-label="Copy link" title="Copy a link that opens this page with ${esc(siteOf(p, m[0]))} selected">` +
+        `${tbl('Copy link', 'M6.5 9.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2L8 3.8M9.5 6.5a3 3 0 0 0-4.2 0L3 8.8a3 3 0 0 0 4.2 4.2L8 12.2')}</button>${K.expBar(
           ['pdf', 'png', 'tsv'],
           'cexp',
           'the site card',
@@ -1359,14 +1383,16 @@
           if (!names.length) return '';
           const best = f.best ? bestRow(f.analysis, names) : null,
             setLab = (s) => (A[f.analysis].labels || {})[s] || s;
-          big = int(names.length);
+          const own = K.pcCondensates?.(p.acc),
+            all = own && own.analysis === f.analysis ? own.names : null;
+          big = int(all ? all.length : names.length);
           lab = fill(best ? f.label : String(f.label || A[f.analysis].title).replace(/,? ?with \{class\}/, ''), {
             cls: best ? setLab(best.category) : '',
           });
           tip =
-            `<b>${esc(p.gene || p.acc)}</b> is in ${int(names.length)}: ${esc(
-              names.slice(0, 12).map(setLab).join('; ')
-            )}${names.length > 12 ? ' …' : ''}` +
+            `<b>${esc(p.gene || p.acc)}</b> is in ${big}: ${esc(
+              (all || names.map(setLab)).slice(0, 12).join('; ')
+            )}${(all || names).length > 12 ? ' …' : ''}` +
             (best
               ? `<br>${esc(setLab(best.category))}: across this explorer, ${esc(W.marked)} proteins are ${esc(K.fxn(best.eff))}× over-represented ` +
                 `in it (q ${K.fq(best.q)})`
@@ -2461,8 +2487,11 @@
       // the first sentence, and the rest behind More
       const fnAll = texts.join(' '),
         cut = fnAll.search(/\.\s+(?=\S)/),
-        fnFirst = cut < 0 ? fnAll : fnAll.slice(0, cut + 1),
-        fnRest = cut < 0 ? '' : fnAll.slice(cut + 1).trim();
+        first1 = cut < 0 ? fnAll : fnAll.slice(0, cut + 1),
+        // the first sentence's PubMed references go behind More with the rest
+        fnRefs = first1.match(/\((?:PubMed:\d+|[,;\s])+\)/g) || [],
+        fnFirst = first1.replace(/\s*\((?:PubMed:\d+|[,;\s])+\)/g, ''),
+        fnRest = [...fnRefs, cut < 0 ? '' : fnAll.slice(cut + 1).trim()].filter(Boolean).join(' ');
       fill(
         'fn',
         texts.length

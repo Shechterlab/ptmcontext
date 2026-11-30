@@ -450,6 +450,13 @@
         );
       if (c.attribute) {
         const v = pv(c.attribute, p.i);
+        if (c.lookup && v != null) {
+          // a list's values named from a lookup table (the condensates' names beside their CD-CODE ids)
+          const lk = D.lookups?.[c.table_lookup || D.protein_view?.card?.cite?.lookup] || {};
+          return listOf(c.attribute, v)
+            .map((x) => (lk[x] || {})[c.lookup] || '')
+            .join(';');
+        }
         return v == null ? '' : PSP[c.attribute]?.kind === 'list' ? listOf(c.attribute, v).join(';') : v;
       }
       if (c.classes)

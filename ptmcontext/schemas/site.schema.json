@@ -4007,6 +4007,10 @@
                     "type": "string",
                     "description": "a column of the citation box's lookup table, for each value"
                   },
+                  "table_lookup": {
+                    "type": "string",
+                    "description": "lookup: a website.tables lookup table of its own (default: the citation box's)"
+                  },
                   "analysis": {
                     "type": "string",
                     "description": "a residue question's classes"
@@ -7409,6 +7413,10 @@
                     "type": "string",
                     "description": "a column of the citation box's lookup table, for each value"
                   },
+                  "table_lookup": {
+                    "type": "string",
+                    "description": "lookup: a website.tables lookup table of its own (default: the citation box's)"
+                  },
                   "analysis": {
                     "type": "string",
                     "description": "a residue question's classes"
@@ -8562,7 +8570,27 @@
                                     "values": {
                                       "type": "object",
                                       "additionalProperties": {
-                                        "type": "string"
+                                        "oneOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "title",
+                                              "partner_class"
+                                            ],
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "title": {
+                                                "type": "string"
+                                              },
+                                              "partner_class": {
+                                                "type": "string"
+                                              }
+                                            }
+                                          }
+                                        ]
                                       }
                                     }
                                   }

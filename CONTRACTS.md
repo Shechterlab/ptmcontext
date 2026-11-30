@@ -1043,7 +1043,7 @@ category by its values' order, a list by how many values, a call by its mark), `
 (`data-ev-kind`) opens what the site's `site_evidence` and `residue_evidence` rows say of those kinds at the site,
 without peptide sequences. `download`: each `{name}` and one of `value` (`accession, gene, entry, protein, site,
 position, numbering, window, residue, nearest`), `attribute` (codes; `labels: true` for labels, `links: true` for its
-link column, `lookup: <column>` for the citation lookup's column), `analysis` (codes or `labels`), `protein` (a protein
+link column, `lookup: <column>` for the citation lookup's column (`table_lookup: <table>` names another lookup table of `website.tables`)), `analysis` (codes or `labels`), `protein` (a protein
 attribute), or `table` with `column` (the rows' values) or `field` (distinct values, lists split; `count: true` for
 their number; `with: <column>` writes `value:number`), filtered by `kinds` and `where: {column: value}`. Every row of
 the selection, in the table's order, under the kit's `#` lines; lists joined with `;`; the file
@@ -1624,7 +1624,7 @@ Blocks (`kind`):
 | `checker` | `attributes: [names]`, `tables: [names]` | a search box: a mark's values and its rows in those tables |
 | `example` | `tracks: [kinds]`, `protein` (default accession or gene) | one protein's map with those tracks, chosen in a box |
 | `table` | `table`, `columns: [names]`, `group_by`, `rollup: [{label, values: [group codes]}]` (headings that each hold several groups), `chips` (a column whose values filter), `sort`, `limit` (kept for older site files: a table shows ten rows at a time), `search` | one line of counts by kind or group, then the rows behind "Show all rows" (a selection's own, ten at a time), sortable, with links |
-| `bars` | `table` (key protein), `label` (a column), `groups: {column, values: {code: title}}`, `top` | for each group value, the labels counted by distinct (selected) proteins |
+| `bars` | `table` (key protein), `label` (a column), `groups: {column, values: {code: title}}` (a value may be `{title, partner_class}`: the partners in that class of `website.search.partners.classes`), `top` | for each group value, the labels counted by distinct (selected) proteins |
 | `pairs` | `table` (key protein), `label`, `rows: {column, value}`, `cols: {column, value}` | a matrix: proteins that both a row label and a column label pair with |
 | `histogram` | `table` (key residue), `value` (a number column), `step`, `max` | the values of marks against the other residues, binned |
 | `tiles` | `tiles: [{label, tag?, row: {analysis, category}}]`, `sub`, `pooled` | a card for each test row, within each protein: its fold, q and the marks (and proteins) counted; `pooled` adds a line with the first tile's fold across all proteins against within each protein |
