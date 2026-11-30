@@ -10545,8 +10545,10 @@ html[data-density] .sites-tbl .cv {
   .pgroup > summary {
     padding: 0.25rem 0;
   }
-  .pgroup-tools {
-    margin: 0.2rem 0;
+  /* the map comes first on a phone: Open all and Close all, and the count of an open group, give their rows to it */
+  .pgroup-tools,
+  .pgroup[open] > summary .fsum {
+    display: none;
   }
 }
 

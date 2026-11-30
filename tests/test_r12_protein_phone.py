@@ -37,6 +37,7 @@ def test_map_controls_behind_options_on_a_phone():
     assert 'data-map-opts' in js and 'optsButton' in js and 'map-opt-item' in js
     assert 'K.map?.optsButton?.()' in read('kit-proteins.js')
     assert '.map-ctl:not(.opts-open) .map-opt-item' in css
+    assert '.pgroup[open] > summary .fsum' in css
     # a two-line row label keeps clear of the labels above and below
     assert 'const dy = aside ? 0 : 10;' in js
 
