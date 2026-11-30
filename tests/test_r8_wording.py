@@ -30,7 +30,7 @@ def test_conservation_structure_and_variant_legends():
     )
     d3 = src('kit-3d.js')
     assert 'RCSB sequence search (MMseqs2), live.' in d3 and 'touch: the ' not in d3
-    assert 'q: adjusted for the sites tested.' in src('kit-sitetable.js')
+    assert 'q: adjusted for the sites tested.' not in src('kit-sitetable.js')
 
 
 def test_help_and_changelog_are_terse():
