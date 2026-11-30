@@ -101,7 +101,7 @@ VOTE = {
             ['panther_group', 'reactome_top_level', 'condensate_proteome'],
             ['panther_subclass', 'condensate_role'],
         ),
-        'Enzymes and readers': (['partner_classes', 'partner_class_test'], []),
+        'Enzymes and readers': (['partner_class_test', 'partner_classes'], []),
         'Reader motifs and functional scores': (['reader_motifs', 'functional_scores'], []),
         'Other modifications': (['near_methylarginine', 'shared_arginine', 'near_methyllysine'], []),
         'Position in the protein': (['domain_class', 'structure_context', 'disorder', 'idr_charge'], []),
