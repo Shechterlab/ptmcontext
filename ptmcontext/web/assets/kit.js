@@ -2750,21 +2750,30 @@
     const secBody = (x, bare) => {
       const cs = x.cards,
         k = x.show > 0 && !selOn() && cs.length > x.show ? x.show : cs.length;
-      // a tile with no row to show (none differs, none reaches q ≤ 0.05) is a name in one line under the section, not a tile
-      const empty = [],
-        shown = cs.slice(0, k).filter((c) => {
-          const h = tileH(c),
-            m =
-              !selOn() && !c.rows_from && h.startsWith('<article class="tile" id="tile-') && !h.includes('class="trows')
-                ? h.match(/<p class="muted tnone">([^<]*)<\/p>/)
-                : null;
-          if (m) empty.push([c, m[1]]);
-          return !m;
-        });
+      // a tile with no row to show (none differs, none reaches q ≤ 0.05) is a name in one line under the section, not a tile;
+      // the same for the tiles behind "More": their lines are in the fold
+      const split = (list) => {
+        const empty = [],
+          drawn = list.filter((c) => {
+            const h = tileH(c),
+              m =
+                !selOn() &&
+                !c.rows_from &&
+                h.startsWith('<article class="tile" id="tile-') &&
+                !h.includes('class="trows')
+                  ? h.match(/<p class="muted tnone">([^<]*)<\/p>/)
+                  : null;
+            if (m) empty.push([c, m[1]]);
+            return !m;
+          });
+        return { empty, drawn };
+      };
+      const front = split(cs.slice(0, k)),
+        back = split(cs.slice(k));
       return {
-        empty: emptyLine(empty),
-        main: shown.map(tileH).join('') + (bare ? '' : more(x.name)),
-        rest: cs.slice(k).map(tileH).join(''),
+        empty: emptyLine(front.empty),
+        main: front.drawn.map(tileH).join('') + (bare ? '' : more(x.name)),
+        rest: back.drawn.map(tileH).join('') + emptyLine(back.empty),
         n: cs.length - k,
       };
     };

@@ -1720,32 +1720,35 @@ website:                  # the look and words of the website (ptmc web); layout
           - {analysis: depmap_dependency, title: Cancer cell dependency (DepMap)}
       - name: Classes and pathways
         about: "Protein classes, pathways and condensates of the methylated proteins."
+        show: 3
         cards:
           - {analysis: panther_group, title: "Protein classes (PANTHER), grouped"}
           - {analysis: reactome_top_level, title: Reactome pathways (top level), rows: 4}
-          - {analysis: panther_subclass}
           - {analysis: condensate_proteome, title: Biomolecular condensates, order: q}   # the proteome background, by evidence: a small condensate reaches the largest fold when every member is methylated
+          - {analysis: panther_subclass}
           - {analysis: condensate_role, title: Driver or client in condensates}
       - name: Enzymes and readers
         about: "The enzymes that add methyl groups, the proteins that read them, and what happens when the enzymes are blocked."
         #  counted from the partner classes (website.search.partners), not tested
         links: [interactions, network]
         cards:
-          - reader_classes
           - {analysis: perturbations, wide: true}
+          - reader_classes
       - name: Other modifications
         about: "Whether methylated arginines are near other modifications (phosphosites and methyllysines), within 10 residues."
+        show: 2
         cards:
           - {analysis: near_phospho}
-          - {analysis: near_phospho_high}
           - {analysis: near_methyllysine}
+          - {analysis: near_phospho_high}
       - name: Position in the protein
         about: "Where in the protein the methylated arginines are: motifs, folded or disordered parts, domains."
+        show: 4
         cards:
-          - {analysis: structure_context}
-          - {analysis: idr_charge}
           - {analysis: domain_class, title: Nearest domain class}
+          - {analysis: structure_context}
           - {analysis: motif, title: Sequence motifs}
+          - {analysis: idr_charge}
           - {analysis: sticker_context_3}
           - {analysis: sticker_context_5}
           - {analysis: sticker_context_3_idr}
@@ -1753,9 +1756,10 @@ website:                  # the look and words of the website (ptmc web); layout
           - {analysis: which_factor, wide: true}
       - name: More questions
         about: "Further protein classes, pathways, cell maps and maps of bound RNAs, one question each."
-        cards: [panther_class, {analysis: condensate, order: q}, {analysis: reactome_pathway, title: Reactome pathways (all levels)},
-                {analysis: hpa_location, title: Human Protein Atlas locations}, cell_hcm_compartment, cell_hcm_domain, cell_organelle_ip, cell_chromatin,
-                eclip_rna_apexseq, eclip_gene_tsaseq, eclip_gene_hic, disorder, domain_context]
+        show: 5
+        cards: [disorder, {analysis: hpa_location, title: Human Protein Atlas locations}, cell_hcm_compartment, domain_context,
+                {analysis: condensate, order: q}, panther_class, {analysis: reactome_pathway, title: Reactome pathways (all levels)},
+                cell_hcm_domain, cell_organelle_ip, cell_chromatin, eclip_rna_apexseq, eclip_gene_tsaseq, eclip_gene_hic]
       - name: Studies and databases
         about: "Which studies and databases reported the sites."
         #  counted, not tested (website.counts)

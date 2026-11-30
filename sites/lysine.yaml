@@ -1625,12 +1625,13 @@ website:                  # the look and words of the website (ptmc web); layout
           - {analysis: depmap_dependency, title: Cancer cell dependency (DepMap)}
       - name: Classes and pathways
         about: "Histones, protein classes, pathways and condensates of the proteins with modified lysines, for all types together. Each question's page links to the same question for each type with at least 200 lysines."
+        show: 4
         cards:
           - {analysis: histone, title: Histones and other proteins}
           - {analysis: panther_group, title: "Protein classes (PANTHER), grouped"}
           - {analysis: reactome_top_level, title: Reactome pathways (top level), rows: 4}
-          - {analysis: panther_subclass}
           - {analysis: condensate_proteome, title: Biomolecular condensates, order: q}
+          - {analysis: panther_subclass}
           - {analysis: condensate_role, title: Driver or client in condensates}
       - name: Same lysine, different modifications
         about: "Whether a lysine with one modification is also reported with another more often than the other lysines of its protein: acetylation, ubiquitination, SUMOylation and methylation. Mass spectrometry finds some lysines far more often than others, so each tile also gives the result among lysines with another modification."
@@ -1643,25 +1644,28 @@ website:                  # the look and words of the website (ptmc web); layout
         cards: [types]
       - name: Other modifications
         about: "Whether modified lysines are near other modifications (methylarginines, methyllysines and phosphosites), within 10 residues."
+        show: 3
         cards:
+          - {analysis: near_phospho}
           - {analysis: near_methylarginine}
           - {analysis: near_methyllysine}
-          - {analysis: near_phospho}
           - {analysis: near_phospho_high}
       - name: Position in the protein
         about: "Where in the protein the modified lysines are: sequence motifs, folded or disordered parts, domains, the charge of disordered regions."
+        show: 5
         cards:
+          - {analysis: domain_class, title: Nearest domain class}
+          - {analysis: structure_context}
           - {analysis: disorder}
           - {analysis: idr_charge}
-          - {analysis: structure_context}
-          - {analysis: domain_class, title: Nearest domain class}
           - {analysis: motif, title: Sequence motifs}
           - {analysis: which_factor, wide: true}
       - name: More questions
         about: "Further pathways, cell maps, protein classes and domains, one question each."
-        cards: [panther_class, {analysis: reactome_pathway, title: Reactome pathways (all levels)}, {analysis: hpa_location, title: Human Protein Atlas locations},
-                cell_hcm_compartment, cell_hcm_domain, cell_organelle_ip, cell_chromatin, {analysis: condensate, order: q},
-                domain_context]
+        show: 4
+        cards: [{analysis: hpa_location, title: Human Protein Atlas locations}, cell_hcm_compartment, domain_context,
+                {analysis: condensate, order: q}, panther_class, {analysis: reactome_pathway, title: Reactome pathways (all levels)},
+                cell_hcm_domain, cell_organelle_ip, cell_chromatin]
       - name: Studies and databases
         about: "Which studies and databases report the modification sites. Nearly all ubiquitination sites are from Akimov et al. 2018 and most SUMOylation sites from Hendriks et al. 2017. The tile shows how many sites each reports; the Methods give the evidence classes."
         #  counted, not tested (website.counts)
