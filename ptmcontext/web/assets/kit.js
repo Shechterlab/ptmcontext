@@ -1827,21 +1827,102 @@
       left: [],
     };
   }
+  // topTerms begin
+  // a card with `top`: its strongest specific terms. Rows that pass the card's thresholds (q, fold, term size a + c),
+  // most evidence first (q, then p, then the larger fold), each skipped when it is an ancestor or a descendant of one
+  // already picked, up to `n`; each with the first of `classes` that is the term or one of its ancestors
+  const topTerms = (rows, parents, classes, cfg, val) => {
+    const up = {},
+      above = (t) => {
+        if (up[t]) return up[t];
+        const out = (up[t] = new Set());
+        (parents[t] || []).forEach((p) => {
+          out.add(p);
+          above(p).forEach((x) => out.add(x));
+        });
+        return out;
+      },
+      big = (r) => r.a + r.c,
+      ok = rows.filter(
+        (r) => r.q != null && r.q <= cfg.q && val(r) >= cfg.fold && big(r) >= cfg.min_genes && big(r) <= cfg.max_genes
+      ),
+      picked = [];
+    ok.sort((x, y) => x.q - y.q || (x.p ?? 1) - (y.p ?? 1) || val(y) - val(x));
+    for (const r of ok) {
+      if (picked.length >= cfg.n) break;
+      if (
+        cfg.distinct_lineage !== false &&
+        picked.some((x) => above(r.category).has(x.category) || above(x.category).has(r.category))
+      )
+        continue;
+      picked.push(r);
+    }
+    return picked.map((r) => ({
+      row: r,
+      cls: classes.find((c) => c === r.category || above(r.category).has(c)) || '',
+    }));
+  };
+  // topTerms end
+  K.topTerms = topTerms;
+  // the view a card with `top` and `classes` draws: its strongest terms (the default) or its classes; a comparison with
+  // other marks has no term sizes, so it draws the classes
+  const TV = {};
+  const tileView = (card) =>
+    card.top && card.classes && !vsOn() && TV[card.analysis] !== 'classes' ? 'top' : 'classes';
+  const pickTop = (rows, card) => {
+    const a = A[card.analysis],
+      labels = a.labels || {};
+    return {
+      shown: topTerms(rows, a.parents || {}, card.classes, card.top, valOf).map(({ row, cls }) => ({
+        ...row,
+        tag: cls ? labels[cls] || cls : '',
+      })),
+      more: 0,
+      left: [],
+    };
+  };
+  K.clicks.push([
+    '[data-tview]',
+    (el) => {
+      TV[el.closest('[data-tile]').dataset.tile] = el.dataset.tview;
+      K.render();
+    },
+  ]);
+  const tviewHtml = (card) =>
+    card.top && card.classes
+      ? `<div class="tview seg" role="group" aria-label="${esc(tileTitle(card))}: view">${[
+          ['top', 'Strongest terms'],
+          ['classes', 'Classes'],
+        ]
+          .map(
+            ([v, t]) => `<button type="button" data-tview="${v}" aria-pressed="${tileView(card) === v}">${t}</button>`
+          )
+          .join('')}</div>`
+      : '';
   function tileState(card) {
     if (card.rows_from) return groupState(card);
     const a = A[card.analysis],
-      max = card.rows || OV.rows || 5;
-    const choose = (rs) => (card.classes ? pickListed(rs, card) : pick(rs, max, card));
+      max = card.rows || OV.rows || 5,
+      top = tileView(card) === 'top' && card.top;
+    const choose = (rs) => (top ? pickTop(rs, card) : card.classes ? pickListed(rs, card) : pick(rs, max, card));
     const rows = collapseSimilar(a, smallSel() ? rowsFor(a, S.m) : withRef(a, rowsOf(a, S.m), S.m));
     let { shown, more, left } = choose(rows);
     const whole = selOn() && !vsOn() && !smallSel() ? rowsFor(a, S.m) : null;
+    // the strongest terms of a selection are those of its own retested rows (a ring marks the whole dataset's value); a
+    // selection shown, not tested, has no q, so the whole dataset's rows stand in
+    // (a row of a selection that is its own class, or that holds every selected protein, is only shown: it has no q)
+    const tested = rows.some((r) => !r.descriptive);
+    if (top && whole) {
+      const by = Object.fromEntries(whole.map((r) => [r.category, r]));
+      shown = tested ? shown.map((r) => ({ ...r, ref: by[r.category] })) : choose(whole).shown;
+    }
     // shown, not tested: the whole dataset's rows stand in, except for a selection of whole proteins against the other
     // marks, whose shares are drawn (the retest ran; it is only not tested)
-    const made = selOn() && rows.some((r) => r.descriptive && r.why !== 'between');
+    const made = selOn() && rows.some((r) => r.descriptive && r.why !== 'between') && !(top && tested);
     // a selection keeps the rows the tile has without one: the same classes, each tested again (the whole dataset's value
     // a ring); a class the selection does not hold is a faint row without a value; a selection made with this question is
     // not tested again, so its tile shows the whole dataset's rows
-    if (whole) {
+    if (whole && !top) {
       const base = choose(whole),
         by = Object.fromEntries(rows.filter((r) => !r.descriptive).map((r) => [r.category, r]));
       shown = base.shown.map((w) =>
@@ -1890,6 +1971,7 @@
     const own = K.questions[card.analysis]?.tile?.(card); // or draws the tile of (kit-cell.js, kit-values.js)
     if (own != null) return own;
     const { a, rows, shown, more, left, made, foot } = tileState(card);
+    const top = card.top && tileView(card) === 'top';
     // its downloads, in a menu that opens on a tap: the tile as a figure (PDF, SVG, PNG), the question's rows (TSV), its Method
     const title = tileTitle(card);
     // kit-tile.js (K.tilekit) draws the tile's rows and downloads; without it the tile has its title and rows' text only
@@ -1932,9 +2014,11 @@
           ]
         : ms0,
       ax = fr ? K.tilekit.axisOf(K.tilekit.valsOf(ms)) : null;
-    const ans = fr && !made && !card.rows_from && shown.length > 1 ? K.tilekit.answerOf(ms, SETS(a.id), title) : '';
+    const ans =
+      fr && !made && !card.rows_from && !top && shown.length > 1 ? K.tilekit.answerOf(ms, SETS(a.id), title) : '';
     return (
       `<article class="tile" id="tile-${esc(a.id)}" data-tile="${esc(a.id)}"${card.rows_from ? ' data-group' : ' tabindex="0"'}><header><h3>${srcAbbr(title)}</h3>${card.rows_from ? '' : detailsLink(a.id)}</header>` +
+      tviewHtml(card) +
       (ans ? `<p class="tans">${ans}</p>` : '') +
       (shown.length
         ? `<div class="trows${fr ? ' fr-rows' : ''}">${
@@ -2075,6 +2159,7 @@
   });
   const frModel = (a, r) => ({
     label: r.glabel || FR.row_labels?.[a.id]?.[r.category] || r.label,
+    tag: r.tag || '',
     v: r.absent ? null : valOf(r),
     lo: ciOf(r),
     sub: r.absent ? '' : testLine(r),

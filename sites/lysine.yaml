@@ -1605,6 +1605,7 @@ website:                  # the look and words of the website (ptmc web); layout
           - analysis: disease_ontology
             title: Disease classes (Disease Ontology)
             classes: ["DOID:162", "DOID:863", "DOID:150", "DOID:1287", "DOID:2914", "DOID:0014667", "DOID:28", "DOID:17", "DOID:74", "DOID:77", "DOID:1579", "DOID:18", "DOID:15", "DOID:16", "DOID:0050155"]   # the organ-system classes of the Disease Ontology's DO_AGR_slim; the same on every explorer
+            top: {q: 0.05, fold: 1.1, min_genes: 10, max_genes: 500, n: 8, distinct_lineage: true}   # the strongest specific terms, the tile's first view; the classes are its second
             views:               # one question, two vocabularies: a switch on its page
               - label: Disease Ontology
                 analysis: disease_ontology

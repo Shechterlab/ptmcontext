@@ -126,7 +126,7 @@
     const pop = x.pop && !x.mine ? ` data-pop="${esc(JSON.stringify(x.pop))}"` : '';
     return (
       `<div class="fr-row tile-row pick dir-${dir}${x.absent ? ' thin' : ''}${x.lead ? ' lead' : ''}${x.go ? ' qlink' : ''}${cls ? ' ' + cls : ''}"${tipped}${pop}><span class="fr-lab">` +
-      `<span>${esc(x.label)}</span>${spoken ? `<span class="vh"> (${esc(spoken)})</span>` : ''}</span>${track}` +
+      `<span>${esc(x.label)}${x.tag ? `<small class="fr-tag">${esc(x.tag)}</small>` : ''}</span>${spoken ? `<span class="vh"> (${esc(spoken)})</span>` : ''}</span>${track}` +
       (`<span class="fr-val">${esc(val)}<i class="fr-q ${dir}${x.desc ? ' desc' : ''}" aria-hidden="true"></i>` +
         `</span></div>`)
     );
