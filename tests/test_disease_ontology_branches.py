@@ -60,7 +60,10 @@ def test_the_listed_classes_are_terms_of_the_ontology_with_the_slims_names():
 def test_a_card_with_classes_draws_exactly_those_rows():
     src = (ROOT / 'ptmcontext/web/assets/kit.js').read_text()
     assert 'function pickListed(rows, card)' in src
-    assert 'const choose = (rs) => (card.classes ? pickListed(rs, card) : pick(rs, max, card));' in src
+    assert (
+        'const choose = (rs) => (top ? pickTop(rs, card) : card.classes ? pickListed(rs, card) : pick(rs, max, card));'
+        in src
+    )
 
 
 @pytest.mark.parametrize('name', SITES)

@@ -3217,6 +3217,20 @@
                               "items": {"type": "string"},
                               "description": "the tile shows exactly these classes of its question (class ids, as in the statistics rows), by effect or evidence as order says, with the question's own numbers; a class without a row is not drawn. For a question with many classes, such as the Disease Ontology"
                             },
+                            "top": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": ["q", "fold", "min_genes", "max_genes", "n"],
+                              "properties": {
+                                "q": {"type": "number"},
+                                "fold": {"type": "number"},
+                                "min_genes": {"type": "integer"},
+                                "max_genes": {"type": "integer"},
+                                "n": {"type": "integer", "minimum": 1},
+                                "distinct_lineage": {"type": "boolean"}
+                              },
+                              "description": "with classes, for a question with a hierarchy: the tile's first view lists the question's strongest specific terms (q at most q, fold at least fold, term size a + c from min_genes to max_genes; most evidence first; with distinct_lineage a term whose ancestor or descendant is already listed is skipped; n terms), each with the first of the classes that is the term or one of its ancestors; the classes are its second view"
+                            },
                             "wide": {
                               "type": "boolean",
                               "description": "spans two columns where the page has room"
