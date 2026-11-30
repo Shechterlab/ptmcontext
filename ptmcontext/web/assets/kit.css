@@ -12384,6 +12384,7 @@ details.controls[open] > summary::before {
   }
 }
 
-.site-card .sc-kv .mono {
+.site-card .sc-kv .mono,
+.site-card .sc-kv .mono .win {
   font-size: 1em;
 }
