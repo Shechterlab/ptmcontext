@@ -121,7 +121,7 @@ jobs:
           ptmc run sites/${{ matrix.site }}.yaml --root reference
           ptmc web sites/${{ matrix.site }}.yaml
           npm install --no-save playwright@1.63.0
-          npx playwright install --with-deps chromium
+          for i in 1 2 3; do npx playwright install --with-deps chromium && break; [ "$i" = 3 ] && exit 1; sleep 60; done
           python3 -m http.server 8841 --directory out/${{ matrix.site }}/web >/dev/null 2>&1 &
           sleep 2
           node tools/audit/links.js http://localhost:8841/index.html --max 4 --workers ${{ matrix.workers }} --budget ${{ matrix.budget }} --verbose
@@ -165,7 +165,7 @@ jobs:
           SELECTION: ${{ matrix.selection }}
         run: |
           sudo apt-get install -y --no-install-recommends poppler-utils
-          mkdir -p "$RUNNER_TEMP/pw" && (cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm install playwright@1.63.0 && npx playwright install --with-deps chromium)
+          mkdir -p "$RUNNER_TEMP/pw" && (cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm install playwright@1.63.0 && for i in 1 2 3; do npx playwright install --with-deps chromium && break; [ "$i" = 3 ] && exit 1; sleep 60; done)
           python3 -m http.server 8931 --directory out/${{ matrix.site }}/web >/dev/null 2>&1 &
           sleep 2
           export NODE_PATH="$RUNNER_TEMP/pw/node_modules"
@@ -216,7 +216,7 @@ jobs:
           ptmc run sites/${{ matrix.site }}.yaml --root reference
           ptmc web sites/${{ matrix.site }}.yaml
           npm install --no-save playwright@1.63.0
-          npx playwright install --with-deps chromium
+          for i in 1 2 3; do npx playwright install --with-deps chromium && break; [ "$i" = 3 ] && exit 1; sleep 60; done
           python3 -m http.server 8851 --directory out/${{ matrix.site }}/web >/dev/null 2>&1 &
           sleep 2
           node tools/audit/consistency.js http://localhost:8851/index.html --explorer ${{ matrix.site }} --verbose
