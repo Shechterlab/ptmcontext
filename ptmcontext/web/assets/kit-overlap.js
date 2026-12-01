@@ -2633,19 +2633,119 @@
     ]
   );
   // first in line: the button sits inside a row whose own click filters the page
-  K.clicks.unshift(['[data-ov-compare]', (el) => K.overlapOpen([el.dataset.ovCompare])]);
 
-  // on the rows of a protein-set question's page (the Overview's tiles have them in the row's menu): "Overlap with another set ›",
-  // and, when a selection is on, "Add to selection (AND)" (the row's own click does the same: it selects the class)
-  function rowButtons() {
-    const mk = (aid, cat, name) =>
-      `<button type="button" class="btn small ov-cmp" data-ov-compare="${esc(`s:${aid}:${cat}`)}" aria-label="Overlap of ${esc(name)} with another set">Overlap with another set ›</button>` +
+  // on the rows of a protein-set question's page (the Overview's tiles have them in the row's menu): one small menu "⋯" per row with
+  // "Overlap with another set" and, when a selection is on, "Add to selection (AND)" (the row's own click does the same: it selects the class);
+  // the page has the one control "Overlap with another set" beside Download and Methods, which opens the page with no set chosen
+  let RM = null; // the open row menu: {el, btn, aid, cat}
+  function closeRowMenu(back) {
+    if (!RM) return;
+    const { el, btn } = RM;
+    RM = null;
+    el.remove();
+    btn.setAttribute('aria-expanded', 'false');
+    if (back) btn.focus({ preventScroll: true });
+  }
+  function placeRowMenu() {
+    if (!RM) return;
+    const { el, btn } = RM,
+      vw = document.documentElement.clientWidth,
+      vh = Math.min(window.innerHeight, document.documentElement.clientHeight),
+      r = btn.getBoundingClientRect();
+    el.style.maxWidth = `${vw - 16}px`;
+    const w = el.offsetWidth,
+      h = el.offsetHeight,
+      top = r.bottom + 4 + h <= vh - 8 ? r.bottom + 4 : Math.max(8, r.top - 4 - h);
+    el.style.left = `${Math.max(8, Math.min(r.left, vw - 8 - w))}px`;
+    el.style.top = `${top}px`;
+  }
+  function openRowMenu(btn) {
+    const was = RM && RM.btn === btn;
+    closeRowMenu(false);
+    if (was) return;
+    const aid = btn.dataset.ovAid,
+      cat = btn.dataset.ovCat,
+      el = document.createElement('ul');
+    el.className = 'ov-rowmenu';
+    el.setAttribute('role', 'menu');
+    el.setAttribute('aria-label', 'Row actions');
+    el.innerHTML =
+      `<li role="none"><button type="button" role="menuitem" tabindex="-1" data-ov-act="ov">Overlap with another set</button></li>` +
       (K.sel.andOk(aid, cat)
-        ? ` <button type="button" class="btn small ov-and" data-f="${esc('p:' + aid)}" data-v="${esc(cat)}" aria-label="Add ${esc(name)} to the selection (AND)">Add to selection (AND)</button>`
+        ? `<li role="none"><button type="button" role="menuitem" tabindex="-1" data-ov-act="and">Add to selection (AND)</button></li>`
         : '');
+    document.body.append(el);
+    const tip = document.getElementById('tip'); // the row's hover tip does not stay under the menu
+    if (tip) tip.hidden = true;
+    RM = { el, btn, aid, cat };
+    btn.setAttribute('aria-expanded', 'true');
+    placeRowMenu();
+    el.querySelector('button').focus({ preventScroll: true });
+  }
+  K.clicks.unshift(['[data-ov-menu]', (el) => openRowMenu(el)]);
+  document.addEventListener(
+    'click',
+    (e) => {
+      const it = e.target.closest?.('.ov-rowmenu [data-ov-act]');
+      if (!it || !RM) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const { aid, cat } = RM;
+      closeRowMenu(false);
+      if (it.dataset.ovAct === 'ov') K.overlapOpen([`s:${aid}:${cat}`]);
+      else {
+        const b = document.createElement('button');
+        b.hidden = true;
+        b.dataset.f = 'p:' + aid;
+        b.dataset.v = cat;
+        document.body.append(b);
+        b.click();
+        b.remove();
+      }
+    },
+    true
+  );
+  document.addEventListener('pointerdown', (e) => {
+    if (RM && !e.target.closest('.ov-rowmenu, [data-ov-menu]')) closeRowMenu(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!RM) return;
+    const its = [...RM.el.querySelectorAll('button')],
+      i = its.indexOf(document.activeElement);
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeRowMenu(true);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      its[(i + (e.key === 'ArrowDown' ? 1 : its.length - 1)) % its.length].focus();
+    } else if (e.key === 'Tab') closeRowMenu(false);
+  });
+  addEventListener('resize', placeRowMenu);
+  addEventListener('scroll', placeRowMenu, { passive: true });
+  K.clicks.unshift(['[data-ov-page]', () => K.overlapOpen([])]);
+  let lastView = '';
+  function rowButtons() {
+    // the page left for the Overlap page: no hover tip of the page before stays over it
+    if (S.view === 'overlap' && lastView !== 'overlap') {
+      const t = document.getElementById('tip');
+      if (t) t.hidden = true;
+    }
+    lastView = S.view;
+    closeRowMenu(false);
+    const mk = (aid, cat) =>
+      `<button type="button" class="ov-menu" data-ov-menu data-ov-aid="${esc(aid)}" data-ov-cat="${esc(cat)}" aria-haspopup="menu" aria-expanded="false" aria-label="Row actions">⋯</button>`;
+    if (S.view === 'overview' && S.arg && sets.includes(S.arg)) {
+      const m = document.querySelector('#view .pcard .exp:not(.xm-page) a.exp-btn[href^="#method"]');
+      if (m && !document.querySelector('#view [data-ov-page]'))
+        m.insertAdjacentHTML(
+          'afterend',
+          ' <button type="button" class="exp-btn" data-ov-page>Overlap with another set</button>'
+        );
+    }
     if (S.view === 'overview' && S.arg && sets.includes(S.arg))
       document.querySelectorAll('#view .drow[data-cat]').forEach((r) => {
-        if (r.querySelector('.ov-cmp') || !K.overlapHas(S.arg, r.dataset.cat)) return;
+        if (r.querySelector('.ov-menu') || !K.overlapHas(S.arg, r.dataset.cat)) return;
         // a button inside a role="button" row is a nested control: the row's name takes the role instead, the row keeps its click
         const ln = r.querySelector('.ln');
         if (ln && r.getAttribute('role') === 'button') {
@@ -2655,10 +2755,7 @@
           r.removeAttribute('role');
           r.removeAttribute('tabindex');
         }
-        r.querySelector('.lab')?.insertAdjacentHTML(
-          'beforeend',
-          ' ' + mk(S.arg, r.dataset.cat, r.querySelector('.ln')?.textContent || r.dataset.cat)
-        );
+        r.querySelector('.lab')?.insertAdjacentHTML('beforeend', ' ' + mk(S.arg, r.dataset.cat));
       });
   }
   (K.afterRender ||= []).push(rowButtons);
