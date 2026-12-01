@@ -1646,7 +1646,15 @@
     const rollHead = (g, all) => {
       const roll = rollOf(g);
       if (!roll || all.find(([x]) => roll.values.includes(x))[0] !== g) return '';
-      const n = all.filter(([x]) => roll.values.includes(x)).reduce((t, [, rs]) => t + rs.length, 0);
+      const inRoll = all.filter(([x]) => roll.values.includes(x)),
+        n = inRoll.reduce((t, [, rs]) => t + rs.length, 0);
+      // a roll of one group whose own heading reads the same as the roll's gets no second heading
+      if (
+        inRoll.length === 1 &&
+        String((colMeta(t, b.group_by).values || {})[g] ?? (g || 'none')).toLowerCase() ===
+          String(roll.label).toLowerCase()
+      )
+        return '';
       return `<h5 class="ix-roll">${esc(roll.label)} <span class="muted small">${int(n)} row${n === 1 ? '' : 's'}</span></h5>`;
     };
     const inner = groupsOf
