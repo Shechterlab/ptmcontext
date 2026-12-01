@@ -3634,6 +3634,8 @@
         high: sub.length ? uniq(sub.flatMap(at)) : null,
         cut: sub.length ? String(sub[0].title || '').replace(/^[^:]*:\s*/, '') : '',
         score,
+        // the evidence the count leaves out (the map row's exclude), as the count's own scope
+        left: (full.from?.exclude || []).flatMap((e) => e.in || (e.equals ? [e.equals] : [])),
       };
     }).filter((c) => c.pos.length);
   }

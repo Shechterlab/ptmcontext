@@ -1453,11 +1453,15 @@
         const kn = nm?.kinds.find((x) => x.id === k),
           nr = kn ? kn.near : [],
           n = new Set(by(k).map((r) => r.start)).size,
-          cutNote = kn?.high != null ? ` <span class="muted">(${int(kn.high)} with ${esc(kn.cut)})</span>` : '';
+          left = cm.find((x) => x.id === k)?.left || [],
+          leftNote = left.length ? ` <span class="muted">(${esc(left.join(', '))} records left out)</span>` : '',
+          cutNote =
+            (kn?.high != null ? ` <span class="muted">(${int(kn.high)} with ${esc(kn.cut)})</span>` : '') + leftNote;
         return {
           k,
           label: word(kinds, k),
           n,
+          left,
           near: nr,
           html:
             `<div class="pc-kind"><b>${esc(word(kinds, k))}</b> <span ` +
@@ -1505,7 +1509,9 @@
         : '',
       html: `` + body.map((b) => b.html).join('') + (cfg.note ? `` : ''),
       sum:
-        body.map((b) => `${b.label} ${int(b.n)}`).join(' · ') +
+        body
+          .map((b) => `${b.label} ${int(b.n)}${b.left.length ? ` (${b.left.join(', ')} records left out)` : ''}`)
+          .join(' · ') +
         (nm && nm.residues ? ` · ${plural(nm.residues, 'residue')} within ±${win} aa of a ${W.mark}` : ''),
     };
   }
@@ -1523,6 +1529,13 @@
           .filter((s) => (!want || want.includes(s)) && K.sel.setHas(aid, s, p.i))
           .map((s) => (c.branches ? (D.analyses.find((a) => a.id === aid)?.labels || {})[s] || s : s))
       : [];
+  };
+  // the protein's DisGeNET families (the card's term_groups.families, the first question: its section's own count, and the
+  // release's disease_families), named apart from its Disease Ontology branches: a different vocabulary
+  const termFamilies = (c, p) => {
+    const aid = (c.term_groups?.families || [])[0],
+      sd = K.sel.pdata(p.i);
+    return (sd?.protein_sets?.[aid]?.sets || []).map((x) => x[0]).filter((s) => K.sel.setHas(aid, s, p.i));
   };
   function liveBuild(p, rec, tb, el) {
     const c = LIVE[+el.dataset.pcLive],
@@ -1611,6 +1624,7 @@
       }
     }
     const fam = famNames(c, p),
+      dg = c.branches ? termFamilies(c, p) : [],
       sumEl = document.querySelector(`[data-pc-sum="live${el.dataset.pcLive}"]`);
     if (sumEl && u !== undefined)
       sumEl.textContent =
@@ -1628,7 +1642,7 @@
             ? fam.length
               ? (c.branches ? 'branches: ' : 'families: ') + sumList(fam, 2)
               : c.branches
-                ? 'in no Disease Ontology branch'
+                ? `in no Disease Ontology branch${dg.length ? ' · DisGeNET families: ' + sumList(dg, 2) : ''}`
                 : 'in no disease family'
             : '',
         ]
@@ -1640,11 +1654,14 @@
     if (fold0?.id && K.sel.pdata(p.i))
       K.pfolds?.set(
         fold0.id,
-        fam.length
+        fam.length || dg.length
           ? K.pfolds.bigN([
               c.branches
                 ? [int(fam.length), fam.length === 1 ? 'disease branch' : 'disease branches']
                 : [int(fam.length), fam.length === 1 ? 'disease family' : 'disease families'],
+              c.branches && c.term_groups?.families
+                ? [int(dg.length), dg.length === 1 ? 'DisGeNET family' : 'DisGeNET families']
+                : null,
             ])
           : ''
       );

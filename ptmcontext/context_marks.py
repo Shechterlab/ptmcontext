@@ -49,6 +49,13 @@ def drop(entry: dict) -> list[str]:
     return list(entry['drop_evidence']) if 'drop_evidence' in entry else DEFAULT_DROP
 
 
+def count_column(entry: dict) -> str:
+    """The download's per-protein count column, named for its scope: the sites the page counts, evidence it drops left out
+    ('phospho_sites_without_by_similarity'); a release's own count of the mark may cover another set of sites."""
+    d = drop(entry)
+    return f'{entry["id"]}_sites' + (f'_without_{"_".join(d)}'.replace('-', '_') if d else '')
+
+
 def problems(site: dict) -> list[str]:
     out, seen = [], set()
     for e in entries(site):
@@ -414,7 +421,7 @@ def expand(site: dict) -> dict:
     if isinstance(dl, list):
         for e in es:
             n = attribute_names(e)['count']
-            dl.append({'name': f'{e["id"]}_sites', 'attribute': n})
+            dl.append({'name': count_column(e), 'attribute': n})
     card = (web.get('protein') or {}).get('card')
     if isinstance(card, dict):  # the card lists the marks nearby in one row; the yes/no filters repeat it
         card['hide'] = [

@@ -393,13 +393,15 @@
     'k: the count of changes observed at this residue (samples with a change, or variants). observed/expected: that count over the count its codon predicts';
   function kOE(id, v) {
     if (!v || v.k == null) return '–';
-    if (v.k === 0) return `<span title="${esc(KTIP)}">none observed</span>`;
+    // without hypermutated samples (v.nh): the count in all samples stands beside it, as the map and the cell lines name every sample
+    const inAll = v.nh && (v.all ?? v.kAll) > v.k ? ` <span class="muted">(${int(v.all ?? v.kAll)} in all)</span>` : '';
+    if (v.k === 0) return `<span title="${esc(KTIP)}">none observed${inAll}</span>`;
     const o =
       v.o == null
         ? ''
         : ` · <span${v.k <= 1 ? ' class="muted"' : ''} title="${esc(v.k <= 1 ? 'One change only, so observed/expected tells little' : KTIP)}">observed/expected ${fo(v.o)}</span>`;
     const noun = SRC[id]?.kind === 'germline' ? 'variant' : 'change';
-    return `<span title="${esc(KTIP)}">${int(v.k)} observed ${noun}${v.k === 1 ? '' : 's'}</span>${o}`;
+    return `<span title="${esc(KTIP)}">${int(v.k)} observed ${noun}${v.k === 1 ? '' : 's'}${inAll}</span>${o}`;
   }
 
   // ---- the site card's line ---------------------------------------------------------------------------------------------------

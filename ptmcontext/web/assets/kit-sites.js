@@ -945,8 +945,12 @@
     { name: 'window_15', value: 'window' },
     ...D.analyses.filter((a) => a.kind !== 'protein_sets').map((a) => ({ name: a.id, analysis: a.id })),
     ...Object.keys(SPECS).map((n) => ({ name: n, attribute: n })),
+    ...(D.protein_view?.card?.role_labels?.writer
+      ? [{ name: D.protein_view.card.role_labels.writer.toLowerCase(), writer: true }]
+      : []),
   ];
-  const dlTables = () => DL.some((c) => c.table);
+  const dlTables = () => DL.some((c) => c.table || c.writer);
+  const WRITER_LOAD_MAX = 100; // proteins whose UniProt entries a download reads for its writers; more: the records' writers only
   function dlValue(c, m) {
     if (m.lc) {
       const p = m.lc.p;
@@ -1011,16 +1015,16 @@
       const v = K.proteinAttr?.(p.acc, c.protein);
       return v == null ? '' : String(v).replace(/;\s*/g, ';');
     }
+    if (c.writer) return K.siteWriter ? K.siteWriter(m) : '';
     if (c.table) {
       if (!K.card?.has(c.table)) return '';
       let rs = K.card.at(TB[p.acc] || {}, c.table, m[1]);
       if (c.where) rs = rs.filter((r) => Object.entries(c.where).every(([k, v]) => [].concat(v).includes(r[k])));
       if (c.kinds) rs = rs.filter((r) => c.kinds.includes(r.kind));
-      if (c.column)
-        return rs
-          .map((r) => r[c.column] ?? '')
-          .filter((v) => v !== '')
-          .join(';');
+      if (c.column) {
+        const vs = rs.map((r) => r[c.column] ?? '').filter((v) => v !== '');
+        return (c.unique ? [...new Set(vs)] : vs).join(';');
+      }
       const out = [];
       rs.forEach((r) =>
         String(r[c.field] ?? '')
@@ -1093,6 +1097,9 @@
           })
         )
       );
+      const every = [...new Set(rs.filter((m) => !m.lc).map((m) => pr(m[0]).acc))];
+      if (DL.some((c) => c.writer) && every.length <= WRITER_LOAD_MAX && K.siteWriterLoad)
+        await Promise.all(every.map((a) => K.siteWriterLoad(a)));
       el.disabled = false;
       el.textContent = old;
     }

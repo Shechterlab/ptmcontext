@@ -1324,7 +1324,7 @@
     const p = byAcc[acc];
     if (other) {
       if (!p || !other.tb || !other.m) return null;
-      if (!uniOf(acc)) loadUni(acc);
+      if (!uniOf(acc) && !other.noLoad) loadUni(acc); // noLoad: a download asks for what is already read
       return K.card.summaryItems(cardCtx(p, {}, other.m, other.tb, other.attr), {
         uni: uniAtPos(uniOf(acc)).get(pos) || [],
       });
@@ -2265,7 +2265,7 @@
           .join('; ')})</span></p>`
       : '';
     // names only: a set's test is for every mark in it, not for this protein, so its numbers stay on the question's page
-    const across = `<p class="muted small kinds-note">Sets containing ${esc(p.gene || p.acc)}</p>`;
+    const across = `<p class="muted small kinds-note">Tested sets containing ${esc(p.gene || p.acc)}</p>`;
     const noneLine = none.length ? `<p class="muted small kinds-none">Not in: ${none.join('; ')}.</p>` : '';
     return covLine + across + `<div class="kinds kinds-chips">${blocks}</div>` + noneLine;
   }
