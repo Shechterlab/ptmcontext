@@ -506,17 +506,19 @@
   // ---- the site card: one mark, everything the site knows about it, from its attributes and tables ----------------
   const CC = D.protein_view?.card || {},
     TC = D.protein_view?.table || null;
-  const cardCtx = (p, rec, m, tb = PV.tb, attr = (n) => attrVal(m, n)) => ({
+  // m is a mark of the protein page's record (position, window); a mark row of the selection (protein, position, ..., window at 4)
+  // is given with at = { pos, window }
+  const cardCtx = (p, rec, m, tb = PV.tb, attr = (n) => attrVal(m, n), at = { pos: m[0], window: m[1] }) => ({
     p,
     rec,
     m,
     tb: tb || {},
     acc: p.acc,
-    pos: m[0],
+    pos: at.pos,
     gene: p.gene || p.acc,
-    label: siteOf(p, m[0]),
+    label: siteOf(p, at.pos),
     seq: rec.seq || '',
-    window: m[1],
+    window: at.window,
     shown: (q) => shownPos(p, q),
     attr,
     attrHtml: (n, v) => K.sel.listHtml(n, [v], [], p.acc, true),
@@ -1326,7 +1328,7 @@
     if (other) {
       if (!p || !other.tb || !other.m) return null;
       if (!uniOf(acc) && !other.noLoad) loadUni(acc); // noLoad: a download asks for what is already read
-      return K.card.summaryItems(cardCtx(p, {}, other.m, other.tb, other.attr), {
+      return K.card.summaryItems(cardCtx(p, {}, other.m, other.tb, other.attr, { pos, window: other.m[4] }), {
         uni: uniAtPos(uniOf(acc)).get(pos) || [],
       });
     }

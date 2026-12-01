@@ -1025,9 +1025,11 @@
         const vs = rs.map((r) => r[c.column] ?? '').filter((v) => v !== '');
         return (c.unique ? [...new Set(vs)] : vs).join(';');
       }
+      // a partner is named as the card's chips name it: its gene, else its accession
+      const val = (r) => (c.field === 'partner' && K.card.partnerName ? K.card.partnerName(r) : r[c.field]);
       const out = [];
       rs.forEach((r) =>
-        String(r[c.field] ?? '')
+        String(val(r) ?? '')
           .split(/;\s*/)
           .filter(Boolean)
           .forEach((v) => {
@@ -1037,8 +1039,8 @@
       if (c.with) {
         const pairs = [];
         rs.forEach((r) => {
-          const k = `${r[c.field]}:${r[c.with] === '' || r[c.with] == null ? '' : Number(r[c.with]).toFixed(2)}`;
-          if (r[c.field] && !pairs.includes(k)) pairs.push(k);
+          const k = `${val(r)}:${r[c.with] === '' || r[c.with] == null ? '' : Number(r[c.with]).toFixed(2)}`;
+          if (val(r) && !pairs.includes(k)) pairs.push(k);
         });
         return pairs.join(';');
       }

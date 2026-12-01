@@ -2346,7 +2346,7 @@ website:                  # the look and words of the website (ptmc web); layout
       - {name: predicted_interface_partners_score, table: interactions, kinds: [predicted_interface, predicted_contact], field: partner, with: score}
       - {name: predicted_interface_partners_total, table: interactions, kinds: [predicted_interface, predicted_contact], field: partner, count: true}
       - {name: intact_records, table: records, field: id, where: {source: IntAct}}
-      - {name: binds_region_partners, table: records, where: {group: binds_region}, column: partner, unique: true}
+      - {name: binds_region_partners, table: interactions, kinds: [intact_binding_region], field: partner}
       - {name: other_reaction_region_partners, table: records, where: {group: other_reaction}, column: partner, unique: true}
       - {name: writer, writer: true}
       - {name: bound_rna_dna, attribute: nucleic_acid}
