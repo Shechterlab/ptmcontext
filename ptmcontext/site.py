@@ -1477,7 +1477,12 @@ def page_problems(site: dict) -> list[str]:
                                 'members',
                             )
                         ]
-                        cols += [(b.get('groups') or {}).get('column')] + [
+                        gs = b.get('groups') or {}
+                        # a group column is read for the values that name no partner class
+                        by_class = all(
+                            isinstance(v, dict) and v.get('partner_class') for v in (gs.get('values') or {}).values()
+                        )
+                        cols += [None if by_class and gs.get('values') else gs.get('column')] + [
                             (b.get(x) or {}).get('column') if isinstance(b.get(x), dict) else None
                             for x in ('rows', 'cols')
                         ]
