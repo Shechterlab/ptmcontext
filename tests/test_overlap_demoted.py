@@ -18,7 +18,7 @@ def test_no_tab_but_the_route_and_the_entry_points_remain():
     # one helper writes the address; the row menu, the rows and the selection bar all use it
     assert 'K.overlapOpen = (terms)' in OVERLAP
     assert 'K.overlapOpen([d.ov])' in KIT and 'K.overlapOpen([K.sel.asSetTerm()' in COMPARE
-    assert 'Overlap with another set ›' in OVERLAP and 'Overlap with another set ›' in COMPARE
+    assert 'Overlap with another set ›' in COMPARE
 
 
 def test_the_page_leads_with_the_modification_question_and_drops_the_methylated_only_test():
@@ -40,3 +40,20 @@ def test_and_of_classes_is_one_representation():
     # the A-and-B region of set classes goes to the Overview as those filters, with no search text
     assert "K.go('overview', { q: '', f: and, qn: null })" in OVERLAP
     assert "f['p:' + m[1]] = [m[2]]" in OVERLAP
+
+
+def test_question_page_rows_have_one_menu_and_the_page_one_control():
+    """A protein-set question's rows carry one small menu (Row actions) with the two existing labels, not two buttons;
+    the page has one Overlap with another set control beside Download and Methods, which opens the page empty."""
+    assert 'aria-label="Row actions"' in OVERLAP and 'class="ov-menu"' in OVERLAP
+    assert (
+        'data-ov-act="ov">Overlap with another set<' in OVERLAP
+        and 'data-ov-act="and">Add to selection (AND)<' in OVERLAP
+    )
+    assert 'ov-cmp' not in OVERLAP and 'ov-and' not in OVERLAP
+    assert "'[data-ov-page]', () => K.overlapOpen([])" in OVERLAP
+    assert "e.key === 'Escape'" in OVERLAP and 'closeRowMenu' in OVERLAP
+    # arriving on the Overlap page hides the page before's hover tip
+    assert "document.getElementById('tip')" in OVERLAP
+    css = (ASSETS / 'kit.css').read_text()
+    assert '.ov-rowmenu' in css and '.ov-menu' in css and '.ov-cmp' not in css

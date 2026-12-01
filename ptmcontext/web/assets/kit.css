@@ -10907,8 +10907,61 @@ html[data-density] .sites-tbl .cv {
 .ov-tbl .ov-totals th {
   color: var(--muted);
 }
-.ov-cmp {
-  margin-left: 6px;
+.ov-menu {
+  display: inline-block;
+  vertical-align: baseline;
+  margin-left: 4px;
+  min-width: 28px;
+  min-height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.ov-menu:hover,
+.ov-menu[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+@media (pointer: coarse) {
+  .ov-menu {
+    min-width: 40px;
+    min-height: 36px;
+  }
+}
+.ov-rowmenu {
+  position: fixed;
+  z-index: 60;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+}
+.ov-rowmenu button {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.86rem;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.ov-rowmenu button:hover,
+.ov-rowmenu button:focus-visible {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
 }
 
 /* The Overlap figure: one row grammar for every number of terms (membership dots, a split size bar, the share against the baseline) */
