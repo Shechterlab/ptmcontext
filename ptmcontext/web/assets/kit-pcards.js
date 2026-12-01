@@ -252,9 +252,11 @@
               .map((r) => r.location)
           : []
       ),
-      nMaps = (x) => ms.filter((m) => !m.graded && m.sets.includes(x)).length,
-      sets = [...new Set(ms.filter((m) => !m.graded).flatMap((m) => m.sets))].sort(
-        (a, b) => main.has(b) - main.has(a) || nMaps(b) - nMaps(a)
+      // a place is a main one when the source names it so, under its own term or as the drawing names it
+      isMain = (x) => main.has(x) || ms.some((m) => m.named.some(([pl, raw]) => pl === x && main.has(raw))),
+      nMaps = (x) => ms.filter((m) => !m.graded && m.places.includes(x)).length,
+      sets = [...new Set(ms.filter((m) => !m.graded).flatMap((m) => m.places))].sort(
+        (a, b) => isMain(b) - isMain(a) || nMaps(b) - nMaps(a)
       ),
       nPl = ms.filter((m) => m.sets.length).length;
     // a map that grades (a probability band) is said apart from the places: "chromatin probability 0.2–0.5"
@@ -264,7 +266,7 @@
     // a phone: the drawings without their labels, then each place with the maps that put the protein there
     const byPlace = new Map();
     ms.filter((m) => !m.graded).forEach((m) =>
-      m.sets.forEach((x) => byPlace.set(x, [...(byPlace.get(x) || []), m.name]))
+      m.places.forEach((x) => byPlace.set(x, [...(byPlace.get(x) || []), m.name]))
     );
     const where =
       nar && sets.length

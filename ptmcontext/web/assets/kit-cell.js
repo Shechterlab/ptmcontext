@@ -975,6 +975,15 @@
     return { P, within };
   }
   // each map's word on the protein: its compartments, or that it places it in none, or does not place it
+  // a compartment named as the drawing names it where a row of the drawing holds it (one name for one compartment), else by the map's own term
+  const drawnName = (aid, s) => {
+    for (const L of [LAYERS.part, LAYERS.region])
+      for (const [, rows] of L.groups) {
+        const row = rows.find((r) => r.part && r.map?.[aid] === s);
+        if (row) return rowName(row);
+      }
+    return label(aid, s);
+  };
   function oneMaps(p) {
     const sd = K.sel.pdata(p.i);
     if (!sd) return null;
@@ -995,6 +1004,8 @@
         placed,
         graded: !!m.graded,
         sets: sets.map((s) => label(aid, s)),
+        places: [...new Set(sets.map((s) => drawnName(aid, s)))], // the same compartments as the drawing names them
+        named: sets.map((s) => [drawnName(aid, s), label(aid, s)]),
       };
     });
   }
@@ -3223,7 +3234,7 @@
           ? `${p.gene} localization (${nPl} of ${ms.length} maps)`
           : `Localization of these ${ids.length} proteins`,
       more = ids.length === 1 ? '' : ` (${nPl} of ${ms.length} maps place at least one)`;
-    const sets = [...new Set(ms.flatMap((m) => m.sets))];
+    const sets = [...new Set(ms.flatMap((m) => m.places))];
     return (
       `<article class="tile wide cell-tile" id="tile-${esc(ID)}" data-tile="${esc(ID)}" tabindex="0"><header>` +
       `<h3>${esc(title)}</h3>${K.detailsLink(ID)}</header>` +
