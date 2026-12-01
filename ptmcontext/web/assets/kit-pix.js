@@ -122,7 +122,13 @@
     if (!tb) return K.loading('Loading the interaction tables…');
     const gene = p.gene || p.acc,
       parts = partnersOf(tb).sort((a, b) => (num(b.score) || 0) - (num(a.score) || 0));
-    const who = K.card.proteinRecords?.(p, tb, (pos) => K.prot.siteLabel(p.acc, pos), isListed);
+    const who = K.card.proteinRecords?.(
+      p,
+      tb,
+      (pos) => K.prot.siteLabel(p.acc, pos),
+      isListed,
+      (pos) => K.prot.summaryAt?.(p.acc, pos)?.writer?.[1]
+    );
     let out = '';
     // a one-line guide to the three lists below (the network is drawn by kit-pnet.js, folded under them)
     if (parts.length || who?.n) {

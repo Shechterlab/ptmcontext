@@ -12136,6 +12136,22 @@ summary {
 .nw-top li {
   margin: 1px 0;
 }
+button.ixp-chip {
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+button.ixp-chip[aria-pressed='true'] {
+  font-weight: 700;
+  box-shadow: 0 0 0 1px currentColor;
+}
+.ixp-grp[hidden] {
+  display: none;
+}
+.ixp-grp > .tag {
+  display: inline-block;
+  margin-top: 0.3rem;
+}
 .contacts > .sp-more[open] {
   display: block;
 }

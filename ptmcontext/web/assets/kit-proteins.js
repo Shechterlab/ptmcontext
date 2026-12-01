@@ -475,6 +475,7 @@
     summaryAt,
     loadUni,
     uniLoaded: (acc) => !!UNI[acc]?.done,
+    loadUni,
     shownPos: (acc, pos) => shownPos(byAcc[acc] || (PV.acc === acc ? PV.lightP : null), pos),
     siteLabel: (acc, pos) => siteOf(byAcc[acc] || (PV.acc === acc ? PV.lightP : null) || { acc }, pos),
     numbering: (acc) => numOf(byAcc[acc] || (PV.acc === acc ? PV.lightP : null)),
@@ -1864,21 +1865,30 @@
       .map(([b, t]) => `<div class="fact"><b>${b}</b><span>${esc(t)}</span></div>`)
       .join('')}</div>`;
   }
+  // a run of names: the first few, the rest behind a caret
+  const NAMES_SHOWN = 6;
+  const namesRun = (names, max = NAMES_SHOWN) =>
+    names.length <= max + 1
+      ? names.map(esc).join(', ')
+      : `${names.slice(0, max).map(esc).join(', ')}, <details class="sp-more"><summary>▸ +${int(names.length - max)} more</summary>${names
+          .slice(max)
+          .map(esc)
+          .join(', ')}</details>`;
   // other names, without the genes the page already lists
   const aliasLine = (p) => {
     const have = new Set(genesOf(p).map((g) => g.toUpperCase())),
       al = String(D.protein_aliases?.[p.acc] || '')
         .split(/;\s*/)
         .filter((a) => a && !have.has(a.toUpperCase()));
-    return al.length ? `Also reported as ${esc(al.join(', '))}` : '';
+    return al.length ? `Also reported as ${namesRun(al)}` : '';
   };
   // the head of a protein's page: its names, function (UniProt, live), links, and its Download menu (PDF of the page, Print)
   const protHead = (p, light) =>
     `<div class="prot-head"><h2>${esc(p.gene || p.acc)} <small>${genesOf(p).length > 1 ? '· ' : ''}${esc(p.name)}</small></h2>` +
     (genesOf(p).length > 1
-      ? `<p class="aliases genes" id="genes">Encoded by ${int(genesOf(p).length)} genes: ${genesOf(p).map(esc).join(', ')}</p>`
+      ? `<div class="aliases genes" id="genes">Encoded by ${int(genesOf(p).length)} genes: ${namesRun(genesOf(p), 8)}</div>`
       : '') +
-    (`<p class="aliases" id="aliases">${aliasLine(p)}</p><div ` +
+    (`<div class="aliases" id="aliases">${aliasLine(p)}</div><div ` +
       `class="fn" id="fn"><p class="muted">Asking UniProt for its function…</p></div>`) +
     (`<div class="prot-chips"><span class="chip mono">${esc(p.acc)}</span>${
       PV.rec?.entry || p.entry ? `<span class="chip ` + `mono">${esc(PV.rec?.entry || p.entry)}</span>` : ''
@@ -2475,7 +2485,7 @@
             .filter((x) => x && x !== p.gene && !genesOf(p).some((g) => g.toUpperCase() === x.toUpperCase()))
         ),
       ];
-      fill('aliases', names.length ? `Also reported as ${names.map(esc).join(', ')}` : '');
+      fill('aliases', names.length ? `Also reported as ${namesRun(names)}` : '');
       const texts = (j.comments || [])
         .filter((c) => c.commentType === 'FUNCTION')
         .flatMap((c) => (c.texts || []).map((t) => t.value));
