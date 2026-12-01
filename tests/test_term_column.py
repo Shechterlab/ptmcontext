@@ -33,3 +33,13 @@ def test_the_fold_is_the_ratio_of_the_two_rates():
     k, M, n, N = 13, 15, 2258, 8000
     fold = (k / M) / (n / N)
     assert round(fold, 6) == round(k * N / (M * n), 6)
+
+
+def test_the_ontology_export_sizes_its_count_column_to_the_widest_count():
+    # the names take LW; the drawing starts after the widest measured "k of M (pct)", so a long name cannot reach it
+    q = src('kit-questions.js')
+    fig = q[q.index('function ontologyFigure') :]
+    assert 'tw(K.termCount(x[1]), 10)' in fig
+    assert 'X0 = Math.max(400, P + LW + 10 + Math.ceil(CW) + 12)' in fig
+    assert 'Wd = X1 + 110' in fig
+    assert 'W: Wd,' in fig

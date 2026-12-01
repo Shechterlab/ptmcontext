@@ -529,11 +529,14 @@
     const L = LAST[a.id],
       { PAL, tw, wrap, FF } = K,
       items = L ? L.items : [];
-    const Wd = 760,
-      P = 20,
+    // the names take LW; the "k of M (pct)" column sits to their right at the widest count measured, and the drawing
+    // starts after it (the figure widens where the counts are wide)
+    const P = 20,
       LW = 330,
-      X0 = 400,
-      X1 = 650,
+      CW = Math.max(0, ...items.filter((x) => x[0] === 'row').map((x) => tw(K.termCount(x[1]), 10))),
+      X0 = Math.max(400, P + LW + 10 + Math.ceil(CW) + 12),
+      X1 = X0 + 250,
+      Wd = X1 + 110,
       VX = Wd - P,
       parts = [];
     const vals = items
@@ -594,7 +597,6 @@
         fill: PAL.muted,
       });
     T((X0 + X1) / 2, y + 28, 'fold enrichment (log scale)', { size: 10, anchor: 'middle', fill: PAL.muted });
-    void tw;
     void FF;
     return K.figureFrame({
       title: a.title,
@@ -613,6 +615,7 @@
       })(),
       body: parts.join(''),
       bodyH: y + 34,
+      W: Wd,
       note: `${
         UI.tree.has(a.id)
           ? 'The classes under the root and their ' + (L?.o.nouns || 'sets') + ' of at least ' + int(L?.o.tree || 100)
