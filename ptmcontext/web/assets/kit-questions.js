@@ -290,7 +290,7 @@
       (shown.length
         ? ''
         : `<p class="muted small">No enriched ${esc(o.noun || 'set')}: choose every tested ${esc(o.noun || 'set')} above.</p>`) +
-      (`<div class="qv-tbl"${shown.length ? '' : ' hidden'}><table class="tbl"><thead><tr><th>${esc(cap(o.noun || 'set'))} (under)</th>${countHead(a.id)}<th class="num">` +
+      (`<div class="qv-tbl"${shown.length ? '' : ' hidden'}><table class="tbl"><thead><tr><th>${esc(cap(o.noun || 'set'))} (under)</th>${countHead(a.id, rows)}<th class="num">` +
         `Fold</th><th class="num">q</th></tr></thead><tbody>`) +
       shown
         .map(
@@ -301,7 +301,7 @@
               ? `<span class="qv-sub">under ${esc(P[r.category].map((x) => labelOf(a.id, x)).join(', '))}</span>`
               : '') +
             `</td>` +
-            (`<td class="num">${int(r.a)}/${int(r.a + r.c)}</td><td class="num">${r.eff == null ? '–' : r.eff.toFixed(2)}</td><td ` +
+            (`<td class="num">${K.termCount(r)}</td><td class="num">${r.eff == null ? '–' : r.eff.toFixed(2)}</td><td ` +
               `class="num">${fq(r.q)}</td></tr>`)
         )
         .join('') +
@@ -310,9 +310,8 @@
   }
   const cap = (t) => String(t).charAt(0).toUpperCase() + String(t).slice(1);
   K.setUnitOf = K.setUnitOf || (() => `${W.marked}/all`);
-  const countHead = (aid) =>
-    `<th class="num" title="${esc(cap(unitOf(aid)))} of ${esc(W.marked)} proteins in the ` +
-    `set, of all its ${esc(unitOf(aid))} in the background">${esc(cap(W.marked))}/<wbr>all</th>`;
+  const countHead = (aid, rows) =>
+    `<th class="num">${esc(cap(W.marked))} ${esc(unitOf(aid))} in term<small class="qv-rate">overall ${K.overallRate(rows)}</small></th>`;
 
   // ---- the member sets of the families: each with its own test, by family -----------------------------------------
   const PER_FAMILY = 5,
@@ -376,7 +375,8 @@
       opt('all', `all ${int(pool.length)} ${shownOnly ? '' : 'enriched '}${nouns}`) +
       '</select></label>';
     const head =
-      `<th>${esc(cap(mem.noun || 'set'))}</th>${countHead(m.id)}<th class="num">Fold</th><th ` + `class="num">q</th>`;
+      `<th>${esc(cap(mem.noun || 'set'))}</th>${countHead(m.id, rows)}<th class="num">Fold</th><th ` +
+      `class="num">q</th>`;
     const row = (r) => {
       const f = where(r.category);
       return (
@@ -385,7 +385,7 @@
         `<span class="qv-sub">${
           f && pick[0] !== 'f' && pick[0] !== 'g' ? esc(labelOf(groups[f[0]].aid, f[1])) + ' · ' : ''
         }${mem.id_label ? esc(mem.id_label) + ' ' : ''}${idLink(m.id, r.category)}</span></td>` +
-        (`<td class="num">${int(r.a)}/${int(r.a + r.c)}</td><td class="num">${r.eff == null ? '–' : r.eff.toFixed(2)}</td><td ` +
+        (`<td class="num">${K.termCount(r)}</td><td class="num">${r.eff == null ? '–' : r.eff.toFixed(2)}</td><td ` +
           `class="num">${fq(r.q)}</td></tr>`)
       );
     };
@@ -566,7 +566,7 @@
         h = Math.max(20, lab.length * 13 + 7),
         yc = y + h / 2;
       lab.forEach((t, j) => T(P + 14 * d, yc + 4 - (lab.length - 1) * 6.5 + j * 13, t));
-      T(X0 - 12, yc + 4, `${int(r.a)}/${int(r.a + r.c)}`, { anchor: 'end', size: 10, fill: PAL.muted });
+      T(X0 - 12, yc + 4, K.termCount(r), { anchor: 'end', size: 10, fill: PAL.muted });
       parts.push(`<line x1="${X0}" x2="${X1}" y1="${yc}" y2="${yc}" stroke="${PAL.line}" stroke-width="1"/>`);
       if (r.eff != null)
         parts.push(

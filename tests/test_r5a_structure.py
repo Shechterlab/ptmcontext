@@ -56,5 +56,6 @@ def test_the_landing_footer_names_the_build_and_labels_pluralize():
     assert 'carry this term' in src('kit-netlayout.js')
 
 
-def test_a_set_row_names_the_group_of_its_second_share():
-    assert "' (all proteins)'" in src('kit.js')
+def test_a_set_row_has_no_second_share_pair():
+    # the pair "x% vs y% (all proteins)" is replaced by the column "in term" (tests/test_term_column.py)
+    assert "' (all proteins)'" not in src('kit.js')
