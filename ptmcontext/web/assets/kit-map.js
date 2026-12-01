@@ -1420,7 +1420,13 @@
         );
         const tw = short ? K.tw(short, 10, 600) * SL : 0,
           mid = (a + b) / 2,
-          free = !named.some(([n0, n1]) => mid - tw / 2 < n1 + 6 && mid + tw / 2 > n0 - 6);
+          // a name stays out of a box another box's edge would cut through
+          cut = boxes.some(
+            ([x0, x1]) =>
+              !(Math.abs(x0 - a) < 0.01 && Math.abs(x1 - (a + w)) < 0.01) &&
+              [x0, x1].some((x) => x > mid - tw / 2 - 2 && x < mid + tw / 2 + 2)
+          ),
+          free = !cut && !named.some(([n0, n1]) => mid - tw / 2 < n1 + 6 && mid + tw / 2 > n0 - 6);
         if (short && tw + 8 < w && free) {
           named.push([mid - tw / 2, mid + tw / 2]);
           inside.push(
@@ -1557,20 +1563,22 @@
     c.y = yB + 22;
     if (below.length) {
       // names of domains too narrow to hold them, under the backbone where there is room
-      let right = -1e9;
+      // a name that would touch the one before goes on a second line
+      const right = [-1e9, -1e9];
       below
         .sort((a, b) => a[0] - b[0])
         .forEach(([mx, t]) => {
-          const w = K.tw(t, 9.5) * SL;
-          if (mx - w / 2 > right + 6 && mx + w / 2 < Wd) {
+          const w = K.tw(t, 9.5) * SL,
+            ln = right.findIndex((r) => mx - w / 2 > r + 6);
+          if (ln >= 0 && mx + w / 2 < Wd) {
             parts.push(
-              `<text x="${r1(mx)}" y="${yB + 20}" font-size="9.5" ` +
+              `<text x="${r1(mx)}" y="${yB + 20 + ln * 11}" font-size="9.5" ` +
                 `text-anchor="middle" fill="${P.muted}">${esc(t)}</text>`
             );
-            right = mx + w / 2;
+            right[ln] = mx + w / 2;
           }
         });
-      c.y += 8;
+      c.y += right[1] > -1e9 ? 19 : 8;
     }
     // ---- the rows ----
     const zoomed = !!M.zoom;
@@ -1600,7 +1608,7 @@
           rightFirst = xx + 4 + tw <= Wd - 2;
         for (const flip of rightFirst ? [false, true] : [true]) {
           const left = flip ? xx - 4 - tw : xx + 4;
-          if (left <= right.v + 5 || left < 0) continue;
+          if (left <= right.v + 5 || left < X0) continue; // never into the row names
           if (ticks.some((q) => Math.abs(q - xx) > 1 && q + 3 > left && q - 2 < left + tw)) continue;
           parts.push(
             `<text x="${r1(flip ? xx - 4 : xx + 4)}" y="${r1(yy - 4)}" font-size="9" fill="${P.ink}" stroke="${P.surf}" stroke-width="2.5" ` +
@@ -2264,6 +2272,25 @@
       L,
     } = c;
     if (COMB_ON) combinedRow();
+    // the residues another modification row of this map already shows: the marks, the context marks' rows or their lanes in the All modifications block.
+    // A UniProt row whose features all lie there repeats them and is not drawn (the Rows menu still lists it); null while an
+    // item list loads
+    const coveredPos = () => {
+      const s = new Set(atMark);
+      const add = (r) => {
+        const its = ownItems(p.acc, r);
+        if (its == null) return false;
+        its.forEach((x) => s.add(x[1]));
+        return true;
+      };
+      let ok = true;
+      CTX_IDS.forEach((cid) => {
+        const rows = CTX_ROWS.filter((r) => r.context_mark === cid),
+          shown = COMB_ON && M.fold ? !M.combOff.has(cid) : rows.some((r) => isOn(ownId(r)));
+        if (shown) ok = add(rows[rows.length - 1]) && ok;
+      });
+      return ok ? s : null;
+    };
     for (const id of rowOrder()) {
       if (!isOn(id) || isBackbone(id)) continue;
       if (COMB_ON && M.fold && OWN[id]?.context_mark) continue; // folded behind the combined row
@@ -2485,6 +2512,7 @@
         const all = (uni.features || []).filter(ownPtm),
           fs = all.filter((f) => inView(...fpos(f)));
         if (!all.length) continue;
+        if (all.every((f) => atMark.has(fpos(f)[0]))) continue; // every one is a mark of the top row
         if (!fs.length) {
           noneIn(row[1], row[3]);
           continue;
@@ -2522,11 +2550,15 @@
           if (all.length && zoomed) noneIn(row[1], row[3]);
           continue;
         }
-        const kinds = (D.ptm_kinds || [])
-          .map((r) => r.kind)
-          .filter((k, i, a) => a.indexOf(k) === i && fs.some((f) => ptmKind(f) === k));
+        const covered = coveredPos(),
+          kinds = (D.ptm_kinds || [])
+            .map((r) => r.kind)
+            .filter((k, i, a) => a.indexOf(k) === i && fs.some((f) => ptmKind(f) === k));
         if (fs.some((f) => ptmKind(f) === 'Other PTM') && !kinds.includes('Other PTM')) kinds.push('Other PTM');
-        kinds.forEach((kind) => {
+        // a kind whose features all lie at residues another row shows is not drawn again
+        const fresh = kinds.filter((k) => !covered || fs.some((f) => ptmKind(f) === k && !covered.has(fpos(f)[0])));
+        if (!fresh.length) continue;
+        fresh.forEach((kind) => {
           const mid = c.y + 6;
           fs.filter((f) => ptmKind(f) === kind).forEach((f) => {
             const [s] = fpos(f),
