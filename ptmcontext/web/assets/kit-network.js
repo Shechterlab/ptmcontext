@@ -879,13 +879,17 @@
   // ---- the key and, on a phone, the list of clusters ------------------------------------------------------------------------
   // the size key: circles of 1, 10 and 40 or more sites, or of 5, 25 and 100 sites per 100 candidate residues (area follows the
   // number; the largest is the cap), bottom-aligned
-  const sizeKeyOf = () =>
-    UI.size === 'sites'
-      ? { units: [1, 10, 40], label: `${W.marks}: 1 \u00b7 10 \u00b7 40+` }
-      : {
-          units: [5, 25, 100].map((d) => SZ.unit * d),
-          label: `${W.marks} per 100 ${W.residues}: 5 \u00b7 25 \u00b7 100`,
-        };
+  const sizeKeyOf = () => {
+    const per = UI.size !== 'sites',
+      vals = per ? ['5', '25', '100'] : ['1', '10', '40+'],
+      lead = per ? `${W.marks} per 100 ${W.residues}` : W.marks;
+    return {
+      units: per ? [5, 25, 100].map((d) => SZ.unit * d) : [1, 10, 40],
+      vals,
+      lead,
+      label: `${lead}: ${vals.join(' \u00b7 ')}`,
+    };
+  };
   const sizeKey = (k) => {
     const rs = sizeKeyOf().units.map((s) => K.netlayout.radius(s, k)),
       h = 2 * rs[2] + 2;
@@ -1629,20 +1633,33 @@
       : { svg, W: Wd, H, title, desc, meta, dpi: 192 };
   }
   // the key rows an export shares (whole network and pinned): the size circles, one row per link type in use (drawn as the links
-  // are) and the colour-by values; keyItem(width, drawing, label) places a row. rk: the scale the nodes are drawn at.
-  function exportSizeKey(keyItem, FX, rk) {
-    const rs = sizeKeyOf().units.map((v) => K.netlayout.radius(v, rk));
-    keyItem(
-      rs.reduce((a, r) => a + 2 * r + 4, 0),
-      rs
-        .map((r, i) => {
-          const cx = rs.slice(0, i).reduce((a, q) => a + 2 * q + 4, 0) + r;
-          return `<circle cx="${cx.toFixed(1)}" cy="${(rs[2] - r).toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="${FX.muted}" stroke-width="0.75"/>`;
-        })
-        .join(''),
-      `${sizeKeyOf().label} (area follows the number)`,
-      Math.max(0, rs[2] - 8)
-    );
+  // are) and the colour-by values; keyItem(width, drawing, label) places a row. rk: the radius scale the nodes are drawn at in
+  // the frame (the layout's k times any enlargement times the figure's scale); maxW: the width the frame leaves a row.
+  // The circles are those of the figure, never smaller. A row too wide with its words puts the words under the circles; circles
+  // that do not fit the frame together are left out from the largest (the words then name only the circles drawn).
+  function exportSizeKey(keyItem, FX, rk, maxW, textW) {
+    const K0 = sizeKeyOf(),
+      all = K0.units.map((v) => K.netlayout.radius(v, rk)),
+      wOf = (rs) => rs.reduce((a, r) => a + 2 * r + 4, 0);
+    // the circles that fit the frame, smallest first, each as large as in the figure
+    let n = all.length;
+    while (n > 0 && wOf(all.slice(0, n)) > maxW) n--;
+    const rs = all.slice(0, n),
+      w = wOf(rs),
+      label = `${n ? `${K0.lead}: ${K0.vals.slice(0, n).join(' \u00b7 ')}` : K0.label} (area follows the number)`;
+    if (!n) return keyItem(0, '', label);
+    const draw = rs
+      .map((r, i) => {
+        const cx = rs.slice(0, i).reduce((a, q) => a + 2 * q + 4, 0) + r;
+        return `<circle cx="${cx.toFixed(1)}" cy="${(rs[n - 1] - r).toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="${FX.muted}" stroke-width="0.75"/>`;
+      })
+      .join('');
+    const tall = Math.max(0, rs[n - 1] - 8);
+    if (w + 5 + textW(label) > maxW) {
+      keyItem(w, draw, '', tall);
+      return keyItem(0, '', label);
+    }
+    keyItem(w, draw, label, tall);
   }
   function exportLinkKey(keyItem) {
     SRC.forEach((s, i) => {
@@ -1759,14 +1776,14 @@
       }
       if (tall) y += tall;
       parts.push(`<g transform="translate(${kx.toFixed(1)},${(y - Z.key * 0.35).toFixed(1)})">${draw}</g>`);
-      T(kx + w + 5, y, label, Z.key, { fill: FX.muted });
+      if (label) T(kx + w + 5, y, label, Z.key, { fill: FX.muted });
       kx += w + 5 + kw(label) + 16;
       if (tall) {
         kx = Wd;
         y += tall * 0.6;
       }
     };
-    exportSizeKey(keyItem, FX, s);
+    exportSizeKey(keyItem, FX, L.k * s, Wd - 2 * P, kw);
     exportLinkKey(keyItem);
     keyItem(
       22,
@@ -1889,7 +1906,7 @@
       }
       if (tall) y += tall;
       parts.push(`<g transform="translate(${kx.toFixed(1)},${(y - Z.key * 0.35).toFixed(1)})">${draw}</g>`);
-      T(kx + w + 5, y, label, Z.key, { fill: FX.muted });
+      if (label) T(kx + w + 5, y, label, Z.key, { fill: FX.muted });
       kx += w + 5 + kw(label) + 16;
       if (tall) {
         kx = Wd;
@@ -1910,7 +1927,7 @@
         `<line x1="3" x2="19" y1="0" y2="0" stroke="${EX.light.ink}" stroke-opacity="0.55" stroke-width="1"/>`,
         'Link of a pinned protein to another cluster'
       );
-    exportSizeKey(keyItem, FX, Math.min(2, Math.max(1, 0.9 / s)) * s);
+    exportSizeKey(keyItem, FX, L.k * Math.min(2, Math.max(1, 0.9 / s)) * s, Wd - 2 * P, kw);
     exportLinkKey(keyItem);
     exportColourKey(keyItem, FX, colourSpec(M));
     exportOutlineKey(keyItem, FX);
