@@ -560,6 +560,27 @@ def test_record_groups_can_roll_up_under_two_headings_with_one_summary_phrase_ea
 
 
 @pytest.mark.skipif(not shutil.which('node'), reason='needs Node')
+def test_a_roll_of_one_group_with_the_rolls_own_name_has_one_heading_not_two():
+    card = {
+        'evidence': _CARD_EV,
+        'records': {
+            **_CARD_REC,
+            'labels': {'binds_one': 'Binds it modified', 'binds_two': 'Two'},
+            'rollup': [
+                {'label': 'Binds it modified', 'groups': ['binds_one']},
+                {'label': 'Binds the residue', 'groups': ['binds_two', 'binds_one_b']},
+            ],
+        },
+    }
+    rec = _card(card, {}, [], _REC_ROWS)['rec']
+    assert (
+        rec.count('Binds it modified') == 1
+    )  # the group's own heading (the summary line is lower case), no h5 beside it
+    assert '<h5 class="sp-roll">Binds it modified' not in rec
+    assert '<h5 class="sp-roll">Binds the residue' in rec  # a roll whose name differs keeps its heading
+
+
+@pytest.mark.skipif(not shutil.which('node'), reason='needs Node')
 def test_one_summary_line_names_the_partners_of_the_records_with_their_organism_and_counts_the_rest():
     rows = [
         [2, 'writes', 'PRMT1', 'protein', 'P2', 's', 'IntAct', 'Homo sapiens'],
