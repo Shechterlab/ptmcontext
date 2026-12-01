@@ -497,6 +497,11 @@
   K.paramsIn = [];
   K.hashOut = [];
   K.paramsOut = [];
+  // parameters that belong to one page: name -> the views whose addresses keep it (the protein map's row order is the
+  // protein page's; a link to or an address of another page drops it)
+  K.paramScope = { rows: ['protein'] };
+  const scopeTo = (p, view) =>
+    Object.entries(K.paramScope).forEach(([k, views]) => views.includes(view) || p.delete(k));
   // a question's title in running text, as the site file writes it (lower-casing would break PRMT, DNA, Reactome)
   const inText = (t) => String(t || '');
   // the address's path and query: '#/protein/P68431' (a leading slash, as many sites write their routes) reads as
@@ -614,6 +619,7 @@
     K.sel?.decode(K.sel.fRaw(qs) ?? p.get('f'));
     if (/(^|&)f=[^&]*%7E/i.test(qs || '')) S.legacy = true; // a link an earlier version wrote (its value escaped twice): written back once-escaped
     (K.paramsIn || []).forEach((f) => f(p)); // a module's own parameters (the abundance check, the data version)
+    if (Object.keys(K.paramScope).some((k) => p.has(k) && !K.paramScope[k].includes(S.view))) S.legacy = true; // another page's parameter: written back without it
     S.sort = p.get('sort') || 'q';
     S.desc = p.get('dir') ? p.get('dir') === 'desc' : S.sort !== 'q';
     S.open = new Set((p.get('open') || '').split(',').filter((k) => A[k]));
@@ -650,7 +656,7 @@
     }
   }
   // the selection's part of a link: search, filters, the test shown and the baseline
-  function selParams(q = S.q) {
+  function selParams(q = S.q, view = S.view) {
     const p = new Query();
     if (q) p.set('q', q);
     const f = K.sel?.encode();
@@ -661,6 +667,7 @@
       if (S.vs === 'cmp') p.set('cmp', S.cmp);
     }
     (K.paramsOut || []).forEach((f) => f(p));
+    scopeTo(p, view);
     return p;
   }
   // every link inside the site carries the selection, so it follows the reader from page to page; a link that names
@@ -674,7 +681,8 @@
       p = selParams(
         view === 'protein' && segs.length && K.sel?.qFor
           ? K.sel.qFor(S.q, { segs: segs.map((x) => decodeURIComponent(x)) })
-          : S.q
+          : S.q,
+        view
       );
     own.forEach((v, k) => p.set(k, v));
     return '#' + path + (p.toString() ? '?' + p : '');
@@ -2782,6 +2790,8 @@
       .map((id) => tile({ analysis: id, rows, noTest: true }))
       .join('');
   };
+  // a question's rows as the active selection or the whole dataset gives them (a page that tabulates the same tests)
+  K.foldRows = (id) => (A[id] ? rowsOf(A[id], S.m) || [] : []);
   function overview() {
     REG = [];
     const home = S.arg && K.questionHome?.(S.arg);
