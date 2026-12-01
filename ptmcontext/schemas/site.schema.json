@@ -4007,6 +4007,14 @@
                     "type": "string",
                     "description": "a column of the citation box's lookup table, for each value"
                   },
+                  "unique": {
+                    "type": "boolean",
+                    "description": "table with column: each value once, in the order first seen"
+                  },
+                  "writer": {
+                    "type": "boolean",
+                    "description": "the Sites page: the site's writers, as the site table's writer column names them (the records' writers, then UniProt's where its entry is read)"
+                  },
                   "table_lookup": {
                     "type": "string",
                     "description": "lookup: a website.tables lookup table of its own (default: the citation box's)"
@@ -6306,6 +6314,16 @@
               "sep": {
                 "type": "string"
               },
+              "override": {
+                "type": "object",
+                "description": "a lookup table: values replacing the input's, {key: {column: value}} (one name for one entity wherever the page, its folds and the downloads show it)",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              },
               "both_ways": {
                 "type": "object",
                 "additionalProperties": false,
@@ -7412,6 +7430,14 @@
                   "lookup": {
                     "type": "string",
                     "description": "a column of the citation box's lookup table, for each value"
+                  },
+                  "unique": {
+                    "type": "boolean",
+                    "description": "table with column: each value once, in the order first seen"
+                  },
+                  "writer": {
+                    "type": "boolean",
+                    "description": "the Sites page: the site's writers, as the site table's writer column names them (the records' writers, then UniProt's where its entry is read)"
                   },
                   "table_lookup": {
                     "type": "string",

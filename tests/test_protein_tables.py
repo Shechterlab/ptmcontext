@@ -202,6 +202,7 @@ def _toy(tmp_path, with_tables=True):
             'format': 'lookup',
             'columns': {'key': 'id'},
             'values': ['label', 'citation', 'doi'],
+            'override': {'LabB': {'label': 'Lab B (named once)'}, 'NoSuchLab': {'label': 'left out'}},
         },
     }
     card = {
@@ -326,6 +327,10 @@ def test_the_tables_reach_each_protein_in_their_formats(tmp_path):
     assert data['tables']['ev'] == {'format': 'site_evidence', 'columns': ['position', 'kind', 'partner', 'ids']}
     assert data['tables']['src']['columns'][:2] == ['position', 'source']
     assert data['lookups']['labs']['LabB']['citation'] == 'Bob et al., J 2:2 (2021)'
+    # a lookup's override names an entity once for the page, its folds and the downloads; a key the table lacks adds no row
+    assert (
+        data['lookups']['labs']['LabB']['label'] == 'Lab B (named once)' and 'NoSuchLab' not in data['lookups']['labs']
+    )
     assert data['protein_aliases'] == {'P1': 'UNO'}
     e = index.parent / 'data' / 'e'
     p1 = _rows(e, 'P1')

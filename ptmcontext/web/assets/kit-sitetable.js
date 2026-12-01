@@ -61,6 +61,16 @@
     }
     return K.prot.summaryAt(acc, pos, other)?.writer?.[1] ?? (vtb ? '' : null);
   };
+  // the writers of a mark row of the selection's data, as the table's column names them, for the Sites download: the records' writers,
+  // then those of UniProt's entry where it is read (K.siteWriterLoad reads it); '' when the site has none
+  K.siteWriter = (m) => {
+    const acc = D.proteins[m[0]][0],
+      tb = K.card?.peek(acc);
+    if (!tb || !K.prot.summaryAt) return '';
+    const w = K.prot.summaryAt(acc, m[1], { m, tb, attr: attrOf(m), noLoad: true })?.writer?.[1];
+    return w ? w.replace(/<[^>]*>/g, '') : '';
+  };
+  K.siteWriterLoad = (acc) => K.prot?.loadUni?.(acc) || Promise.resolve();
   // the chip that leads the sites with a writer, for the table and for a small selection's cards
   const writerChip = () =>
     `<div class="seg" role="group" aria-label="Sites with a ${esc(WRITER)}"><button type="button" data-stwriter aria-pressed="${ST.writerFirst}">With a ${esc(WRITER)}</button></div>`;
@@ -95,6 +105,8 @@
       k: numOf(v.k),
       o: numOf(v.o),
       e: numOf(v.e),
+      all: numOf(v.kAll),
+      nh: !!v.nh,
       q: numOf(fewer ? v.ql : v.q),
       p: numOf(fewer ? v.pl : v.p),
       more: v.q != null && v.q < RING,
@@ -149,7 +161,7 @@
       why = c.fewer ? 'fewer than expected' : 'more than expected';
     return (
       `<span class="st-src${ring ? ` st-ring${c.fewer ? ' dash' : ''}` : ''}" title="${esc(K.shortHover(c.tip + (ring ? `\n${why}, q below ${RING}` : ''), false))}">` +
-      `<span>${K.prop.kOE(s.id, { k: c.k, o: c.o })}${c.q != null && c.k > 0 ? ` · <span class="st-q">q ${fq(c.q)}</span>` : ''}</span></span>`
+      `<span>${K.prop.kOE(s.id, { k: c.k, o: c.o, all: c.all, nh: c.nh })}${c.q != null && c.k > 0 ? ` · <span class="st-q">q ${fq(c.q)}</span>` : ''}</span></span>`
     );
   }
   function columns(M) {
@@ -497,7 +509,7 @@
             text:
               c.k == null
                 ? `${esc(x.label)}: none observed`
-                : `${esc(x.label)} ${K.prop.kOE(x.id, { k: c.k, o: c.o })}${c.q != null && c.k > 0 ? ` · ${c.more || c.fewer ? `<b>q ${fq(c.q)}</b>` : `q ${fq(c.q)}`}` : ''}`,
+                : `${esc(x.label)} ${K.prop.kOE(x.id, { k: c.k, o: c.o, all: c.all, nh: c.nh })}${c.q != null && c.k > 0 ? ` · ${c.more || c.fewer ? `<b>q ${fq(c.q)}</b>` : `q ${fq(c.q)}`}` : ''}`,
             to: 'changes',
           })
         );

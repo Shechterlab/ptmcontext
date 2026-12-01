@@ -1548,7 +1548,11 @@
       // one protein: its own STRING partners, asked live, are on its protein page (the card drawn when the site file has website.partners)
       const one = M.seeds === 1 && D.partners ? M.nodes[[...M.seedIdx][0]] : null;
       slot.push(
-        `Your selection has ${int(M.seeds)} ${plural(M.seeds, 'protein', 'proteins')}: ${M.seeds === 1 ? 'it is' : 'they are'} drawn with ${M.seeds === 1 ? 'its' : 'their'} ${int(np)} ${plural(np, 'partner', 'partners')}.` +
+        `Your selection has ${int(M.seeds)} ${plural(M.seeds, 'protein', 'proteins')}: ${M.seeds === 1 ? 'it is' : 'they are'} drawn with ${
+          one?.acc
+            ? `<span data-nw-pn="${esc(one.acc)}" data-np="${np}">${int(np)} of its STRING ${plural(np, 'partner', 'partners')} that ${plural(np, 'has', 'have')} ${esc(W.marks)}</span>`
+            : `${M.seeds === 1 ? 'its' : 'their'} ${int(np)} ${plural(np, 'partner', 'partners')}`
+        }.` +
           (one?.acc
             ? ` <a href="${esc(K.link('protein', `${one.acc}/interactions`))}">${esc(one.gene)}’s protein partners (STRING) are on its protein page</a>`
             : '')
@@ -2799,6 +2803,22 @@
     );
   }
   // the partners line of a card points to the protein's partners in all (kit-pix.js owns that count)
+  // the one-protein selection note names the protein's STRING partners in all, the count its protein page gives (kit-pix.js)
+  (K.afterRender ||= []).push(() => {
+    document.querySelectorAll('[data-nw-pn]:not([data-done])').forEach((el) => {
+      if (!(K.card?.load && K.pix?.partnersOf)) return;
+      el.dataset.done = '1';
+      K.card.load(el.dataset.nwPn).then(
+        (tb) => {
+          const n = K.pix.partnersOf(tb).length,
+            k = +el.dataset.np;
+          if (n >= k && el.isConnected)
+            el.textContent = `${int(k)} of its ${int(n)} STRING ${plural(n, 'partner', 'partners')} that ${plural(k, 'has', 'have')} ${W.marks}`;
+        },
+        () => {}
+      );
+    });
+  });
   (K.afterRender ||= []).push(() => {
     document.querySelectorAll('[data-nw-ix]:not([data-done])').forEach((el) => {
       el.dataset.done = '1';

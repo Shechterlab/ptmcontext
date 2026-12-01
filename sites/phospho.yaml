@@ -2041,6 +2041,7 @@ website:                  # the look and words of the website (ptmc web); layout
       sep: ","
       columns: {key: uid}
       values: [name, condensate_type]
+      override: {DEE660B4: {name: "Stress granule (CD-CODE)"}, A40D6D0A: {name: "DHX9 stress granule (CD-CODE)"}}
     # the RNA and DNA interactions card and the Interactions page: protein-level tables of the v1.7.0 release (no residue of a kind is named in them)
     nucleic_regions:       # runs of residues within 4 Å of RNA or DNA in PDB structures (the RNA and DNA interactions card)
       input: nucleic_acid_regions

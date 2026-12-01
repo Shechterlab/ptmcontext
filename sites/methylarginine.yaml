@@ -2346,6 +2346,9 @@ website:                  # the look and words of the website (ptmc web); layout
       - {name: predicted_interface_partners_score, table: interactions, kinds: [predicted_interface, predicted_contact], field: partner, with: score}
       - {name: predicted_interface_partners_total, table: interactions, kinds: [predicted_interface, predicted_contact], field: partner, count: true}
       - {name: intact_records, table: records, field: id, where: {source: IntAct}}
+      - {name: binds_region_partners, table: records, where: {group: binds_region}, column: partner, unique: true}
+      - {name: other_reaction_region_partners, table: records, where: {group: other_reaction}, column: partner, unique: true}
+      - {name: writer, writer: true}
       - {name: bound_rna_dna, attribute: nucleic_acid}
       - {name: bound_types, attribute: nucleic_acid_type}
       - {name: bound_sequence, table: site, column: bound_sequence}
@@ -2467,6 +2470,7 @@ website:                  # the look and words of the website (ptmc web); layout
       sep: ","
       columns: {key: uid}
       values: [name, condensate_type]
+      override: {DEE660B4: {name: "Stress granule (CD-CODE)"}, A40D6D0A: {name: "DHX9 stress granule (CD-CODE)"}}   # one name for each, as the condensate questions label them
     dependency:                          # the Cancer cell dependency (DepMap) card, and the Mutations in tumors and cell lines card
       input: depmap_gene_effect
       format: protein_records

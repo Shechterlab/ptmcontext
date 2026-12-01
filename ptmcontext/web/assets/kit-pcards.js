@@ -252,9 +252,11 @@
               .map((r) => r.location)
           : []
       ),
-      nMaps = (x) => ms.filter((m) => !m.graded && m.sets.includes(x)).length,
-      sets = [...new Set(ms.filter((m) => !m.graded).flatMap((m) => m.sets))].sort(
-        (a, b) => main.has(b) - main.has(a) || nMaps(b) - nMaps(a)
+      // a place is a main one when the source names it so, under its own term or as the drawing names it
+      isMain = (x) => main.has(x) || ms.some((m) => m.named.some(([pl, raw]) => pl === x && main.has(raw))),
+      nMaps = (x) => ms.filter((m) => !m.graded && m.places.includes(x)).length,
+      sets = [...new Set(ms.filter((m) => !m.graded).flatMap((m) => m.places))].sort(
+        (a, b) => isMain(b) - isMain(a) || nMaps(b) - nMaps(a)
       ),
       nPl = ms.filter((m) => m.sets.length).length;
     // a map that grades (a probability band) is said apart from the places: "chromatin probability 0.2–0.5"
@@ -264,7 +266,7 @@
     // a phone: the drawings without their labels, then each place with the maps that put the protein there
     const byPlace = new Map();
     ms.filter((m) => !m.graded).forEach((m) =>
-      m.sets.forEach((x) => byPlace.set(x, [...(byPlace.get(x) || []), m.name]))
+      m.places.forEach((x) => byPlace.set(x, [...(byPlace.get(x) || []), m.name]))
     );
     const where =
       nar && sets.length
@@ -1451,11 +1453,15 @@
         const kn = nm?.kinds.find((x) => x.id === k),
           nr = kn ? kn.near : [],
           n = new Set(by(k).map((r) => r.start)).size,
-          cutNote = kn?.high != null ? ` <span class="muted">(${int(kn.high)} with ${esc(kn.cut)})</span>` : '';
+          left = cm.find((x) => x.id === k)?.left || [],
+          leftNote = left.length ? ` <span class="muted">(${esc(left.join(', '))} records left out)</span>` : '',
+          cutNote =
+            (kn?.high != null ? ` <span class="muted">(${int(kn.high)} with ${esc(kn.cut)})</span>` : '') + leftNote;
         return {
           k,
           label: word(kinds, k),
           n,
+          left,
           near: nr,
           html:
             `<div class="pc-kind"><b>${esc(word(kinds, k))}</b> <span ` +
@@ -1503,7 +1509,9 @@
         : '',
       html: `` + body.map((b) => b.html).join('') + (cfg.note ? `` : ''),
       sum:
-        body.map((b) => `${b.label} ${int(b.n)}`).join(' · ') +
+        body
+          .map((b) => `${b.label} ${int(b.n)}${b.left.length ? ` (${b.left.join(', ')} records left out)` : ''}`)
+          .join(' · ') +
         (nm && nm.residues ? ` · ${plural(nm.residues, 'residue')} within ±${win} aa of a ${W.mark}` : ''),
     };
   }
@@ -1521,6 +1529,13 @@
           .filter((s) => (!want || want.includes(s)) && K.sel.setHas(aid, s, p.i))
           .map((s) => (c.branches ? (D.analyses.find((a) => a.id === aid)?.labels || {})[s] || s : s))
       : [];
+  };
+  // the protein's DisGeNET families (the card's term_groups.families, the first question: its section's own count, and the
+  // release's disease_families), named apart from its Disease Ontology branches: a different vocabulary
+  const termFamilies = (c, p) => {
+    const aid = (c.term_groups?.families || [])[0],
+      sd = K.sel.pdata(p.i);
+    return (sd?.protein_sets?.[aid]?.sets || []).map((x) => x[0]).filter((s) => K.sel.setHas(aid, s, p.i));
   };
   function liveBuild(p, rec, tb, el) {
     const c = LIVE[+el.dataset.pcLive],
@@ -1609,6 +1624,7 @@
       }
     }
     const fam = famNames(c, p),
+      dg = c.branches ? termFamilies(c, p) : [],
       sumEl = document.querySelector(`[data-pc-sum="live${el.dataset.pcLive}"]`);
     if (sumEl && u !== undefined)
       sumEl.textContent =
@@ -1626,7 +1642,7 @@
             ? fam.length
               ? (c.branches ? 'branches: ' : 'families: ') + sumList(fam, 2)
               : c.branches
-                ? 'in no Disease Ontology branch'
+                ? `in no Disease Ontology branch${dg.length ? ' · DisGeNET families: ' + sumList(dg, 2) : ''}`
                 : 'in no disease family'
             : '',
         ]
@@ -1638,11 +1654,14 @@
     if (fold0?.id && K.sel.pdata(p.i))
       K.pfolds?.set(
         fold0.id,
-        fam.length
+        fam.length || dg.length
           ? K.pfolds.bigN([
               c.branches
                 ? [int(fam.length), fam.length === 1 ? 'disease branch' : 'disease branches']
                 : [int(fam.length), fam.length === 1 ? 'disease family' : 'disease families'],
+              c.branches && c.term_groups?.families
+                ? [int(dg.length), dg.length === 1 ? 'DisGeNET family' : 'DisGeNET families']
+                : null,
             ])
           : ''
       );

@@ -1044,8 +1044,8 @@ category by its values' order, a list by how many values, a call by its mark), `
 without peptide sequences. `download`: each `{name}` and one of `value` (`accession, gene, entry, protein, site,
 position, numbering, window, residue, nearest`), `attribute` (codes; `labels: true` for labels, `links: true` for its
 link column, `lookup: <column>` for the citation lookup's column (`table_lookup: <table>` names another lookup table of `website.tables`)), `analysis` (codes or `labels`), `protein` (a protein
-attribute), or `table` with `column` (the rows' values) or `field` (distinct values, lists split; `count: true` for
-their number; `with: <column>` writes `value:number`), filtered by `kinds` and `where: {column: value}`. Every row of
+attribute), `writer: true` (the Sites page: the site table's writer column; UniProt's entry is read for up to 100 proteins, beyond that the records' writers only), or `table` with `column` (the rows' values; `unique: true` writes each once) or `field` (distinct values, lists split; `count: true` for
+their number; `with: <column>` writes `value:number`), filtered by `kinds` and `where: {column: value or [values]}`. Every row of
 the selection, in the table's order, under the kit's `#` lines; lists joined with `;`; the file
 `<marks>_<proteins|sites>[_selection]_<date>.tsv`.
 
