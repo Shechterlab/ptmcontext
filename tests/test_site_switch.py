@@ -9,6 +9,7 @@ import json
 import shutil
 import subprocess
 import threading
+from pathlib import Path
 
 import pytest
 from test_controls import _playwright
@@ -93,3 +94,16 @@ def test_the_open_site_menu_fits_the_phone_and_each_item_can_be_tapped(tmp_path)
     assert [o['url'] for o in got['out'] if 'url' in o] and all(
         '/other/' in o['url'] and o['url'].endswith('#overview') for o in got['out'] if 'url' in o
     )
+
+
+def test_the_switcher_menu_is_sized_from_the_smaller_of_the_window_and_the_visible_area():
+    src = (Path(__file__).resolve().parents[1] / 'ptmcontext/web/assets/kit-switch.js').read_text()
+    flat = ' '.join(src.split())
+    assert 'Math.min( window.innerHeight, document.documentElement.clientHeight' in flat
+    assert 'window.visualViewport?.height' in flat
+
+
+def test_a_tile_whose_rows_carry_a_second_line_gets_a_wider_name_column_on_a_phone():
+    css = (Path(__file__).resolve().parents[1] / 'ptmcontext/web/assets/kit.css').read_text()
+    i = css.index('.tile:has(.fr-tag) .fr-row')
+    assert '52%' in css[i : i + 200] and '@media (max-width: 700px)' in css[css.rindex('@media', 0, i) :]

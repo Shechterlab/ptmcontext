@@ -127,7 +127,12 @@
     // the open menu is a child of <body>, placed against the window: no header overflow clips it and no sticky bar covers it
     const place = () => {
       const vw = document.documentElement.clientWidth,
-        vh = window.innerHeight,
+        // the visible area: on a phone the window's innerHeight can be taller than what the browser's bars leave
+        vh = Math.min(
+          window.innerHeight,
+          document.documentElement.clientHeight || Infinity,
+          window.visualViewport?.height || Infinity
+        ),
         b = btn.getBoundingClientRect();
       menu.style.maxWidth = `${vw - 16}px`;
       const w = menu.offsetWidth,

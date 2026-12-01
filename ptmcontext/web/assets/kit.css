@@ -11617,6 +11617,11 @@ body.slim .brand-line {
   .tile .fr-ax {
     grid-template-columns: minmax(0, 36%) minmax(0, 1fr) 3.8rem;
   }
+  /* a tile whose rows carry a second line under the name (disease class, q, n): the name column is wider on a phone */
+  .tile:has(.fr-tag) .fr-row,
+  .tile:has(.fr-tag) .fr-ax {
+    grid-template-columns: minmax(0, 52%) minmax(0, 1fr) 3.8rem;
+  }
 }
 /* the row's popover: the full name, the tests in full, and what the row opens */
 .rowpop {

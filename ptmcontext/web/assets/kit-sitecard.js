@@ -1425,7 +1425,9 @@
         recordGroups(c, rs)
           .map(([g, m], _k, all) => {
             const roll = rollOf(g),
-              first = roll && all.find(([x]) => roll.groups.includes(x))[0] === g,
+              inRoll = roll ? all.filter(([x]) => roll.groups.includes(x)) : [],
+              // a roll of one group whose own heading reads the same as the roll's gets no second heading
+              first = roll && inRoll[0][0] === g && (inRoll.length > 1 || cap(grpLabel(g)) !== cap(roll.label)),
               rollWho = roll ? nPartners(rs.filter((r) => roll.groups.includes(r.group))) : 0;
             const xs = [...m.values()],
               who = new Set(xs.map(partnerKey)),
