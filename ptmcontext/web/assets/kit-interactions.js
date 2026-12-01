@@ -2759,7 +2759,19 @@
     !!K.card?.evidenceBlock &&
     !!K.few &&
     K.few.active(K.sel.nMarks());
+  const OWN_UNI = new Set();
   function ownNeed(acc) {
+    // UniProt's writers for the site's summary line: read once, the page drawn again when it answers
+    if (!OWN_UNI.has(acc) && K.prot?.loadUni && !K.prot.uniLoaded?.(acc)) {
+      OWN_UNI.add(acc);
+      K.prot.loadUni(acc).then(() => {
+        if (S.view === 'interactions') {
+          const y = scrollY;
+          K.render();
+          scrollTo(0, y);
+        }
+      });
+    }
     if (OWN_TB[acc] !== undefined || OWN_WAIT.has(acc)) return;
     OWN_WAIT.add(acc);
     K.card.load(acc).then((tb) => {
@@ -2822,7 +2834,13 @@
       hidden = [...entries.matchAll(/class="muted" title="[^"]*">\+(\d+)</g)].reduce((a, x) => a + +x[1], 0),
       nStruct = ids.size + hidden,
       nTags = (tags.match(/class="tag t-/g) || []).length,
-      who = K2.summary(c.acc, c.pos, 'records', { tb, label: c.label }),
+      lists = K2.partnerLists(c),
+      who = K2.summary(c.acc, c.pos, 'records', {
+        tb,
+        label: c.label,
+        writer: K.prot?.summaryAt?.(c.acc, c.pos, { tb, m: [c.pos, c.window], attr: c.attr })?.writer?.[1],
+      }),
+      nPart = lists ? K2.partnerCount(c) : 0,
       nWin = K2.windowsOf(c).length,
       nNear = K2.aroundRows(c).length,
       n = (k, w) => `${int(k)} ${w}${k === 1 ? '' : 's'}`;
@@ -2833,7 +2851,13 @@
       facts: [
         badge ? { text: badge } : null,
         who ? { text: who } : null, // the site card's own line: who writes, erases and reads it, from its records
-        nTags ? { text: n(nTags, 'evidence type'), to: 'partners' } : null,
+        lists
+          ? nPart
+            ? { text: n(nPart, 'partner'), to: 'partners' }
+            : null
+          : nTags
+            ? { text: n(nTags, 'evidence type'), to: 'partners' }
+            : null,
         nStruct ? { text: n(nStruct, 'solved structure'), to: 'partners' } : null,
         nWin ? { text: n(nWin, 'bound window'), to: 'contacts' } : null,
         nPep ? { text: n(nPep, 'bound peptide'), to: 'peptides' } : null,
@@ -2844,8 +2868,13 @@
         {
           id: 'partners',
           title: 'Partners and structures',
-          sum: [nTags && n(nTags, 'evidence type'), nStruct && n(nStruct, 'structure')].filter(Boolean).join(', '),
-          body: tags + entries,
+          sum: [
+            lists ? nPart && n(nPart, 'partner') : nTags && n(nTags, 'evidence type'),
+            nStruct && n(nStruct, 'structure'),
+          ]
+            .filter(Boolean)
+            .join(', '),
+          body: lists || tags + entries,
         },
         { id: 'contacts', title: 'RNA and DNA contacts', sum: n(nWin, 'bound window'), body: cont },
         { id: 'peptides', title: 'RNA- and DNA-bound peptides', sum: n(nPep, 'peptide'), body: pep },

@@ -1389,6 +1389,11 @@
     for (const s of RC.summary || []) {
       const xs = groupPartners(by, s.groups);
       xs.forEach((_x, k) => shown.add(k));
+      // the writers as the card gives them (o.writer: the records', UniProt's and the indirect), one list for every view
+      if (s.role === 'writer' && o.writer) {
+        parts.push(`${esc(parts.length ? s.label : cap(s.label))}: ${o.writer}`);
+        continue;
+      }
       if (xs.size)
         parts.push(
           `${esc(parts.length ? s.label : cap(s.label))}: ${namesHtml([...xs.values()], SUMMARY_MAX, isListed)}`
@@ -1401,9 +1406,10 @@
     // a site none of the named groups has a partner at: the other partners are named instead, so the line is never bare
     const bare = !parts.length && rest.size > 0;
     if (bare) parts.push(`Binding proteins: ${namesHtml([...rest.values()], SUMMARY_MAX, isListed)}`);
+    // the other partners open in place, with the link to the records after them
     const more =
       !bare && rest.size
-        ? lnk(`+${int(rest.size)} more protein${rest.size === 1 ? '' : 's'}`)
+        ? `<details class="sp-more"><summary>+${int(rest.size)} more protein${rest.size === 1 ? '' : 's'}</summary>${namesHtml([...rest.values()], rest.size, isListed)} · ${lnk('records')}</details>`
         : parts.length
           ? lnk('records')
           : '';
@@ -1449,6 +1455,74 @@
           .join('');
     return `<section class="sc-sp"><h4>${esc(RC.title || 'Records at the site')}</h4>${body}</section>`;
   }
+  // The site's protein partners by kind, from the same records as the Interactions page and the records block (the same rows and
+  // filters). A chip for each kind names it and counts its partners; a click shows that kind alone, a second click all. Each
+  // kind lists its partners, the most structures or records first, each with its entries. '' where the site has no records.
+  const PARTNERS_SHOWN = 8;
+  const partnerRecs = (c) =>
+    has(RC.table) ? at(c.tb, RC.table, c.pos).filter((r) => isProteinRec(r) || r.partner_kind === 'self') : [];
+  function partnerLists(c) {
+    const rs = partnerRecs(c);
+    if (!rs.length) return '';
+    const quiet = new Set(RC.not_papers || []),
+      one = (e) => {
+        const r = e.x,
+          who = isProteinRec(r)
+            ? protRef(r.partner_accession, partnerLabel(r), {
+                listed: !!(r.partner_accession && c.isListed?.(r.partner_accession)),
+                species: otherSpecies(r),
+                title: r.partner_name || '',
+              })
+            : partnerHtml(r, c);
+        return `<span>${who} ${[...e.src].map(([src, ids]) => sourceCell({ source: src, ids }, c)).join('; ')}</span>`;
+      },
+      gs = recordGroups(c, rs).map(([g, m]) => {
+        const by = new Map();
+        for (const x of m.values()) {
+          const k = partnerKey(x);
+          if (!by.has(k)) by.set(k, { x, src: new Map(), n: 0 });
+          const e = by.get(k);
+          e.n += x.n;
+          for (const id of x.ids) {
+            if (!e.src.has(x.source || '')) e.src.set(x.source || '', []);
+            if (!e.src.get(x.source || '').includes(id)) e.src.get(x.source || '').push(id);
+          }
+        }
+        const es = [...by.values()].sort(
+          (a, b) => b.n - a.n || partnerLabel(a.x).localeCompare(partnerLabel(b.x), undefined, { sensitivity: 'base' })
+        );
+        return {
+          g,
+          es,
+          tone: quiet.has(g) ? 'pred' : 'c',
+          name: cap(RC.span?.group === g ? (RC.span.label || '').replace('{site}', c.label) : grpLabel(g)),
+        };
+      });
+    const chip = (x, tag) =>
+      `<${tag}${tag === 'button' ? ` type="button" data-ixp="${esc(x.g)}" aria-pressed="false" title="Show only this kind"` : ''} class="tag t-${x.tone}${
+        tag === 'button' ? ' ixp-chip' : ''
+      }">${esc(x.name)} ${int(x.es.length)}</${tag}>`;
+    return (
+      `<div class="ixp"><div class="tags ev-tags">${gs.map((x) => chip(x, 'button')).join(' ')}</div>` +
+      gs
+        .map(
+          (x) =>
+            `<div class="ixp-grp" data-ixk="${esc(x.g)}">${chip(x, 'span')}<div class="contacts">${x.es
+              .slice(0, PARTNERS_SHOWN)
+              .map(one)
+              .join('')}${
+              x.es.length > PARTNERS_SHOWN
+                ? `<details class="sp-more"><summary>+${int(x.es.length - PARTNERS_SHOWN)} more</summary><div class="contacts">${x.es
+                    .slice(PARTNERS_SHOWN)
+                    .map(one)
+                    .join('')}</div></details>`
+                : ''
+            }</div></div>`
+        )
+        .join('') +
+      '</div>'
+    );
+  }
   function recordsTsv(c) {
     const rs = at(c.tb, RC.table, c.pos),
       cols = TH[RC.table].columns.filter((x) => x !== 'position');
@@ -1464,7 +1538,7 @@
   }
 
   // a protein's records at all its marks, site first: what the records at each site say and with whom (the protein page's Interactions view)
-  function proteinRecords(p, tb, siteLabel, isListed) {
+  function proteinRecords(p, tb, siteLabel, isListed, writerOf) {
     if (!has(RC.table)) return null;
     const rs = rows(tb, RC.table).filter((r) => isProteinRec(r) || r.partner_kind === 'self');
     const bySite = new Map(),
@@ -1486,13 +1560,23 @@
       return (
         `<tr><td data-label="Site"><button type="button" class="linkish mono" data-site-open="${pos}">${esc(siteLabel(pos))}</button>` +
         `</td><td data-label="What the records show">` +
-        [...g.entries()]
-          .sort((a, b) => grpOrder(a[0]) - grpOrder(b[0]))
-          .map(
-            ([k, xs]) =>
-              `<span class="pw-g"><span class="muted">${esc(cap(grpLabel(k)))}</span> ${namesHtml([...xs.values()], SUMMARY_MAX, isListed)}</span>`
-          )
-          .join('') +
+        // the writers as the card gives them (the records', UniProt's and the indirect), in the place of the writer groups
+        (() => {
+          const wg = roleGroups('writer'),
+            w = wg.length && writerOf?.(pos);
+          return [
+            ...(w ? [[wg[0], w]] : []),
+            ...[...g.entries()].filter(([k]) => !w || !wg.includes(k)).map(([k, xs]) => [k, xs]),
+          ]
+            .sort((a, b) => grpOrder(a[0]) - grpOrder(b[0]))
+            .map(
+              ([k, xs]) =>
+                `<span class="pw-g"><span class="muted">${esc(cap(grpLabel(k)))}</span> ${
+                  typeof xs === 'string' ? xs : namesHtml([...xs.values()], SUMMARY_MAX, isListed)
+                }</span>`
+            )
+            .join('');
+        })() +
         `</td><td data-label="Papers" class="num">${pp.size ? int(pp.size) : '<span class="muted">–</span>'}</td></tr>`
       );
     };
@@ -2097,6 +2181,17 @@
       },
     ],
     [
+      '[data-ixp]',
+      (el) => {
+        const box = el.closest('.ixp'),
+          on = el.getAttribute('aria-pressed') !== 'true';
+        box.querySelectorAll('[data-ixp]').forEach((b) => b.setAttribute('aria-pressed', String(on && b === el)));
+        box.querySelectorAll('.ixp-grp').forEach((g) => {
+          g.hidden = on && g.dataset.ixk !== el.dataset.ixp;
+        });
+      },
+    ],
+    [
       '[data-entry3d]',
       (el, e) => {
         if (typeof K.show3d === 'function') {
@@ -2194,6 +2289,8 @@
     callsKey,
     evidenceBlock,
     recordsBlock,
+    partnerLists,
+    partnerCount: (c) => nPartners(partnerRecs(c)),
     recordsTsv,
     writerBlock,
     cardSummary,
