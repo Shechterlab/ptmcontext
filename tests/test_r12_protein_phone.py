@@ -46,7 +46,7 @@ def test_localization_says_each_thing_once():
     js = read('kit-pcards.js')
     assert 'sum: `Located in ${nPl} of ${ms.length} maps`,' in js
     assert 'maps locate it' not in js
-    assert 'main.has(b) - main.has(a) || nMaps(b) - nMaps(a)' in js
+    assert 'isMain(b) - isMain(a) || nMaps(b) - nMaps(a)' in js
     assert '.filter((x) => x[0])' in js  # no "0 condensates" beside "no condensate"
 
 
