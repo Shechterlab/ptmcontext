@@ -2291,6 +2291,7 @@
     recordsBlock,
     partnerLists,
     partnerCount: (c) => nPartners(partnerRecs(c)),
+    partnerName,
     recordsTsv,
     writerBlock,
     cardSummary,

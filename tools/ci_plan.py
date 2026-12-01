@@ -11,6 +11,7 @@ A site is published to CI when its file has `website.ci` (CONTRACTS.md, "Site CI
   pages_matrix    one entry per site: {site, lower}; lower is true when the site builds its with_lower_confidence variant
   link_matrix     {site, workers, budget} for the link audit
   export_matrix   {site, proteins, selection} for the export audits
+  consistency_matrix  {site} of the sites whose website.ci.audit.consistency is true: the consistency audit (tools/audit/consistency.js)
   build_files     the files of the data repository the sites read (sparse checkout of the Pages build)
   audit_files     build_files and the release's release.json (the audits)
   test_files      audit_files and tools/ci_test_files.txt: the files the tests read that no site does (the parity checks)
@@ -31,7 +32,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-AUDIT_DEFAULTS = {'workers': 4, 'budget': 150, 'proteins': '', 'selection': ''}
+AUDIT_DEFAULTS = {'workers': 4, 'budget': 150, 'proteins': '', 'selection': '', 'consistency': False}
 LOWER_VARIANT = 'with_lower_confidence'
 
 
@@ -80,7 +81,7 @@ def plan(root: Path = ROOT) -> dict:
         for x in (root / 'tools' / 'ci_test_files.txt').read_text().splitlines()
         if x.strip() and not x.startswith('#')
     ]
-    link, export, pages = [], [], []
+    link, export, pages, consistency = [], [], [], []
     for sid, path, ci in sites:
         audit_cfg = {**AUDIT_DEFAULTS, **(ci.get('audit') or {})}
         if ci.get('lower_confidence'):
@@ -90,12 +91,15 @@ def plan(root: Path = ROOT) -> dict:
         pages.append({'site': sid, 'lower': bool(ci.get('lower_confidence'))})
         link.append({'site': sid, 'workers': audit_cfg['workers'], 'budget': audit_cfg['budget']})
         export.append({'site': sid, 'proteins': audit_cfg['proteins'], 'selection': audit_cfg['selection']})
+        if audit_cfg['consistency']:
+            consistency.append({'site': sid})
     return {
         'sites': [s[0] for s in sites],
         'pages_sites': ' '.join(f'sites/{s[0]}.yaml' for s in sites),
         'pages_matrix': {'include': pages},
         'link_matrix': {'include': link},
         'export_matrix': {'include': export},
+        'consistency_matrix': {'include': consistency},
         'build_files': build,
         'audit_files': audit,
         'test_files': list(dict.fromkeys(audit + extra)),

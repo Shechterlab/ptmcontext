@@ -44,14 +44,7 @@
 
   // the site's writers as the site card's summary names them; '' when it has none, null while its tables are not read
   // a mark row of the selection's data (attribute values as codes) read as the card reads one (the values as text)
-  const attrOf = (m) => (name) => {
-    const i = K.cols.attr(name),
-      codes = i < 0 ? [] : m[3]?.[i] || [],
-      vals = codes.map((c) => K.sel.data().attributes[name]?.[c]).filter((v) => v != null && v !== '');
-    return (K.D.attribute_specs || {})[name]?.kind === 'list'
-      ? vals.join(K.D.attribute_specs[name].separator || '; ')
-      : (vals[0] ?? '');
-  };
+  const attrOf = (m) => (name) => K.tables.attrStr(m, name);
   const writerAt = (acc, pos, vtb, m) => {
     if (!K.prot.summaryAt) return null;
     const other = m && vtb ? { m, tb: vtb, attr: attrOf(m) } : null;

@@ -1477,7 +1477,7 @@ citation: sites/methylarginine.citation.cff   # the citation, data sources, vers
 
 
 website:                  # the look and words of the website (ptmc web); layout and behavior are the kit's
-  ci: {order: 1, lower_confidence: true}   # CI: published by pages.yml, in this order; the audits' parameters (CONTRACTS.md, Site CI parameters)
+  ci: {order: 1, lower_confidence: true, audit: {consistency: true}}   # CI: published by pages.yml, in this order; the audits' parameters (CONTRACTS.md, Site CI parameters)
   context_window: 10       # residues either side of a site that count as near a context mark (card, filter, columns, questions)
   name: Methylarginine Site Explorer
   tagline: "Human arginine methylation sites from studies and databases."
@@ -2346,7 +2346,7 @@ website:                  # the look and words of the website (ptmc web); layout
       - {name: predicted_interface_partners_score, table: interactions, kinds: [predicted_interface, predicted_contact], field: partner, with: score}
       - {name: predicted_interface_partners_total, table: interactions, kinds: [predicted_interface, predicted_contact], field: partner, count: true}
       - {name: intact_records, table: records, field: id, where: {source: IntAct}}
-      - {name: binds_region_partners, table: records, where: {group: binds_region}, column: partner, unique: true}
+      - {name: binds_region_partners, table: interactions, kinds: [intact_binding_region], field: partner}
       - {name: other_reaction_region_partners, table: records, where: {group: other_reaction}, column: partner, unique: true}
       - {name: writer, writer: true}
       - {name: bound_rna_dna, attribute: nucleic_acid}

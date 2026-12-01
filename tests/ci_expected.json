@@ -56,6 +56,14 @@
    "selection": "f=p:histone~histone|f=p:panther_group~Transcription, chromatin and DNA"
   }
  ],
+ "consistency_matrix": [
+  {
+   "site": "methylarginine"
+  },
+  {
+   "site": "phospho"
+  }
+ ],
  "build_files": [
   "inputs/annotation/cdcode_condensates_2026-03-18.csv",
   "inputs/annotation/cdcode_protein_membership_v2.2.tsv",

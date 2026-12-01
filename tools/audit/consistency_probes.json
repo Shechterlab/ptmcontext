@@ -1,0 +1,57 @@
+{
+  "comment": "Probes for tools/audit/consistency.js: per explorer, a protein (gene as the site names it, UniProt accession) and one site of it. columns names the Sites and Proteins download columns the checks read, by the first that exists; a fact whose column is absent is not compared.",
+  "explorers": {
+    "methylarginine": {
+      "columns": {
+        "writer": ["writer"],
+        "tcga_changes": ["tcga_changes"],
+        "depmap_changes": ["depmap_changes"],
+        "position": ["position"],
+        "sites_total": ["methyl_r_sites_total"],
+        "condensate_names": ["condensate_names"],
+        "partners": {
+          "pdb_protein": "pdb_interface_partners",
+          "intact_binding_region": "binds_region_partners"
+        }
+      },
+      "probes": [
+        {"gene": "H4", "acc": "P62805", "site": "R3"},
+        {"gene": "FUS", "acc": "P35637", "site": "R216"},
+        {"gene": "TP53", "acc": "P04637", "site": "R337"},
+        {"gene": "HNRNPA1", "acc": "P09651", "site": "R194"}
+      ]
+    },
+    "phospho": {
+      "columns": {
+        "writer": ["kinase"],
+        "position": ["position"],
+        "sites_total": ["phosphosites_total"]
+      },
+      "probes": [
+        {"gene": "AKT1", "acc": "P31749", "site": "S473"},
+        {"gene": "H4", "acc": "P62805", "site": "S1"},
+        {"gene": "H3C1", "acc": "P68431", "site": "S11"}
+      ]
+    },
+    "methyllysine": {
+      "columns": {
+        "writer": ["writer"],
+        "position": ["position"],
+        "condensate_names": ["condensate_names"]
+      },
+      "probes": [
+        {"gene": "H3C1", "acc": "P68431", "site": "K4"}
+      ]
+    },
+    "lysine": {
+      "columns": {
+        "writer": ["writer"],
+        "position": ["position"],
+        "condensate_names": ["condensate_names"]
+      },
+      "probes": [
+        {"gene": "H4", "acc": "P62805", "site": "K16"}
+      ]
+    }
+  }
+}

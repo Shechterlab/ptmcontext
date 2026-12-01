@@ -27,6 +27,7 @@ def test_the_published_sites_are_the_four_and_in_the_old_order(plan):
 def test_the_matrices_equal_the_hand_lists(plan):
     assert plan['link_matrix']['include'] == EXPECTED['link_matrix']
     assert plan['export_matrix']['include'] == EXPECTED['export_matrix']
+    assert plan['consistency_matrix']['include'] == EXPECTED['consistency_matrix']
     assert plan['pages_matrix']['include'] == [{'site': s, 'lower': EXPECTED['lower'][s]} for s in EXPECTED['sites']]
 
 
@@ -72,11 +73,13 @@ def test_the_workflows_use_the_plan_and_name_no_site():
     tests = yaml.safe_load((WORKFLOWS / 'tests.yml').read_text())['jobs']
     assert tests['link-audit']['strategy']['matrix'] == '${{ fromJSON(needs.plan.outputs.link_matrix) }}'
     assert tests['export-audits']['strategy']['matrix'] == '${{ fromJSON(needs.plan.outputs.export_matrix) }}'
+    assert tests['consistency']['strategy']['matrix'] == '${{ fromJSON(needs.plan.outputs.consistency_matrix) }}'
     want = {
         ('pages', 'build'): 'build_files',
         ('tests', 'test'): 'test_files',
         ('tests', 'link-audit'): 'audit_files',
         ('tests', 'export-audits'): 'audit_files',
+        ('tests', 'consistency'): 'audit_files',
     }
     for (wf, job), key in want.items():
         jobs = pages if wf == 'pages' else tests

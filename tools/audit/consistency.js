@@ -1,0 +1,567 @@
+#!/usr/bin/env node
+/* Consistency of one fact across the views of a built explorer: the same number, list or name shown in two places must agree.
+   node tools/audit/consistency.js <base-url> --explorer <id> [--probes tools/audit/consistency_probes.json] [--verbose] [--out report.json]
+   node tools/audit/consistency.js --observations file.json     compare observations already collected (no browser; the unit test)
+   For each probe of the explorer in the probes file (a protein, and a site of it) the script opens, in a headless browser:
+     card      #protein/GENE/ACC/SITE, with the site card's folds open
+     page      #protein/GENE/ACC, every fold open
+     ix        #interactions?q=ACC
+     sites     #sites?q=GENE
+     proteins  #proteins?q=GENE
+     network   #network?q=GENE
+     downloads the Sites and Proteins TSV of the last two selections (the download buttons)
+   and takes structured values from each as observations {fact, key, view, route, value, kind}. A fact is compared where two or more
+   views give it; a view that does not show it gives no observation. Facts:
+     sites_per_protein   the protein page's header, its site table, the Interactions and Sites headings, the Proteins row (and its
+                         minimap), the Sites TSV rows, the Proteins TSV column
+     string_partners     the Interactions cards, the protein page's partner list and "N of M partners", the Network note
+     writers             the names a site's writer or kinase is shown with, from records (a name marked UniProt is left out): the site
+                         card, the protein page's site table and Interactions row, the Interactions tab's "Writes:" row
+     writers_all         the same with the UniProt names, and the Sites TSV column, which does not tell the two apart; a view that
+                         hides some names ("+N in other species") must lie inside the full list
+     tcga_filtered, depmap_filtered   the site table's and the Sites card's counts (without hypermutated tumors)
+     tcga_all, depmap_all             the site card, the site table's "(M in all)" and the map track's ticks for the same site, which
+                                      take no filter (the track row is found by its name, not by where it is drawn)
+     gnomad                           the site table, the Sites card and the site card
+     tcga_any, depmap_any             a change is listed exactly when the count is above 0: the Sites TSV, the card, the track
+     partners_<kind>     the site card's chip for a kind of evidence, and the Sites TSV's list of that kind
+     condensates         the protein page's tile, fold header and list, the Proteins row and TSV
+     localization        the protein page's "Found in" line, within the compartments drawn as found here and named in the maps' terms table
+     list_lengths        a number that summarizes a list equals the list's length ("Showing the first K of N", "All N protein partners",
+                         "Writers or readers on record: K of N")
+   Exit 1 on any mismatch; one line per mismatch on stderr: explorer | protein site | fact | views and their values | routes.
+   Exit 2 on a usage error or a view that could not be read at all. JSON report on stdout (or --out). */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+/* ---------- the comparison (pure: no browser) ---------- */
+
+const STOP = new Set(['and', 'in', 'other', 'species', 'more', 'proteins', 'type', 'i', 'indirect', 'uniprot', 'the', 'of', 'records']);
+const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+const toNum = (s) => (s == null ? null : +String(s).replace(/,/g, ''));
+
+/* gene-like names of a list as the views write it: "PRMT1 +2 in other species · PRMT5, PRMT7 (UniProt)". Names in a segment
+   marked (UniProt) are dropped unless uniprot is true; hidden is the number of names a "+N in other species" stands for. */
+function splitNames(text, uniprot) {
+  const t = clean(text);
+  const out = { names: [], hidden: 0 };
+  if (!t || /^[–—-]$/.test(t)) return out;
+  for (const seg of t.split(/\s·\s|\s;\s(?=[A-Za-z])/)) {
+    const fromUniprot = /\(UniProt\)/.test(seg);
+    if (fromUniprot && !uniprot) continue;
+    let s = seg.replace(/\+(\d+)\s+in other species/g, (m, n) => ((out.hidden += +n), ''));
+    // an open "+N in other species" lists them with their species: nothing is hidden then
+    out.hidden = Math.max(0, out.hidden - (seg.match(/\([A-Z][a-z]*\.? [a-z]+\)/g) || []).length);
+    s = s.replace(/\([^)]*\)/g, ' ');
+    for (const tok of s.split(/[,;\s]+/)) {
+      const x = clean(tok);
+      if (/^[A-Za-z][A-Za-z0-9-]*$/.test(x) && !STOP.has(x.toLowerCase())) out.names.push(x);
+    }
+  }
+  out.names = [...new Set(out.names.map((x) => x.toLowerCase()))].sort();
+  return out;
+}
+
+const show = (o) =>
+  o.kind === 'set' ? `{${o.value.join(', ')}}${o.partial ? ' (at least)' : ''}${o.hidden ? ` +${o.hidden} hidden` : ''}` : String(o.value);
+
+/* two observations of one fact agree: numbers and text are equal; sets are equal, or a partial set lies inside the other */
+function agree(a, b) {
+  if (a.kind === 'set' && b.kind === 'set') {
+    const sa = new Set(a.value),
+      sb = new Set(b.value);
+    const inside = (x, y) => [...x].every((v) => y.has(v));
+    if (a.partial && b.partial) return true;
+    if (a.partial) return inside(sa, sb);
+    if (b.partial) return inside(sb, sa);
+    return sa.size === sb.size && inside(sa, sb);
+  }
+  return a.value === b.value;
+}
+
+function compare(observations) {
+  const groups = new Map();
+  for (const o of observations) {
+    if (o.value == null || (o.kind === 'num' && Number.isNaN(o.value))) continue;
+    const k = `${o.explorer}\u0000${o.key}\u0000${o.fact}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(o);
+  }
+  const mismatches = [];
+  for (const [, list] of groups) {
+    if (list.length < 2) continue;
+    const bad = new Set();
+    for (let i = 0; i < list.length; i++)
+      for (let j = i + 1; j < list.length; j++)
+        if (!agree(list[i], list[j])) {
+          bad.add(i);
+          bad.add(j);
+        }
+    if (!bad.size) continue;
+    const rows = [...bad].map((i) => list[i]);
+    mismatches.push({
+      explorer: rows[0].explorer,
+      key: rows[0].key,
+      fact: rows[0].fact,
+      views: rows.map((o) => ({ view: o.view, value: show(o), route: o.route })),
+    });
+  }
+  return mismatches;
+}
+
+const line = (m) =>
+  `${m.explorer} | ${m.key} | ${m.fact} | ${m.views.map((v) => `${v.view}: ${v.value}`).join(' vs ')} | ${[...new Set(m.views.map((v) => v.route))].join(' ; ')}`;
+
+module.exports = { compare, splitNames, agree, line };
+
+/* ---------- the run ---------- */
+function run() {
+  if (opt('observations')) finish(JSON.parse(fs.readFileSync(opt('observations'), 'utf8')), {});
+  else
+    main().catch((e) => {
+      console.error(e.stack || e);
+      process.exit(2);
+    });
+}
+const args = process.argv.slice(2);
+const opt = (k) => {
+  const i = args.indexOf('--' + k);
+  return i >= 0 ? args[i + 1] : null;
+};
+const flag = (k) => args.includes('--' + k);
+const finish = (observations, extra) => {
+  const mismatches = compare(observations);
+  const report = { observations: observations.length, mismatches, ...extra };
+  if (opt('out')) fs.writeFileSync(opt('out'), JSON.stringify(report, null, 1));
+  else console.log(JSON.stringify(report, null, 1));
+  for (const m of mismatches) console.error('MISMATCH ' + line(m));
+  console.error(`consistency: ${observations.length} observations, ${mismatches.length} mismatch${mismatches.length === 1 ? '' : 'es'}`);
+  process.exit(mismatches.length ? 1 : 0);
+};
+
+async function main() {
+  const base = args.find((a) => !a.startsWith('--') && /^https?:/.test(a));
+  const explorer = opt('explorer');
+  if (!base || !explorer) {
+    console.error('usage: consistency.js <base-url> --explorer <id> [--probes file] [--verbose] [--out file]');
+    process.exit(2);
+  }
+  const probeFile = opt('probes') || path.join(__dirname, 'consistency_probes.json');
+  const cfg = JSON.parse(fs.readFileSync(probeFile, 'utf8'));
+  const ex = (cfg.explorers || {})[explorer];
+  if (!ex) {
+    console.error(`no probes for explorer ${explorer} in ${probeFile}`);
+    process.exit(2);
+  }
+  const { chromium } = require('playwright');
+  // the names of one writer cell in each view: from records (writers) and with the UniProt names (writers_all)
+  const addWriters = (probe, site, view, route, text, isTsv) => {
+    const rec = splitNames(text, false),
+      all = splitNames(text, true);
+    if (!isTsv) add(probe, site, 'writers', view, route, rec.names, { partial: rec.hidden > 0, hidden: rec.hidden });
+    add(probe, site, 'writers_all', view, route, all.names, { partial: !isTsv && all.hidden > 0, hidden: all.hidden });
+  };
+  const verbose = flag('verbose');
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true, reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (e) => pageErrors.push(e.message));
+  const obs = [];
+  const unreadable = [];
+
+  /* a route drawn and settled: its text stops changing; every fold opened (they draw their long sections when opened) */
+  async function open(hash, { folds = true } = {}) {
+    await page.goto(base.replace(/#.*$/, '') + hash);
+    await page.evaluate((h) => {
+      if (location.hash !== h) location.hash = h;
+    }, hash);
+    let last = -1,
+      same = 0;
+    for (let i = 0; i < 60 && same < 3; i++) {
+      await page.waitForTimeout(400);
+      const n = await page.evaluate(() => (document.querySelector('#view') || document.body).innerText.length);
+      same = n === last && n > 40 ? same + 1 : 0;
+      last = n;
+    }
+    if (folds) {
+      for (let pass = 0; pass < 4; pass++) {
+        const closed = await page.evaluate(() => {
+          const c = [...document.querySelectorAll('#view details:not([open]), #site-card details:not([open])')];
+          c.forEach((d) => (d.open = true));
+          return c.length;
+        });
+        await page.waitForTimeout(700);
+        if (!closed) break;
+      }
+      await page.waitForTimeout(500);
+    }
+  }
+  // a number that summarizes a list, and the list's length: two observations of one fact
+  const addList = (probe, label, view, route, summary, length) => {
+    add(probe, null, 'list_lengths', `${label}: number`, route, summary, { key: `${probe.gene} ${view}` });
+    add(probe, null, 'list_lengths', `${label}: list`, route, length, { key: `${probe.gene} ${view}` });
+  };
+  const add = (probe, site, fact, view, route, value, extra = {}) => {
+    if (value == null) return;
+    const kind = extra.kind || (Array.isArray(value) ? 'set' : typeof value === 'number' ? 'num' : 'text');
+    obs.push({ explorer, key: site ? `${probe.gene} ${site}` : probe.gene, fact, view, route, value, kind, ...extra });
+  };
+
+  async function download(selector) {
+    try {
+      await page.evaluate(() => document.querySelector('#view .xm-toggle')?.click());
+      const item = page.locator(selector).first();
+      if (!(await item.count())) return null;
+      const [d] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), item.click()]);
+      const text = fs.readFileSync(await d.path(), 'utf8');
+      const rows = text.split('\n').filter((l) => l && !l.startsWith('#'));
+      const head = rows[0].split('\t');
+      return rows.slice(1).map((r) => {
+        const v = r.split('\t');
+        return Object.fromEntries(head.map((h, i) => [h, v[i] == null ? '' : v[i]]));
+      });
+    } catch (e) {
+      if (verbose) console.error('download failed:', e.message.slice(0, 120));
+      return null;
+    }
+  }
+  const col = (row, names) => {
+    for (const n of [].concat(names || [])) if (n in row) return row[n];
+    return null;
+  };
+  const cols = ex.columns || {};
+
+  for (const probe of ex.probes) {
+    const { gene, acc, site } = probe;
+    const routes = {
+      card: `#protein/${gene}/${acc}/${site}`,
+      page: `#protein/${gene}/${acc}`,
+      ix: `#interactions?q=${acc}`,
+      sites: `#sites?q=${gene}`,
+      proteins: `#proteins?q=${gene}`,
+      network: `#network?q=${gene}`,
+    };
+    if (verbose) console.error(`probe ${explorer} ${gene} ${site}`);
+    try {
+      /* ---- the protein page ---- */
+      await open(routes.page);
+      const pg = await page.evaluate(() => {
+        const txt = (sel) => (document.querySelector(sel) || {}).innerText || '';
+        const out = {};
+        out.map = txt('#p-map').slice(0, 600);
+        out.overview = txt('#g-overview');
+        const t = document.querySelector('#p-sitetab table');
+        if (t) {
+          const heads = [...t.querySelectorAll('thead th')].map((h) => h.innerText.replace(/\s+/g, ' ').trim());
+          out.heads = heads;
+          out.rows = [...t.querySelectorAll('tbody tr')].map((tr) =>
+            [...tr.children].map((c) => c.innerText.replace(/\s+/g, ' ').trim())
+          );
+        }
+        out.ticks = [...document.querySelectorAll('#p-map svg [data-mi][aria-label]')].map((e) => e.getAttribute('aria-label'));
+        out.ix = txt('#p-ix');
+        out.cond = txt('#p-cond');
+        out.condNames = [...document.querySelectorAll('#p-cond a')]
+          .filter((a) => /CD-CODE/.test(a.textContent))
+          .map((a) => {
+            const blk = a.closest('li, tr, article, div') || a.parentElement;
+            return (blk.querySelector('h3, h4, b, strong, .name, .pc-name') || blk).innerText.split('\n')[0].trim();
+          });
+        out.cell = txt('#p-cell');
+        out.mapTerms = [...document.querySelectorAll('#p-cell .pc-maps td')].map((td) => td.textContent);
+        out.few = [...document.querySelectorAll('#p-ix .few-site, #view .few-site')].slice(0, 400).map((e) => ({
+          head: (e.querySelector('.few-head a') || {}).textContent || '',
+          writes: [...e.querySelectorAll('.few-chip')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()).find((x) => /^Writes:|^Phosphorylated by:|^Kinases?:/.test(x)) || null,
+        }));
+        return out;
+      });
+      const ROUTE = routes.page;
+      const siteNoun = /(\d[\d,]*)\s+([A-Za-z][A-Za-z ]*?)\s+on\s+[\d,]+\s+aa/i.exec(pg.map);
+      if (siteNoun) add(probe, null, 'sites_per_protein', 'page header', ROUTE, toNum(siteNoun[1]));
+      if (pg.rows) {
+        add(probe, null, 'sites_per_protein', 'page site table rows', ROUTE, pg.rows.length);
+        const hi = (re) => pg.heads.findIndex((h) => re.test(h));
+        const iW = hi(/^(writers?|kinases?)\b/i),
+          iT = hi(/^TCGA/i),
+          iD = hi(/^DepMap/i),
+          iG = hi(/^gnomAD/i);
+        const row = pg.rows.find((r) => r[0] === site || r[0].startsWith(site + ' '));
+        if (row) {
+          if (iW >= 0) addWriters(probe, site, 'page site table', ROUTE, row[iW]);
+          const cell = (i, f) => {
+            if (i < 0) return;
+            const c = row[i] || '';
+            // "none observed" says nothing of the tumors a filter left out; "N observed changes (M in all)" gives both
+            const none = /none observed/.test(c);
+            const n = none ? 0 : toNum((/(\d[\d,]*)\s+observed\s+(?:changes?|variants?)/.exec(c) || [])[1]);
+            const all = none ? null : (/\((\d[\d,]*) in all\)/.exec(c) || [])[1];
+            if (n == null) return;
+            if (f === 'gnomad') return add(probe, site, 'gnomad', 'page site table', ROUTE, n);
+            add(probe, site, f + '_filtered', 'page site table', ROUTE, n);
+            if (!none) {
+              const m = all != null ? toNum(all) : n;
+              add(probe, site, f + '_all', 'page site table', ROUTE, m);
+              add(probe, site, f + '_any', 'page site table', ROUTE, m > 0 ? 1 : 0);
+            }
+          };
+          cell(iT, 'tcga');
+          cell(iD, 'depmap');
+          cell(iG, 'gnomad');
+        }
+      }
+      // the map track's ticks at the site: the sum of the tumors (or cell lines) of each change, by the row the tick belongs to
+      const tick = {};
+      for (const label of pg.ticks) {
+        const m = /^([A-Z*])(\d+)([A-Z*])\s+in\s+(\d[\d,]*)\s+(tumou?rs?|cell lines?)\b.*?\.\s*([^.]+)$/.exec(label);
+        if (!m) continue;
+        const k = `${m[6]}|${m[2]}`;
+        tick[k] = (tick[k] || 0) + toNum(m[4]);
+      }
+      probe._ticks = tick;
+      // the string partners and "N of M partners"
+      const sp = /([\d,]+)\s+of\s+([\d,]+)\s+partners/.exec(pg.ix);
+      if (sp) add(probe, null, 'string_partners', 'page "N of M partners"', ROUTE, toNum(sp[2]));
+      const all = /All\s+([\d,]+)\s+protein partners/.exec(pg.ix);
+      if (all) add(probe, null, 'string_partners', 'page partner list heading', ROUTE, toNum(all[1]));
+      // condensates
+      const tile = /([\d,]+)\s*\n?\s*CD-CODE condensates?/.exec(pg.overview);
+      if (tile) add(probe, null, 'condensates', 'page tile', ROUTE, toNum(tile[1]));
+      const head = /([\d,]+)\s+condensates?\b/.exec(pg.cond);
+      if (head) add(probe, null, 'condensates', 'page condensate fold', ROUTE, toNum(head[1]));
+      const cnames = [...new Set(pg.condNames.map((x) => x.toLowerCase().replace(/\s*\(cd-code\)$/, '')))].sort();
+      if (cnames.length) {
+        add(probe, null, 'condensates', 'page condensate list', ROUTE, cnames.length);
+        probe._cnames = cnames;
+      }
+      // localization: "Found in" within the compartments listed as found here
+      const fin = /Found in:\s*(.+)/.exec(pg.cell);
+      if (fin) {
+        // the compartments of the line; those after a ";" carry a probability, and only "≥ 0.8" ones are drawn as found here
+        const foundIn = fin[1]
+          .split(/\s*;\s*/)
+          .flatMap((seg, i) => (i && !/≥\s*0\.8/.test(seg) ? [] : seg.replace(/\bprobability.*$|\([^)]*\)/g, '').split('·')))
+          .map((x) => clean(x).toLowerCase())
+          .filter(Boolean);
+        const here = [...pg.cell.matchAll(/(?:^|\n)([^\n]+)\nFound here/g)].map((m) => clean(m[1].replace(/\([^)]*\)/g, '')).toLowerCase());
+        // the line's compartments are each drawn (found here) or named in the table of the maps' terms below it
+        const terms = pg.mapTerms
+          .filter((t) => !/not in this map|^\s*not\b/i.test(t))
+          .flatMap((t) => t.replace(/\([^)]*\)/g, '').split('·'))
+          .map((x) => clean(x).toLowerCase())
+          .filter(Boolean);
+        if (foundIn.length && (here.length || terms.length)) {
+          add(probe, null, 'localization', 'page "Found in" line', ROUTE, foundIn.sort(), { partial: true });
+          add(probe, null, 'localization', 'page drawing and map terms', ROUTE, [...new Set([...here, ...terms])].sort());
+        }
+      }
+      // the Interactions rows drawn on the page (the same rows as the Interactions tab)
+      const fe = pg.few.find((f) => new RegExp(`\\b${site}$`).test(clean(f.head)));
+      if (fe && fe.writes) {
+        addWriters(probe, site, 'page Interactions row', ROUTE, fe.writes.replace(/^[^:]+:/, '').split(/·\s*(?:erases|binds|\+\d+ more)/)[0]);
+      }
+    } catch (e) {
+      unreadable.push(`${gene} page: ${e.message.slice(0, 100)}`);
+    }
+
+    try {
+      /* ---- the Interactions tab ---- */
+      await open(routes.ix, { folds: false });
+      const ix = await page.evaluate(() => {
+        const few = [...document.querySelectorAll('#view .few-site')].map((e) => ({
+          head: (e.querySelector('.few-head a') || {}).textContent || '',
+          text: e.innerText,
+          chips: [...e.querySelectorAll('.few-chip')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()),
+        }));
+        return { few, text: document.querySelector('#view').innerText };
+      });
+      const R = routes.ix;
+      const tot = /(\d[\d,]*)\s+[A-Za-z][A-Za-z ]*?\s+on\s+(\d+)\s+proteins?/.exec(ix.text);
+      if (tot && +tot[2] === 1) add(probe, null, 'sites_per_protein', 'Interactions heading', R, toNum(tot[1]));
+      const showing = /Showing the first (\d+) of (\d[\d,]*)/.exec(ix.text);
+      if (showing) addList(probe, '"Showing the first K of N"', 'Interactions cards', R, Math.min(toNum(showing[1]), toNum(showing[2])), ix.few.length);
+      const strings = new Set([...ix.text.matchAll(/([\d,]+)\s+STRING physical associations/g)].map((m) => toNum(m[1])));
+      for (const n of strings) add(probe, null, 'string_partners', 'Interactions card', R, n);
+      const card = ix.few.find((f) => new RegExp(`\\b${site}$`).test(clean(f.head)));
+      if (card) {
+        const wc = card.chips.find((c) => /^Writes:|^Phosphorylated by:|^Kinases?:/.test(c));
+        if (wc) {
+          addWriters(probe, site, 'Interactions row', R, wc.replace(/^[^:]+:/, '').split(/·\s*(?:erases|binds|\+\d+ more)/)[0]);
+        } else {
+          addWriters(probe, site, 'Interactions row', R, '');
+        }
+      }
+    } catch (e) {
+      unreadable.push(`${gene} interactions: ${e.message.slice(0, 100)}`);
+    }
+
+    let sitesTsv = null,
+      proteinsTsv = null;
+    try {
+      /* ---- the Sites tab ---- */
+      await open(routes.sites, { folds: false });
+      const st = await page.evaluate(() => document.querySelector('#view').innerText);
+      const R = routes.sites;
+      const heading = /(\d[\d,]*)\s+of\s+[\d,]+\s+[A-Za-z][A-Za-z ]*?\s+on\s+(\d+)\s+proteins?/.exec(st);
+      if (heading && +heading[2] === 1) add(probe, null, 'sites_per_protein', 'Sites heading', R, toNum(heading[1]));
+      const lines = st.split('\n');
+      const starts = lines.map((l, i) => (new RegExp(`^${gene.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')} ${site}\\b`).test(l) ? i : -1)).filter((i) => i >= 0);
+      if (starts.length) {
+        const blk = lines.slice(starts[0], starts[0] + 40).join('\n');
+        const o = /TCGA (\d[\d,]*), DepMap (\d[\d,]*), gnomAD (\d[\d,]*)/.exec(blk);
+        if (o) {
+          add(probe, site, 'tcga_filtered', 'Sites card', R, toNum(o[1]));
+          add(probe, site, 'depmap_filtered', 'Sites card', R, toNum(o[2]));
+          add(probe, site, 'gnomad', 'Sites card', R, toNum(o[3]));
+        }
+      }
+      sitesTsv = await download('#view .xm-item[data-sites-exp=tsv]');
+    } catch (e) {
+      unreadable.push(`${gene} sites: ${e.message.slice(0, 100)}`);
+    }
+
+    try {
+      /* ---- the Proteins tab ---- */
+      await open(routes.proteins, { folds: false });
+      const pr = await page.evaluate((acc) => {
+        const tr = document.querySelector(`#view tr.row[data-acc="${acc}"]`);
+        if (!tr) return null;
+        const cells = {};
+        tr.querySelectorAll('td[data-label]').forEach((td) => (cells[td.dataset.label] = td.innerText.replace(/\s+/g, ' ').trim()));
+        const ticks = tr.querySelectorAll('svg.minimap line:not([y1="10"])').length;
+        return { cells, ticks };
+      }, acc);
+      const R = routes.proteins;
+      if (pr) {
+        add(probe, null, 'sites_per_protein', 'Proteins row', R, toNum(pr.cells.Sites));
+        if (pr.ticks) add(probe, null, 'sites_per_protein', 'Proteins row minimap', R, pr.ticks);
+        if (pr.cells.Condensates != null && /^\d/.test(pr.cells.Condensates)) add(probe, null, 'condensates', 'Proteins row', R, toNum(pr.cells.Condensates));
+      }
+      proteinsTsv = await download('#view .xm-item[data-ptsv=tsv]');
+    } catch (e) {
+      unreadable.push(`${gene} proteins: ${e.message.slice(0, 100)}`);
+    }
+
+    try {
+      await open(routes.network, { folds: false });
+      const nt = await page.evaluate(() => document.querySelector('#view').innerText);
+      const m = /drawn with (\d[\d,]*) of its (\d[\d,]*) STRING partners/.exec(nt);
+      if (m) add(probe, null, 'string_partners', 'Network note', routes.network, toNum(m[2]));
+    } catch (e) {
+      unreadable.push(`${gene} network: ${e.message.slice(0, 100)}`);
+    }
+
+    /* ---- the downloads ---- */
+    if (sitesTsv) {
+      const rows = sitesTsv.filter((r) => (r.uniprot_accession || r.accession) === acc);
+      const R = routes.sites + ' (Sites TSV)';
+      add(probe, null, 'sites_per_protein', 'Sites TSV rows', R, rows.length);
+      const r = rows.find((x) => x.site === site);
+      if (r) {
+        const w = col(r, cols.writer);
+        if (w != null) {
+          addWriters(probe, site, 'Sites TSV', R, w, true);
+        }
+        const t = col(r, cols.tcga_changes);
+        if (t != null) add(probe, site, 'tcga_any', 'Sites TSV', R, t.trim() ? 1 : 0);
+        const d = col(r, cols.depmap_changes);
+        if (d != null) add(probe, site, 'depmap_any', 'Sites TSV', R, d.trim() ? 1 : 0);
+        probe._tsvRow = r;
+      }
+    }
+    if (proteinsTsv) {
+      const r = proteinsTsv.find((x) => (x.uniprot_accession || x.accession) === acc);
+      const R = routes.proteins + ' (Proteins TSV)';
+      if (r) {
+        const n = col(r, cols.sites_total);
+        if (n != null) add(probe, null, 'sites_per_protein', 'Proteins TSV', R, toNum(n));
+        const cn = col(r, cols.condensate_names);
+        if (cn != null) {
+          const names = cn.split(';').map((x) => clean(x).toLowerCase().replace(/\s*\(cd-code\)$/, '')).filter(Boolean);
+          add(probe, null, 'condensates', 'Proteins TSV', R, names.length);
+          if (probe._cnames) add(probe, null, 'condensate_names', 'page condensate list', routes.page, probe._cnames);
+          add(probe, null, 'condensate_names', 'Proteins TSV', R, names.sort());
+        }
+      }
+    }
+
+    /* ---- the site card ---- */
+    try {
+      await open(routes.card);
+      const cd = await page.evaluate(() => {
+        const sc = document.querySelector('#site-card');
+        if (!sc) return null;
+        return {
+          text: sc.innerText,
+          chips: [...sc.querySelectorAll('[data-ev-kind]')].map((c) => ({ kind: c.dataset.evKind, text: c.textContent.trim(), title: c.title })),
+        };
+      });
+      const R = routes.card;
+      if (cd) {
+        const lines = cd.text.split('\n').map(clean);
+        const after = (re) => {
+          const i = lines.findIndex((l) => re.test(l));
+          return i >= 0 ? lines[i + 1] : null;
+        };
+        const wr = after(/^(Writers?|Kinases?)$/);
+        if (wr != null) {
+          addWriters(probe, site, 'site card', R, wr);
+        }
+        const vr = after(/^Variants$/);
+        if (vr) {
+          const g = (re) => {
+            const m = re.exec(vr);
+            return m ? (/^no$/i.test(m[1]) ? 0 : toNum(m[1])) : null;
+          };
+          const tc = g(/TCGA (\d[\d,]*) tumou?rs?/),
+            dm = g(/DepMap (\d[\d,]*) cell lines?/),
+            gn = g(/gnomAD (\d[\d,]*|no) variants?/);
+          // the card names a source only when it has a change; its counts take no filter
+          for (const [f, v] of [
+            ['tcga', tc == null ? 0 : tc],
+            ['depmap', dm == null ? 0 : dm],
+          ]) {
+            add(probe, site, f + '_all', 'site card', R, v);
+            add(probe, site, f + '_any', 'site card', R, v > 0 ? 1 : 0);
+          }
+          if (gn != null) add(probe, site, 'gnomad', 'site card', R, gn);
+        }
+        // the evidence chips: the number on a chip equals the partners of that kind the Sites download lists
+        for (const c of cd.chips) {
+          const n = toNum((/(\d[\d,]*)\s*$/.exec(c.text) || [])[1]);
+          const tn = toNum((/(\d[\d,]*)\s+partners?/.exec(c.title) || [])[1]);
+          if (n == null) continue;
+          if (tn != null) addList(probe, `card chip ${c.kind}`, `card ${site} ${c.kind}`, R, n, tn);
+          const colName = (cols.partners || {})[c.kind];
+          if (colName && probe._tsvRow && colName in probe._tsvRow) {
+            const list = probe._tsvRow[colName].split(';').map(clean).filter(Boolean);
+            add(probe, site, `partners_${c.kind}`, 'site card chip', R, n);
+            add(probe, site, `partners_${c.kind}`, 'Sites TSV list', routes.sites + ' (Sites TSV)', new Set(list.map((x) => x.toLowerCase())).size);
+          }
+        }
+      }
+      // the map track's ticks at the site, against the site table's counts "in all"
+      const pos = site.replace(/^\D+/, ''); // the map's ticks are numbered as the site is (histones without the Met)
+      for (const [track, f] of [
+        ['Tumors (TCGA)', 'tcga_all'],
+        ['Cell lines (DepMap)', 'depmap_all'],
+      ]) {
+        const have = Object.keys(probe._ticks || {}).some((k) => k.startsWith(track + '|'));
+        const sum = (probe._ticks || {})[`${track}|${pos}`];
+        if (have || sum != null) {
+          add(probe, site, f, `map track ${track}`, routes.page, sum || 0);
+          add(probe, site, f.replace('_all', '_any'), `map track ${track}`, routes.page, sum > 0 ? 1 : 0);
+        }
+      }
+    } catch (e) {
+      unreadable.push(`${gene} ${site} card: ${e.message.slice(0, 100)}`);
+    }
+  }
+
+  await browser.close();
+  if (unreadable.length) for (const u of unreadable) console.error('UNREADABLE ' + u);
+  finish(obs, { unreadable, pageErrors: pageErrors.slice(0, 20) });
+}
+
+if (require.main === module) run();

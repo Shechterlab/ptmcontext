@@ -12,6 +12,7 @@ jobs:
     outputs:
       link_matrix: ${{ steps.plan.outputs.link_matrix }}
       export_matrix: ${{ steps.plan.outputs.export_matrix }}
+      consistency_matrix: ${{ steps.plan.outputs.consistency_matrix }}
       audit_files: ${{ steps.plan.outputs.audit_files }}
       test_files: ${{ steps.plan.outputs.test_files }}
     steps:
@@ -179,3 +180,43 @@ jobs:
           node tools/audit/export_overlap.js http://localhost:8931/index.html "${args[@]}" || fail=1
           node tools/audit/export_legend.js http://localhost:8931/index.html --pdf --cdn "$RUNNER_TEMP/cdn" "${args[@]}" || fail=1
           exit $fail
+
+  # The same fact shown in two views of one explorer must agree: partners, writers, variant counts, condensates, site counts and
+  # localization names, read from the site card, the protein page, the Interactions, Sites, Proteins and Network tabs and the Sites
+  # and Proteins downloads (tools/audit/consistency.js, probes in tools/audit/consistency_probes.json); any mismatch fails the job.
+  # One job per site with website.ci.audit.consistency, each building its site as link-audit does.
+  consistency:
+    needs: plan
+    name: consistency (${{ matrix.site }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.consistency_matrix) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: Shechterlab/PTM_Pipeline
+          ref: 07e0e88bba86a7b91c30e166d4cd01cffb9400ef  # PTM_Pipeline, the commit of data_pin.json; actions/checkout needs the full hash. The tag is v1.7.0 (checked by tools/check_data_pin.py); the hash is what is checked out
+          path: reference
+          sparse-checkout: ${{ needs.plan.outputs.audit_files }}
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -e packages/ptmstats -e .
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Consistency audit
+        env:
+          PTMCONTEXT_ROOT: reference
+        run: |
+          ptmc run sites/${{ matrix.site }}.yaml --root reference
+          ptmc web sites/${{ matrix.site }}.yaml
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8851 --directory out/${{ matrix.site }}/web >/dev/null 2>&1 &
+          sleep 2
+          node tools/audit/consistency.js http://localhost:8851/index.html --explorer ${{ matrix.site }} --verbose
