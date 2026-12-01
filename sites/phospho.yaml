@@ -2448,11 +2448,11 @@ website:                  # the look and words of the website (ptmc web); layout
           self: homo-oligomer contacts in structures
         labels:              # the headings of the groups (a group the groups attribute does not label); the summary line reads them too
           binds_modified: Binds the modified residue
-          binds_unmodified: Binds the unmodified residue
-          binds_other_residue: Binds a mutant or variant at this residue
-          binds_state_not_read: "At an interface, residue not read"
+          binds_unmodified: Binds the unmodified residue (PDB)
+          binds_other_residue: Binds a mutated or variant residue there (PDB)
+          binds_state_not_read: "PDB interface, residue not read"
           nucleic_acid: RNA or DNA
-          self: Another copy of the protein
+          self: Another copy of the same protein
         open: [binds_modified]
         summary:             # the one line that names partners (Interactions page, Sites table): its groups' names, the other partners counted
           - {label: binds phosphorylated, groups: [binds_modified], role: reader}
@@ -2517,11 +2517,41 @@ website:                  # the look and words of the website (ptmc web); layout
               sub: phosphosites with a record
               blocks:
                 - {kind: table, table: records, group_by: group, rollup: [{label: Binds the modified residue, values: [binds_modified]}, {label: "Binds the unmodified residue", values: [binds_unmodified, binds_other_residue, binds_state_not_read]}], columns: [accession, partner_accession, source, method, state_detail, context, pubmed], partner: partner_accession, label: partner, limit: 40}
+            - id: ixs-partners
+              title: Protein partners (STRING)
+              question: Which kinases, phosphatases and reader-domain proteins associate with the phosphorylated proteins?
+              blocks:
+                - kind: bars
+                  table: string
+                  label: partner
+                  partner: partner_accession
+                  groups:
+                    column: classes
+                    values:
+                      writer_stk: {title: Ser/Thr kinases, partner_class: writer_stk}
+                      writer_ptk: {title: Tyr kinases, partner_class: writer_ptk}
+                      eraser_pp: {title: Protein phosphatases, partner_class: eraser_pp}
+                      reader_1433: {title: 14-3-3 proteins, partner_class: reader_1433}
+                      reader_sh2: {title: SH2-domain proteins, partner_class: reader_sh2}
+                      reader_fha: {title: FHA-domain proteins, partner_class: reader_fha}
+                      reader_ww: {title: WW-domain proteins, partner_class: reader_ww}
+                      reader_brct: {title: BRCT-domain proteins, partner_class: reader_brct}
+                      reader_polo: {title: Polo-box proteins, partner_class: reader_polo}
+                  top: 12
             - id: ixs-complexes
               title: Protein complexes
               question: Which complexes have more phosphorylated members than expected?
               blocks:
                 - {kind: sets, analysis: complex, title: Complex Portal complexes}
+            - id: ixs-intact
+              title: IntAct binding regions and mutations
+              question: Are phosphosites at curated mutation sites and short binding regions more often?
+              blocks:
+                - kind: forest
+                  rows:
+                    - {analysis: intact, category: mutation_changes_interaction, label: "Mutated alone, with an effect on binding"}
+                    - {analysis: intact, category: binding_region, label: Inside a binding region of ≤ 20 aa}
+                    - {analysis: intact, category: binding_region_disordered, label: … disordered serines, threonines and tyrosines only}
 
         - name: Structures and models
           sections:
@@ -2561,15 +2591,6 @@ website:                  # the look and words of the website (ptmc web); layout
                         - {analysis: predicted_interface, category: pdockq_0.5_ordered, label: "Strong interface", group: Ordered}
                         - {analysis: predicted_interface, category: pdockq_0.23_disordered, label: "Likely interface", group: Disordered}
                         - {analysis: predicted_interface, category: pdockq_0.5_disordered, label: "Strong interface", group: Disordered}
-            - id: ixs-intact
-              title: IntAct binding regions and mutations
-              question: Are phosphosites at curated mutation sites and short binding regions more often?
-              blocks:
-                - kind: forest
-                  rows:
-                    - {analysis: intact, category: mutation_changes_interaction, label: "Mutated alone, with an effect on binding"}
-                    - {analysis: intact, category: binding_region, label: Inside a binding region of ≤ 20 aa}
-                    - {analysis: intact, category: binding_region_disordered, label: … disordered serines, threonines and tyrosines only}
         - name: RNA and DNA
           sections:
             - id: ixs-cells
@@ -2592,3 +2613,8 @@ website:                  # the look and words of the website (ptmc web); layout
                 - {kind: table, table: htr_selex, title: RNA in vitro (HTR-SELEX), columns: [accession, consensus, motif_kind, model_id]}
                 - {kind: table, table: ix_eclip, title: RNA in cells (eCLIP), columns: [accession, cell_line, n_peaks, top_target_genes, top_5mers, experiment], sort: n_peaks}
                 - {kind: table, table: ix_dna_motifs, title: DNA (JASPAR), columns: [accession, consensus, name, tf_family, matrix_id]}
+            - id: ixs-go
+              title: RNA- and DNA-binding proteins (Gene Ontology)
+              question: Are phosphorylated proteins annotated as RNA- or DNA-binding more often than human proteins?
+              blocks:
+                - {kind: sets, analysis: go_binding, title: Gene Ontology}
