@@ -3297,7 +3297,7 @@ website:                  # the look and words of the website (ptmc web); layout
         interactions.score: {label: Interface confidence (pDockQ), help: "pDockQ of a predicted model"}
         partner_accession: {label: Partner}
         partner: {label: Partner gene}
-        records.group: {label: Record, values: {writes: Methylates it, removes: Demethylates it, binds_methylated: Binds the methylated residue, mutation_changes_binding: Mutating it changes the binding}}
+        records.group: {label: Record, values: {writes: Methylates it, removes: Demethylates it, binds_methylated: Binds the methylated residue, binds_unmodified: Binds the unmodified residue, binds_other_residue: Binds a mutant or variant at this residue, binds_state_not_read: Binds it (state not read), mutation_changes_binding: Mutating it changes the binding}}
         records.source: {label: Evidence}
         state_detail: {label: The site in it}
         context: {label: What it shows}
