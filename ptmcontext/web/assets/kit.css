@@ -3341,6 +3341,12 @@ a.exp-btn {
   display: grid;
   margin-top: 0.2rem;
 }
+.qchart.q1 {
+  --qcols: minmax(10rem, 1.7fr) 10.2rem minmax(9rem, 2fr) 6rem;
+}
+.qchart.q1 .cnt.o {
+  display: none;
+}
 .qhead,
 .qchart .qrow,
 .qaxis {
@@ -3560,6 +3566,9 @@ a.exp-btn {
   }
   .qchart {
     --qcols: 4.6rem minmax(0, 1fr) 4.2rem;
+  }
+  .qchart.q1 {
+    --qcols: 9.2rem minmax(0, 1fr) 4.2rem;
   }
   .qhead,
   .qchart .qrow,
@@ -5100,6 +5109,10 @@ html.pdf-export .map-ctl {
   white-space: normal;
   text-align: left;
   overflow-wrap: break-word;
+}
+.qv-rate {
+  display: block;
+  font-weight: 500;
 }
 .qv-sub {
   display: block;

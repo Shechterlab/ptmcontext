@@ -1212,7 +1212,9 @@
       `<span class="lab" title="${esc(r.help ? `${r.label}: ${r.help}` : r.label)}"><span class="ln">${esc(r.label)}</span>${
         shortHelp(r) ? `<span class="lh">` + `<span class="sep">&nbsp;·&nbsp;</span>${esc(r.help)}</span>` : ''
       }</span>` +
-      `<span class="cnt">${kfmt(r.a)} / ${kfmt(r.a + r.b)}</span><span class="cnt o">${kfmt(r.c)} / ${kfmt(r.c + r.d)}</span>` +
+      (M.sets && !M.vs
+        ? `<span class="cnt">${termCount(r)}</span>`
+        : `<span class="cnt">${kfmt(r.a)} / ${kfmt(r.a + r.b)}</span><span class="cnt o">${kfmt(r.c)} / ${kfmt(r.c + r.d)}</span>`) +
       `<svg aria-hidden="true">${marks}</svg><span class="val ${r.dir}"${
         !r.vs && sameWhy(r) ? ` title="${esc(sameWhy(r))}"` : ''
       }>${r.vs ? `${pcS(share1(r))} <span class="muted">` + `· ${pcS(share2(r))}</span>` : valText(r) + shareSpan(r)}</span>` +
@@ -1245,8 +1247,16 @@
     none: '',
   };
   function chartHtml(M, fkey, mark, own) {
+    // a protein set's one column: its marked proteins in the term, the overall rate in the head
+    const one = M.sets && !M.vs;
     const head = `<div class="qhead" aria-hidden="true"><span></span>${M.cols
-      .map((c, k) => `<span class="cnt${k ? ' o' : ''}">${esc(c)}<small>in ${M.cls} / all</small>` + `</span>`)
+      .map((c, k) =>
+        one
+          ? k
+            ? `<span class="cnt o"></span>`
+            : `<span class="cnt">${esc(c)} in term<small>overall ${overallRate(M.rows)}</small></span>`
+          : `<span class="cnt${k ? ' o' : ''}">${esc(c)}<small>in ${M.cls} / all</small>` + `</span>`
+      )
       .join('')}<span></span><span class="val">${M.valHead}</span></div>`;
     const body = M.items
       .map((it) =>
@@ -1262,7 +1272,7 @@
         .join('')}</span><span>` +
       `</span>` +
       `<span class="qaxis-title">${esc(M.axisTitle)}</span></div>`;
-    return `<div class="qchart">${head}${body}${axis}<p class="qkey">${M.legend
+    return `<div class="qchart${one ? ' q1' : ''}">${head}${body}${axis}<p class="qkey">${M.legend
       .map(([k, t]) => `<span>${SWATCH[k]}${esc(t)}</span>`)
       .join('')}</p></div>`;
   }
@@ -1547,9 +1557,10 @@
   // hypergeometric test), so its pair is those two shares, not the share of the unmarked proteins
   const isSetRow = (r) => SETS(r.analysis) && r.method === 'enricher';
   const share2Of = (r) => (isSetRow(r) ? (r.a + r.c) / (r.a + r.b + r.c + r.d) : share2(r));
+  // (a set row's shares are its column "in term" and the rate in its head: no pair beside the fold)
   const sharePair = (r) =>
-    r && r.a != null && r.a + r.b > 0 && r.c + r.d > 0
-      ? `${pcD(share1(r))} vs ${pcD(share2Of(r))}${isSetRow(r) ? ' (all proteins)' : ''}`
+    r && r.a != null && r.a + r.b > 0 && r.c + r.d > 0 && !isSetRow(r)
+      ? `${pcD(share1(r))} vs ${pcD(share2Of(r))}`
       : '';
   const shareSpan = (r) =>
     sharePair(r) && !r.vs
@@ -1561,6 +1572,16 @@
               }`
         }">${sharePair(r)}</span>`
       : '';
+  // a protein set's marked proteins in the term over the term's size ("13 of 15 (87%)"), and the rate over all of them
+  // (the head's "overall 28%"); k / M of the term, n / N of the background, so the fold is their ratio
+  const termCount = (r) => `${int(r.a)} of ${int(r.a + r.c)} (${pcS(r.a + r.c ? r.a / (r.a + r.c) : 0)})`;
+  const overallRate = (rows) => {
+    const ok = (x) => x.a != null && x.a + x.b + x.c + x.d > 0,
+      r = rows.find((x) => ok(x) && x.a > 0) || rows.find(ok);
+    return r ? pcS((r.a + r.b) / (r.a + r.b + r.c + r.d)) : '';
+  };
+  K.termCount = termCount;
+  K.overallRate = overallRate;
   K.sharePair = sharePair;
   // the interval drawn around a row's value: its test's, only where the value shown is that test's effect
   const ciOf = (r) => (r.lo != null && r.hi != null && valOf(r) === r.eff ? [r.lo, r.hi] : null);
@@ -1621,10 +1642,7 @@
   const countLine = (r) => {
     if (r.a == null || !(r.a + r.b > 0)) return '';
     if (SETS(r.analysis) && r.method === 'enricher')
-      return (
-        `${int(r.a)} of ${int(r.a + r.b)} ${W.marked} ${setUnit(r.analysis)} (${pcD(share1(r))}) vs ${int(r.a + r.c)} ` +
-        `of ${int(r.a + r.b + r.c + r.d)} in the background (${pcD((r.a + r.c) / (r.a + r.b + r.c + r.d))})`
-      );
+      return `${W.marked} ${setUnit(r.analysis)} in term: ${termCount(r)}; overall ${pcS((r.a + r.b) / (r.a + r.b + r.c + r.d))}`;
     return (
       `${int(r.a)} of ${int(r.a + r.b)} ${W.marks} (${pcD(share1(r))}) vs ${int(r.c)} of ${int(r.c + r.d)} ` +
       `${r.vs ? vsName() : 'other ' + W.residues} (${pcD(share2(r))})`
@@ -4526,11 +4544,15 @@
     subLines.forEach((t, k) => T(P, 49 + k * 15, t, { size: 11.5, fill: PAL.muted }));
     let y = 49 + subLines.length * 15 + 8;
     // the column heads, as on the page
-    const heads = M.cols.map((c) => [...wrap(c, 86, 9.5, 700).slice(0, 2), `in ${M.cls} / all`]),
+    const one = M.sets && !M.vs,
+      heads = (one ? M.cols.slice(0, 1) : M.cols).map((c) => [
+        ...wrap(one ? `${c} in term` : c, 86, 9.5, 700).slice(0, 2),
+        one ? `overall ${overallRate(M.rows)}` : `in ${M.cls} / all`,
+      ]),
       hh = Math.max(...heads.map((l) => l.length)) * 12.5;
     heads.forEach((ls, k) =>
       ls.forEach((t, j) =>
-        T(k ? C2 : C1, y + hh - (ls.length - 1 - j) * 12.5, t, {
+        T(k || one ? C2 : C1, y + hh - (ls.length - 1 - j) * 12.5, t, {
           size: 9.5,
           weight: j === ls.length - 1 ? null : 'bold',
           anchor: 'end',
@@ -4568,8 +4590,11 @@
             : '';
         T(P, yc + 4 - (name.length - 1) * 7.5 + k * 15, '', { raw: esc(t) + help }, rp);
       });
-      T(C1, yc + 4, `${kfmt(r.a)} / ${kfmt(r.a + r.b)}`, { size: 10.5, anchor: 'end', fill: PAL.muted }, rp);
-      T(C2, yc + 4, `${kfmt(r.c)} / ${kfmt(r.c + r.d)}`, { size: 10.5, anchor: 'end', fill: PAL.muted }, rp);
+      if (one) T(C2, yc + 4, termCount(r), { size: 10.5, anchor: 'end', fill: PAL.muted }, rp);
+      else {
+        T(C1, yc + 4, `${kfmt(r.a)} / ${kfmt(r.a + r.b)}`, { size: 10.5, anchor: 'end', fill: PAL.muted }, rp);
+        T(C2, yc + 4, `${kfmt(r.c)} / ${kfmt(r.c + r.d)}`, { size: 10.5, anchor: 'end', fill: PAL.muted }, rp);
+      }
       const col = r.dir === 'more' || r.dir === 'less' || r.dir === 'same' ? PAL[r.dir] : PAL.muted;
       if (r.vs) {
         rp.push(
