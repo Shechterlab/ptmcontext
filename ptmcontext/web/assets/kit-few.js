@@ -79,6 +79,7 @@
 .few-head { margin: 0 0 0.3rem; font-size: 1rem; }
 .few-facts { display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; margin-bottom: 0.3rem; }
 .few-chip { display: inline-flex; align-items: center; gap: 0.3rem; border: 1px solid var(--line-strong); border-radius: 999px; padding: 0.05rem 0.6rem; font-size: 0.8rem; color: var(--ink-2); background: var(--surface); font-family: inherit; }
+@media (max-width: 40rem) { .few-chip { max-width: 100%; min-width: 0; flex-wrap: wrap; border-radius: 0.9rem; overflow-wrap: anywhere; text-align: left; } .few-chip > * { min-width: 0; } }
 button.few-chip { cursor: pointer; } button.few-chip:hover { background: var(--wash); }
 .few-secs .pfold { margin: 0.2rem 0; } .few-secs .pfold > summary h3 { font-size: 0.9rem; }
 .few-secs .sc-ix { margin: 0; }

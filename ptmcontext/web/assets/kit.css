@@ -12486,3 +12486,30 @@ details.controls[open] > summary::before {
 .site-card .sc-kv .mono .win {
   font-size: 1em;
 }
+
+/* ---- Phone: nothing sticks out sideways. Long unbroken names wrap, and a grid or table cell may shrink below its content. ---- */
+.sc-na li {
+  overflow-wrap: anywhere;
+}
+.nw-ctable {
+  overflow-x: auto;
+}
+.nw-table td,
+.nw-table th {
+  overflow-wrap: break-word;
+}
+@media (max-width: 40rem) {
+  .qm-classes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qm-classes dt {
+    overflow-wrap: anywhere;
+  }
+  .qm-classes dd {
+    margin-bottom: 0.25rem;
+  }
+  .sc-kv dd .btn {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
