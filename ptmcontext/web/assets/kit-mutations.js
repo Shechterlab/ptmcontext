@@ -428,10 +428,13 @@
   const defaultLabels = (m, shown, phone) => K.prop.defaultLabels(m, shown, phone);
   // the waterfall: x = rank from the most enriched site to the most depleted, y = the signed score (up: more than expected,
   // down: fewer). `c` the colors; `o.links` true on the page (labels open the site's card).
+  // the chart is drawn at the top of the ranked view too, shorter on a phone there
+  const chartOn = () => M.view === 'waterfall' || M.view === 'ranked';
+  const wfH = (phone) => (phone ? (M.view === 'ranked' ? 250 : 330) : 350);
   function waterfallSvg(m, c, w, o = {}) {
     const phone = w < 500,
       fs = phone ? 10.5 : 11,
-      H = phone ? 330 : 350,
+      H = wfH(phone),
       mt = 14,
       mb = 46,
       mr = phone ? 10 : 16;
@@ -611,7 +614,7 @@
         : 'Hypermutated samples (more than 10 coding calls per Mb) are left out.');
   // ---- the waterfall on the page: drawn at the width it is shown at (text keeps its size on a phone), redrawn when that changes -----
   const wfWidth = () => Math.max(280, Math.min(800, (document.documentElement.clientWidth || 800) - 32));
-  const wfHeight = (w) => (w < 500 ? 330 : 350);
+  const wfHeight = (w) => wfH(w < 500);
   // the svg's content: the plot, then the layer that takes the pointer (its tooltip), the cursor ring and the labels over it
   function wfInner(m, w) {
     const f = waterfallSvg(m, THEME, w, { links: true });
@@ -629,7 +632,7 @@
   }
   function fitWaterfall() {
     const sv = document.getElementById('mu-svg');
-    if (!sv || S.view !== 'mutations' || M.view !== 'waterfall' || !LAST.m) return;
+    if (!sv || S.view !== 'mutations' || !chartOn() || !LAST.m) return;
     const w = Math.round(sv.getBoundingClientRect().width);
     if (!w || Math.abs(w - LAST.w) < 2) return;
     sv.setAttribute('viewBox', `0 0 ${w} ${wfHeight(w)}`);
@@ -879,7 +882,7 @@
     const groups = wf?.groups[SRC[0].id] || [];
     return (
       `<div class="mu-ctl">` +
-      (SRC.length > 1 && V === 'waterfall'
+      (SRC.length > 1 && (V === 'waterfall' || V === 'ranked')
         ? seg(
             'data-mu-src',
             'Source',
@@ -894,7 +897,7 @@
             .join('') +
           `</select></label>`
         : '') +
-      (V === 'waterfall' && germ() ? '' : K.prop.hyperSwitch('Samples')) +
+      (chartOn() && germ() ? '' : K.prop.hyperSwitch('Samples')) +
       `</div>`
     );
   }
@@ -2037,33 +2040,76 @@
     const h = K.tilesOf?.(TILE_IDS, 2) || '';
     return h ? `<div class="tiles mu-tiles">${h}</div>` : '';
   };
-  // the answer of each source's table, one tile each: the sites with q < 0.05 of those tested, somatic sources first and the
-  // germline ones after them
-  function sourceTiles(lists) {
-    if (!lists?.length) return '';
-    const ordered = [...lists.filter((l) => !l.g), ...lists.filter((l) => l.g)],
-      tail = (l) => `q &lt; 0.05${l.g ? ', fewer than expected' : ''}`,
-      // a source with no site at q < 0.05 is one line, not a card
-      none = ordered.filter((l) => !l.sig),
-      some = ordered.filter((l) => l.sig);
-    return (
-      (some.length
-        ? `<div class="tiles mu-tiles mu-src-tiles">${some
-            .map(
-              (l) =>
-                `<article class="tile mu-src"><header><h3>${esc(l.s.label)}</h3></header><p class="mu-src-n"><b>${int(l.sig)}</b> of ${int(
-                  l.rows.length
-                )} sites</p><p class="small muted">${tail(l)}</p></article>`
-            )
-            .join('')}</div>`
-        : '') +
-      none
-        .map(
-          (l) =>
-            `<p class="small muted mu-src-0"><b>${esc(l.s.label)}</b>: 0 of ${int(l.rows.length)} sites, ${tail(l)}</p>`
-        )
-        .join('')
+  // one row per source: the sites with q < 0.05 of those tested (the per-site test) and the dataset's fold of the marks against
+  // the other residues of the same proteins (the Overview's rows of the three questions); a dash where a source has no such test
+  const SRCROW = {
+    tcga_mc3: ['TCGA tumors', 'cancer_change', 'tcga_tumours'],
+    depmap_24q4: ['DepMap cell lines', 'cancer_change', 'depmap_cell_lines'],
+    clinvar: ['ClinVar (clinical variants)', 'clinvar_plp', 'clinvar_plp'],
+    gnomad_v4_1: ['gnomAD (population variants)', 'gnomad_variant', 'gnomad_variant'],
+  };
+  const SRCORDER = Object.keys(SRCROW);
+  function sourceTable(lists) {
+    if (!lists) return '';
+    const key = (l) => l.s.set_source || l.s.id;
+    const keys = [
+      ...SRCORDER.filter((k) => lists.some((l) => key(l) === k) || (k === 'clinvar' && PR.cv)),
+      ...lists.map(key).filter((k) => !SRCROW[k]),
+    ];
+    if (!keys.length) return '';
+    const rows = keys.map((k) => {
+      const l = lists.find((x) => key(x) === k),
+        [name, qid, cat] = SRCROW[k] || [l.s.label],
+        r = qid && K.foldRows?.(qid).find((x) => x.category === cat && !x.absent && K.valOf(x) != null),
+        sites =
+          l && l.rows.length
+            ? `${int(l.sig)} of ${int(l.rows.length)}` +
+              (!l.sig && !M.all[l.s.id]
+                ? ` <button type="button" class="mu-linkbtn" data-mu-all="${esc(l.s.id)}" aria-expanded="false">Show the top ${RANK_N} by p</button>`
+                : '')
+            : '–';
+      return `<tr><th scope="row">${esc(name)}</th><td>${sites}</td><td>${r ? `${K.fx(K.valOf(r))}${r.q != null ? `, q ${K.fq(r.q)}` : ''}` : '–'}</td></tr>`;
+    });
+    return `<div class="tbl-wrap mu-src-tbl"><table class="tbl"><thead><tr><th scope="col">Source</th><th scope="col">Sites with q &lt; 0.05</th><th scope="col">${esc(cap1(W.marks))} vs other ${esc(W.residues)}</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  }
+  // the all-sites chart with its controls, key and the count line
+  function chartCard(m, forms = false) {
+    const w0 = wfWidth();
+    const zoom = seg(
+      'data-mu-zoom',
+      'Show',
+      [
+        [0, 'All'],
+        [1000, 'Top 1,000'],
+        [100, 'Top 100'],
+      ],
+      M.zoom
     );
+    const nUp = m.rows.filter((r) => r.y > 0).length,
+      nDn = m.rows.filter((r) => r.y < 0).length,
+      ringUp = m.rows.filter((r) => r.q != null && r.q < RING_Q).length,
+      nZero = m.rows.filter((r) => r.y === 0).length,
+      nNone = m.rows.filter((r) => r.y == null).length;
+    const nScored = nUp + nDn + nZero,
+      nQ = m.rows.filter((r) => r.q != null || r.ql != null).length;
+    const line = `${int(m.n)} ${esc(W.marks)}, ${int(nScored)} with a score (${int(nQ)} of them with a q, the sites of the ranked tables): ${int(nUp)} above 0 (${int(ringUp)} with q &lt; 0.05), ${int(nDn)} below${m.germ ? ` (${int(m.nFewer)} with q &lt; 0.05)` : ''}, ${int(nZero)} at 0. The other ${int(nNone)} have no stored test and are drawn at 0.`;
+    const body =
+      `<section class="mu-card"><h3>All sites as a chart</h3><div class="mu-top mu-end">${K.expBar(['pdf', 'svg', 'png', 'tsv'], 'muwf', 'all sites as a chart', 'propensity')}</div>` +
+      `<div class="mu-bar">${zoom}</div>` +
+      `<svg id="mu-svg" class="mu-svg" viewBox="0 0 ${w0} ${wfHeight(w0)}" tabindex="0" role="img" aria-label="Chart of the signed score of each site, ranked from most to least enriched. Use the arrow keys to step through the sites.">${wfInner(m, w0)}</svg>` +
+      `<p id="mu-read" class="small mu-read" aria-live="polite">Hover, tap or focus the chart to read a ${esc(W.mark)}.</p>` +
+      (forms ? '' : labelForm() + geneForm(m)) +
+      `<p class="pr-key small muted"><span class="pr-k"><svg width="26" height="10" aria-hidden="true"><path d="M0 5H26" stroke="var(--muted)" stroke-width="1.4" stroke-opacity="0.8"/></svg>${esc(W.residues)} that are not ${esc(W.marks)}, ranks scaled to the number of ${esc(W.marks)}</span>` +
+      `<span class="pr-k"><span class="mu-grad" aria-hidden="true"></span>point color: observed/expected, from 1/8 (blue) through 1 (gray) to 8 (red)</span>` +
+      `<span class="pr-k"><svg width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="none" stroke="var(--ink)" stroke-width="1.5"/><circle cx="9" cy="9" r="4" fill="var(--wf-hot)" stroke="var(--ink)" stroke-width="0.8"/></svg>ring: q &lt; 0.05, more than expected</span>` +
+      (M.genes.length
+        ? `<span class="pr-k"><svg width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="var(--accent)" stroke-width="2.2"/><circle cx="11" cy="11" r="3.4" fill="var(--wf-mid)" stroke="var(--ink)" stroke-width="0.8"/></svg>outline: a site of a listed gene</span>`
+        : '') +
+      (m.germ
+        ? `<span class="pr-k"><svg width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2.5 2"/><circle cx="9" cy="9" r="4" fill="var(--wf-cold)" stroke="var(--ink)" stroke-width="0.8"/></svg>dashed ring: q &lt; 0.05, fewer than expected</span>`
+        : '') +
+      `</p></section>`;
+    return { line, html: body, forms: forms ? labelForm() + geneForm(m) : '' };
   }
   const CHART_LINK = `<p class="small muted mu-more">Every site in one chart: <button type="button" class="mu-linkbtn" data-mu-view="waterfall">All sites as a chart</button></p>`;
   function view() {
@@ -2084,11 +2130,12 @@
     const head = (inner) => page('', viewBar() + `<div class="mu-skel" role="status">${inner}</div>`);
     if (!lean() && !K.sel.data()) return head(K.loading(`Loading the ${W.marks}…`));
     const V = M.view === 'clinvar' && !PR.cv ? 'ranked' : M.view;
-    const needWf = V !== 'clinvar',
+    const chartV = V === 'ranked' || V === 'waterfall',
+      needWf = V !== 'clinvar',
       wf = needWf ? wfData() : null;
-    if (needWf && (wf === undefined || (V === 'waterfall' && germ() && gnData() === undefined)))
+    if (needWf && (wf === undefined || (chartV && germ() && gnData() === undefined)))
       return head(K.loading('Loading the tumor, cell line and gnomAD counts…'));
-    if (needWf && (wf === null || (V === 'waterfall' && germ() && gnData() === null)))
+    if (needWf && (wf === null || (chartV && germ() && gnData() === null)))
       return head('<p class="muted">The frequencies could not be read.</p>');
     const note = ''; // the selection bar above the page already says "All n marks" when nothing is set
     const tabs = seg(
@@ -2109,15 +2156,17 @@
       answer = '',
       body = '';
     if (V === 'ranked') {
-      line = `Per-site tests: ${SRC.map((s) => esc(s.label)).join(', ')}`;
-      const lists = rankedLists();
-      answer = sourceTiles(lists);
-      body = lists ? lists.map(rankSection).join('') : null;
-      if (body === null)
-        return page(
-          line,
-          tilesHtml() + note + bar + `<div class="mu-skel" role="status">${K.loading('Loading…')}</div>`
-        );
+      const lists = rankedLists(),
+        m = model();
+      if (!lists || !m)
+        return page('', note + bar + `<div class="mu-skel" role="status">${K.loading('Loading…')}</div>`);
+      // the chart, one compact table of the sources, then the tables of the sources with a site at q < 0.05 (or opened from a row)
+      const c = few ? null : chartCard(m, true);
+      answer = (c ? c.html : '') + sourceTable(lists) + (c ? c.forms : '');
+      body = lists
+        .filter((l) => l.sig || M.all[l.s.id])
+        .map(rankSection)
+        .join('');
     } else if (V === 'clinvar') {
       line = `ClinVar pathogenic and likely pathogenic variants by disease family. Click a family to list them. A variant can count in several families, so a site's chips can add up to more than its total. Counts only: ClinVar reflects clinical testing.`;
       body = cvData() === undefined ? K.loading('Loading…') : clinvarBody();
@@ -2126,42 +2175,9 @@
     } else if (V === 'waterfall') {
       const m = model();
       if (!m) return page('', note + bar + `<div class="mu-skel" role="status">${K.loading('Loading…')}</div>`);
-      const w0 = wfWidth();
-      const zoom = seg(
-        'data-mu-zoom',
-        'Show',
-        [
-          [0, 'All'],
-          [1000, 'Top 1,000'],
-          [100, 'Top 100'],
-        ],
-        M.zoom
-      );
-      const nUp = m.rows.filter((r) => r.y > 0).length,
-        nDn = m.rows.filter((r) => r.y < 0).length,
-        ringUp = m.rows.filter((r) => r.q != null && r.q < RING_Q).length,
-        nZero = m.rows.filter((r) => r.y === 0).length,
-        nNone = m.rows.filter((r) => r.y == null).length;
-      const nScored = nUp + nDn + nZero,
-        nQ = m.rows.filter((r) => r.q != null || r.ql != null).length;
-      line = `${int(m.n)} ${esc(W.marks)}, ${int(nScored)} with a score (${int(nQ)} of them with a q, the sites of the ranked tables): ${int(nUp)} above 0 (${int(ringUp)} with q &lt; 0.05), ${int(nDn)} below${m.germ ? ` (${int(m.nFewer)} with q &lt; 0.05)` : ''}, ${int(nZero)} at 0. The other ${int(nNone)} have no stored test and are drawn at 0.`;
-      body =
-        `<section class="mu-card"><h3>All sites as a chart</h3><div class="mu-top mu-end">${K.expBar(['pdf', 'svg', 'png', 'tsv'], 'muwf', 'all sites as a chart', 'propensity')}</div>` +
-        `<div class="mu-bar">${zoom}</div>` +
-        `<svg id="mu-svg" class="mu-svg" viewBox="0 0 ${w0} ${wfHeight(w0)}" tabindex="0" role="img" aria-label="Chart of the signed score of each site, ranked from most to least enriched. Use the arrow keys to step through the sites.">${wfInner(m, w0)}</svg>` +
-        `<p id="mu-read" class="small mu-read" aria-live="polite">Hover, tap or focus the chart to read a ${esc(W.mark)}.</p>` +
-        labelForm() +
-        geneForm(m) +
-        `<p class="pr-key small muted"><span class="pr-k"><svg width="26" height="10" aria-hidden="true"><path d="M0 5H26" stroke="var(--muted)" stroke-width="1.4" stroke-opacity="0.8"/></svg>${esc(W.residues)} that are not ${esc(W.marks)}, ranks scaled to the number of ${esc(W.marks)}</span>` +
-        `<span class="pr-k"><span class="mu-grad" aria-hidden="true"></span>point color: observed/expected, from 1/8 (blue) through 1 (gray) to 8 (red)</span>` +
-        `<span class="pr-k"><svg width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="none" stroke="var(--ink)" stroke-width="1.5"/><circle cx="9" cy="9" r="4" fill="var(--wf-hot)" stroke="var(--ink)" stroke-width="0.8"/></svg>ring: q &lt; 0.05, more than expected</span>` +
-        (M.genes.length
-          ? `<span class="pr-k"><svg width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="var(--accent)" stroke-width="2.2"/><circle cx="11" cy="11" r="3.4" fill="var(--wf-mid)" stroke="var(--ink)" stroke-width="0.8"/></svg>outline: a site of a listed gene</span>`
-          : '') +
-        (m.germ
-          ? `<span class="pr-k"><svg width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2.5 2"/><circle cx="9" cy="9" r="4" fill="var(--wf-cold)" stroke="var(--ink)" stroke-width="0.8"/></svg>dashed ring: q &lt; 0.05, fewer than expected</span>`
-          : '') +
-        `</p></section>`;
+      const c = chartCard(m);
+      line = c.line;
+      body = c.html;
     } else {
       const o = onco();
       if (!o) return page('', note + bar + `<div class="mu-skel" role="status">${K.loading('Loading…')}</div>`);
@@ -2181,10 +2197,10 @@
           whyCommon(o);
       }
     }
-    const extra = V === 'waterfall' ? (model() ? zeroSection(model()) : '') + setSummary() : '';
+    const extra = chartV ? (model() ? zeroSection(model()) : '') + setSummary() : '';
     return page(
       line,
-      `${lead}${answer}${tilesHtml()}${note}${bar}${body}${V === 'clinvar' ? '' : chosenSection()}${extra}${V === 'waterfall' ? '' : CHART_LINK}`
+      `${lead}${V === 'ranked' ? bar + answer : ''}${V === 'ranked' ? '' : tilesHtml() + note + bar}${body}${V === 'clinvar' ? '' : chosenSection()}${extra}${chartV ? '' : CHART_LINK}`
     );
   }
   // the oncoprint's first site is the one with the most changed tumors; when its q is not below 0.05, say why it is common
@@ -2216,7 +2232,7 @@
     if (!r) return;
     const box = r.getBoundingClientRect(),
       f = (e.clientX - box.left) / box.width;
-    if (M.view === 'waterfall') {
+    if (chartOn()) {
       if (LAST.m) inspect(rowAt(f), r);
     } else if (M.view === 'oncoprint') {
       const o = onco();
@@ -2237,7 +2253,7 @@
   });
   // a click on an oncoprint row opens that site's card, as a row of the Sites table does
   document.addEventListener('click', (e) => {
-    if (e.target.id === 'mu-hover' && M.view === 'waterfall' && LAST.m?.n) {
+    if (e.target.id === 'mu-hover' && chartOn() && LAST.m?.n) {
       const box = e.target.getBoundingClientRect(),
         i = rowAt((e.clientX - box.left) / box.width);
       inspect(i, e.target);
@@ -2258,7 +2274,7 @@
   });
   // the arrow keys step through the ranks (shift: 10, page keys: 100); Enter opens the card, Space labels the site
   document.addEventListener('keydown', (e) => {
-    if (e.target.id !== 'mu-svg' || M.view !== 'waterfall' || !LAST.m?.n) return;
+    if (e.target.id !== 'mu-svg' || !chartOn() || !LAST.m?.n) return;
     const n = LAST.f.shown,
       k = e.key;
     let i = LAST.cur ?? 0;

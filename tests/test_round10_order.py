@@ -104,11 +104,17 @@ def test_the_site_card_has_a_mutations_block_then_an_interactions_block():
     assert '<summary>Key</summary>' not in card
 
 
-def test_the_mutations_page_leads_with_one_tile_per_source():
+def test_the_mutations_page_leads_with_the_chart_then_one_compact_table():
     mu = (ROOT / 'ptmcontext/web/assets/kit-mutations.js').read_text()
-    assert '`${lead}${answer}${tilesHtml()}' in mu and 'sourceTiles(lists)' in mu
-    assert 'Single sites with q' not in mu and 'Sites changed more often than expected' not in mu
-    assert "TILE_IDS = ['cancer_change', 'clinvar_plp', 'gnomad_variant']" in mu  # ClinVar before gnomAD among germline
+    assert "answer = (c ? c.html : '') + sourceTable(lists) + (c ? c.forms : '')" in mu
+    body = mu[mu.index('const SRCROW') : mu.index('function chartCard')]
+    for name in ('TCGA tumors', 'DepMap cell lines', 'ClinVar (clinical variants)', 'gnomAD (population variants)'):
+        assert name in body
+    assert body.count('<th scope="col">') == 3 and 'Sites with q &lt; 0.05' in body and 'vs other' in body
+    assert 'sourceTiles' not in mu and 'mu-src-0' not in mu and 'Per-site tests:' not in mu
+    # the ranked tables follow the table; the bar and the chart come first in the ranked view
+    assert "${V === 'ranked' ? bar + answer : ''}" in mu and '${body}' in mu
+    assert "TILE_IDS = ['cancer_change', 'clinvar_plp', 'gnomad_variant']" in mu
 
 
 def test_help_ends_with_whats_new_and_what_changed():

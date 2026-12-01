@@ -95,10 +95,11 @@ def test_the_dependency_tile_has_no_sentence_under_its_bars():
 # ---- the Mutations page (A4) --------------------------------------------------------------------------------------------
 
 
-def test_a_source_without_a_site_at_q_05_is_one_line_not_a_card():
+def test_a_source_without_a_site_at_q_05_gets_no_ranked_table():
     js = src('kit-mutations.js')
-    body = js[js.index('function sourceTiles') : js.index('const CHART_LINK')]
-    assert 'ordered.filter((l) => !l.sig)' in body and 'mu-src-0' in body and 'mu-src-n' in body
+    assert '.filter((l) => l.sig || M.all[l.s.id])' in js
+    body = js[js.index('function sourceTable') : js.index('function chartCard')]
+    assert '!l.sig && !M.all[l.s.id]' in body and 'data-mu-all' in body  # the row keeps the link to the top 20 by p
 
 
 def test_a_proteins_enriched_residue_note_is_said_once_per_table():
