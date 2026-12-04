@@ -628,10 +628,12 @@ async function main() {
       const cd = await page.evaluate(() => {
         const sc = document.querySelector('#site-card');
         if (!sc) return null;
+        const mutLink = sc.querySelector('#sc-variants dt a[href^="#mutations"]');
         return {
           text: sc.innerText,
           writerText: (([...sc.querySelectorAll('dt')].find((d) => /^(Writers?|Kinases?)$/.test(d.textContent.trim())) || {}).nextElementSibling || {}).textContent,
           mut: (sc.querySelector('#sc-variants') || {}).innerText,
+          mutHref: mutLink ? mutLink.getAttribute('href') : null,
           chips: [...sc.querySelectorAll('[data-ev-kind]')].map((c) => ({ kind: c.dataset.evKind, text: c.textContent.trim(), title: c.title })),
         };
       });
@@ -652,6 +654,11 @@ async function main() {
           }
         }
         probe._mut = /Changes vs expected/.test(cd.mut || '');
+        // the Mutations page is opened by the link the card's own labels carry (the card says which site it is, e.g. T11 for a probe named S11)
+        if (probe._mut) {
+          if (cd.mutHref) routes.mut = cd.mutHref;
+          else unreadable.push(`${gene} ${site} card: the Mutations block's labels do not link to the Mutations page`);
+        }
         for (const f of mutFacts(cd.mut)) add(probe, site, f.fact, `card Mutations block (${f.via})`, R, f.value);
         const vr = after(/^Variants$/);
         if (vr) {
