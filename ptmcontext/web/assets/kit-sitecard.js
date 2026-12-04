@@ -754,7 +754,7 @@
       nh = K.prop.at(acc, s.id, pos, false);
     return all ? { all: all.kAll, nh: nh?.nh && nh.k !== all.kAll ? nh.k : null } : null;
   }
-  function changeCountsInner(c) {
+  function changeCountsInner(c, src = esc) {
     const letter = (c.seq || '')[c.pos - 1] || '',
       nm = residueName(letter);
     return CCN.map((x) => {
@@ -766,8 +766,8 @@
       const head = t
         ? `${v
             .map((r) => `<b>${esc(letter + c.shown(c.pos) + r.alt)}</b>${r.n > 1 ? ' ×' + int(r.n) : ''}`)
-            .join(', ')} <span class="muted">in ${int(t)} ${esc(t === 1 ? unit[0] : unit[1])} (${esc(x.label)})</span>`
-        : `<span class="muted">no change in ${esc(unit[1])} (${esc(x.label)})</span>`;
+            .join(', ')} <span class="muted">in ${int(t)} ${esc(t === 1 ? unit[0] : unit[1])} (${src(x.label)})</span>`
+        : `<span class="muted">no change in ${esc(unit[1])} (${src(x.label)})</span>`;
       return (
         `<div>${head}<br><span class="muted small">${t ? `at this ${esc(nm)}: ${int(t)} · ` : ''}` +
         `${sc?.nh != null ? `without hypermutated: ${int(sc.nh)} · ` : ''}` +
@@ -776,14 +776,14 @@
     }).join('');
   }
   // the counts are redrawn in place once the protein's samples are in
-  function changeCounts(c) {
+  function changeCounts(c, src = esc) {
     const id = `${c.acc}:${c.pos}`;
     if (CCN.length && K.prop && K.prop.peek(c.acc) === undefined)
       K.prop.load(c.acc).then(() => {
         const el = document.querySelector(`[data-cc-host="${CSS.escape(id)}"]`);
-        if (el) el.innerHTML = changeCountsInner(c);
+        if (el) el.innerHTML = changeCountsInner(c, src);
       });
-    return `<div data-cc-host="${esc(id)}">${changeCountsInner(c)}</div>`;
+    return `<div data-cc-host="${esc(id)}">${changeCountsInner(c, src)}</div>`;
   }
   // ---- variants at residues from per-variant tables (card.variant_counts): the count at a residue beside the protein's
   // average per residue of the same kind, as the change counts above. A table lists one row per variant (site_table).
@@ -953,7 +953,8 @@
           };
           detailSubs.push(fn);
         });
-  function variantCounts(c) {
+  // src: a function that writes a source's label as html (a link); the label escaped when it is not given
+  function variantCounts(c, src = esc) {
     const letter = (c.seq || '')[c.pos - 1] || '',
       nm = residueName(letter);
     return siteVariants(c.tb, c.pos)
@@ -961,7 +962,7 @@
         const b = changeAvg(c.tb, x, letter),
           cond = hot ? variantConditions(c.tb, c.acc, x, c.pos) : [];
         return (
-          `<div><b>${esc(x.label)}</b>: ${esc(variantWords(x, n, hot))} <span class="muted small">· protein average per ${esc(nm)}: ${avgText(b?.per)}</span>` +
+          `<div><b>${src(x.label)}</b>: ${esc(variantWords(x, n, hot))} <span class="muted small">· protein average per ${esc(nm)}: ${avgText(b?.per)}</span>` +
           (cond === null
             ? '<br><span class="muted small">Loading conditions…</span>'
             : cond.length
@@ -972,9 +973,9 @@
       })
       .join('');
   }
-  function changes(c) {
+  function changes(c, src = esc) {
     const cs = C.changes || [];
-    if (!cs.length) return changeCounts(c);
+    if (!cs.length) return changeCounts(c, src);
     const parts = cs
       .map((x) => {
         const vals = attrVals(c, x.attribute);
@@ -984,7 +985,7 @@
           unit = x.unit || ['', ''];
         return `${vals.map((v, i) => `<b>${esc(renumber(c, v))}</b>${+n[i] > 1 ? ' ×' + int(n[i]) : ''}`).join(', ')}${
           tot ? ` <span class="muted">` + `in ${int(tot)} ${esc(tot === 1 ? unit[0] : unit[1])}</span>` : ''
-        } <span class="muted">(${esc(x.label)})</span>`;
+        } <span class="muted">(${src(x.label)})</span>`;
       })
       .filter(Boolean);
     return parts.length

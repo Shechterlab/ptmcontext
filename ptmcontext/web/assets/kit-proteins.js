@@ -476,6 +476,7 @@
     byName: (name) => P_SYM[String(name || '').toUpperCase()] || '',
     summaryAt,
     mutationRows,
+    srcLink,
     loadUni,
     uniLoaded: (acc) => !!UNI[acc]?.done,
     loadUni,
@@ -794,42 +795,13 @@
         f.location?.end?.value === m[0] &&
         ['Modified residue', 'Natural variant', 'Mutagenesis', 'Cross-link'].includes(f.type)
     );
-    const pm = (f) => [...new Set((f.evidences || []).filter((e) => e.source === 'PubMed').map((e) => e.id))];
     const near = nearestOf(rec, m[0]),
       pl = plddtAt(p, m[0]);
-    const featLine = (f) => {
-      const alt = f.alternativeSequence
-        ? `${f.alternativeSequence.originalSequence || ''}${shownPos(p, m[0])}${(
-            f.alternativeSequence.alternativeSequences || []
-          ).join('/')}`
-        : '';
-      const snp = [...new Set((f.featureCrossReferences || []).filter((x) => x.database === 'dbSNP').map((x) => x.id))];
-      const desc = String(f.description || '')
-        .replace(/;?\s*dbSNP:rs\d+/g, '')
-        .trim();
-      return `${esc(f.type)}${alt ? ' <b>' + esc(alt) + '</b>' : ''}${desc ? ': ' + esc(desc) : ''}${
-        snp.length
-          ? ' · ' +
-            snp
-              .map(
-                (id) =>
-                  `<a href="https://www.ncbi.nlm.nih.gov/snp/${esc(id)}" target="_blank" ` +
-                  `rel="noopener">${esc(id)}</a>`
-              )
-              .join(', ')
-          : ''
-      }${
-        f.featureId
-          ? ` · <a href="https://www.uniprot.org/uniprotkb/${esc(p.acc)}/entry#disease_variants" ` +
-            `target="_blank" rel="noopener">${esc(f.featureId)}</a>`
-          : ''
-      }${pm(f).length ? ' (PubMed ' + K.papers.links(K.papers.ids(pm(f))) + ')' : ''}`;
-    };
+    const featLine = (f) => uniFeatLine(p, m[0], f);
     const kv = (dt, dd, tip) =>
       dd ? `<div><dt${tip ? ` title="${esc(tip)}"` : ''}>${dt}</dt><dd>${dd}</dd></div>` : '';
     // both front ends put the variants first: UniProt's natural variants at this residue (disease named), then the site's changes in cancers
-    const uniShow = uniAt.filter((f) => f.type !== 'Natural variant'),
-      uniVar = uniAt.filter((f) => f.type === 'Natural variant');
+    const uniShow = uniAt.filter((f) => f.type !== 'Natural variant');
     const ready = !!PV.tb,
       wait = '<span class="muted">loading…</span>';
     const tagged = new Set(K.shown?.on ? [...(K.shown.cfg.tests?.attributes || []), ...(K.shown.cfg.also || [])] : []);
@@ -960,14 +932,6 @@
     const varBlock =
       `<details class="sc-vars" id="sc-variants" data-sc-group="variants"${scOpen('variants') ? ' open' : ''} aria-label="Mutations at ${esc(siteOf(p, m[0]))}"><summary><h4>Mutations at ${esc(siteOf(p, m[0]))}</h4></summary><dl ` +
       `class="sc-kv">` +
-      kv(
-        'UniProt variants',
-        PV.uniJson
-          ? uniVar.length
-            ? uniVar.map(featLine).join('<br>')
-            : '<span class="muted">none reported at this residue</span>'
-          : `<span class="muted">${PV.uniFailed ? 'UniProt did not answer' : 'Loading from UniProt…'}</span>`
-      ) +
       mutRows(c, ready, true, p, m[0]) +
       '</dl></details>';
     const sumHtml = ready
@@ -1316,18 +1280,78 @@
   // observed/expected line of each source. The site card and the Mutations page's selected sites both call this, so they cannot
   // drift; each label opens the Mutations page at the site. button: the card's "Add to my tested sites".
   const mutHref = (acc, pos) => K.link('mutations', '', { q: `${acc}:${K.prot.siteLabel(acc, pos)}` });
+  // a source's name as a link to the Mutations page with the site selected and that source's view chosen; the plain name for a word
+  // that names no source of the page
+  function srcLink(label, acc, pos, id) {
+    const v = K.mut?.srcView?.(id, label);
+    return v
+      ? `<a href="${esc(K.link('mutations', '', { q: `${acc}:${K.prot.siteLabel(acc, pos)}`, ...v }))}">${esc(label)}</a>`
+      : esc(label);
+  }
+  const uniPm = (f) => [...new Set((f.evidences || []).filter((e) => e.source === 'PubMed').map((e) => e.id))];
+  // UniProt's line of one feature (a natural variant, a modified residue) at a site
+  function uniFeatLine(p, pos, f) {
+    const alt = f.alternativeSequence
+      ? `${f.alternativeSequence.originalSequence || ''}${shownPos(p, pos)}${(
+          f.alternativeSequence.alternativeSequences || []
+        ).join('/')}`
+      : '';
+    const snp = [...new Set((f.featureCrossReferences || []).filter((x) => x.database === 'dbSNP').map((x) => x.id))];
+    const desc = String(f.description || '')
+      .replace(/;?\s*dbSNP:rs\d+/g, '')
+      .trim();
+    return `${esc(f.type)}${alt ? ' <b>' + esc(alt) + '</b>' : ''}${desc ? ': ' + esc(desc) : ''}${
+      snp.length
+        ? ' · ' +
+          snp
+            .map(
+              (id) =>
+                `<a href="https://www.ncbi.nlm.nih.gov/snp/${esc(id)}" target="_blank" ` +
+                `rel="noopener">${esc(id)}</a>`
+            )
+            .join(', ')
+        : ''
+    }${
+      f.featureId
+        ? ` · <a href="https://www.uniprot.org/uniprotkb/${esc(p.acc)}/entry#disease_variants" ` +
+          `target="_blank" rel="noopener">${esc(f.featureId)}</a>`
+        : ''
+    }${uniPm(f).length ? ' (PubMed ' + K.papers.links(K.papers.ids(uniPm(f))) + ')' : ''}`;
+  }
+  // the card's "UniProt variants" row: UniProt's natural variants at the residue, read once per protein (the card's call)
+  function uniVarRow(p, pos) {
+    const j = uniOf(p.acc),
+      failed = p.acc === PV.acc ? PV.uniFailed : UNI[p.acc]?.done && !j;
+    if (!j && p.acc !== PV.acc && !UNI[p.acc]?.p) loadUni(p.acc).then(() => K.render());
+    const vs = (j?.features || []).filter(
+      (f) => f.type === 'Natural variant' && f.location?.start?.value === pos && f.location?.end?.value === pos
+    );
+    return (
+      `<div><dt>UniProt variants</dt><dd>` +
+      (j
+        ? vs.length
+          ? vs.map((f) => uniFeatLine(p, pos, f)).join('<br>')
+          : '<span class="muted">none reported at this residue</span>'
+        : `<span class="muted">${failed ? 'UniProt did not answer' : 'Loading from UniProt…'}</span>`) +
+      `</dd></div>`
+    );
+  }
   function mutRows(c, ready, button, p, pos) {
     const wait = '<span class="muted">loading…</span>',
       acc = p.acc,
+      // on the card a label opens the Mutations page at the site; on that page it opens the card at this block
+      to = button ? mutHref(acc, pos) : K.link('protein', `${acc}/${pos}`, { open: 'sc-variants' }),
+      srcOf = (label) => srcLink(label, acc, pos),
       row = (dt, dd, tip) =>
         dd
-          ? `<div><dt${tip ? ` title="${esc(tip)}"` : ''}><a href="${esc(mutHref(acc, pos))}">${dt}</a></dt><dd>${dd}</dd></div>`
+          ? `<div><dt${tip ? ` title="${esc(tip)}"` : ''}><a href="${esc(to)}">${dt}</a></dt><dd>${dd}</dd></div>`
           : '';
     return (
+      uniVarRow(p, pos) +
       ((CC.changes || []).length || (CC.change_counts || []).length
-        ? row(esc(CL_WORDS.changes), ready ? K.card.changes(c) : wait)
+        ? row(esc(CL_WORDS.changes), ready ? K.card.changes(c, srcOf) : wait)
         : '') +
-      ((CC.variant_counts || []).length ? row(esc(CL_WORDS.germline), ready ? K.card.variants(c) : wait) : '') +
+      ((CC.variant_counts || []).length ? row(esc(CL_WORDS.germline), ready ? K.card.variants(c, srcOf) : wait) : '') +
       // one line: this site's O/E (changes seen over changes expected from its codon) and q in each source
       (K.prop
         ? row(

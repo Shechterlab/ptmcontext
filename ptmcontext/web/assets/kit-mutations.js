@@ -44,6 +44,8 @@
     genes: [],
     res: {},
     note: '',
+    pick: false, // the address names a source's view: the site's row there is marked (the page keeps it marked as it redraws)
+    land: false, // and scrolled to once
   };
   const VIEWS = ['ranked', 'oncoprint', 'clinvar', 'waterfall'];
   const MAX_CHOSEN = 20,
@@ -79,6 +81,8 @@
     M.listText = String(p.get('ml') || '').slice(0, 60000); // ml: a pasted list of genes, accessions and sites (lines joined by ;)
     M.labels = list(p.get('wl'), MAX_LABELS).map((x) => x.key);
     M.genes = K.prop.geneWords(p.get('wg')); // wg: the genes highlighted on the waterfall
+    // an address that names a source's view (a link from a site card's source name): the site's row there is marked and scrolled to once
+    M.pick = M.land = p.has('ms') || p.get('mv') === 'clinvar';
   });
   const keyOut = (key) => {
     const [acc, pos] = key.split(':'),
@@ -1554,7 +1558,23 @@
     ]
   );
   // for a site card: a button that adds the site to the tested sites
+  // the view that holds a source's own rows, as address parameters: the ranked table of a source with one (Source and View
+  // controls), the ClinVar view for ClinVar; null for a word that names no source of this page. word: a source's label or id.
+  const SRC_WORDS = [
+    ['tcga', /tcga/i],
+    ['depmap', /depmap/i],
+    ['clinvar', /clinvar/i],
+    ['gnomad', /gnomad/i],
+  ];
+  function srcView(...words) {
+    const hit = SRC_WORDS.find(([, re]) => words.some((w) => re.test(String(w || ''))));
+    if (!hit) return null;
+    if (hit[0] === 'clinvar') return PR.cv ? { mv: 'clinvar' } : null;
+    const s = SRC.find((x) => hit[1].test(x.id) || hit[1].test(x.label || ''));
+    return s ? { mv: 'ranked', ms: s.id } : null;
+  }
   K.mut = {
+    srcView,
     addButton: (acc, pos) =>
       `<button type="button" class="btn small" data-mu-add="${esc(acc)}:${pos}"${M.chosen.includes(`${acc}:${pos}`) ? ' disabled' : ''}>${M.chosen.includes(`${acc}:${pos}`) ? 'Already in my tested sites' : 'Add to my tested sites'}</button>`,
   };
@@ -1695,6 +1715,7 @@
       return `<section class="mu-rank" data-mu-rank="${esc(s.id)}">${head}<p class="muted small">${
         l.n ? `No ${esc(W.mark)} of the selection has a test here.` : `The selection has no ${esc(W.marks)}.`
       }</p></section>`;
+    const mark = M.pick && shown.length === 1 && M.view === 'ranked'; // the one listed site of a selection that a source link named
     const noted = new Set(); // the note on a protein's enriched residues is said once, on its first row
     const body = shown
       .map((r) => {
@@ -1703,7 +1724,7 @@
             ? (noted.add(r.acc), `<br><span class="small muted">${esc(K.prop.hotNote(r.acc, r.hot, s.id))}</span>`)
             : '';
         return (
-          `<tr class="mu-go${r.qq < RING_Q ? '' : ' mu-faint'}" data-mu-go="${esc(r.acc)}:${r.pos}"><td>${esc(geneOf(r.acc))}${note}</td>` +
+          `<tr class="mu-go${r.qq < RING_Q ? '' : ' mu-faint'}"${mark && s.id === M.src ? ' aria-current="true"' : ''} data-mu-go="${esc(r.acc)}:${r.pos}"><td>${esc(geneOf(r.acc))}${note}</td>` +
           `<td><a href="${esc(K.link('protein', `${r.acc}/${r.pos}`))}">${esc(siteOnly(r))}</a>${
             uniNote(r.acc, r.pos, r.res) ? `<span class="muted small">${esc(uniNote(r.acc, r.pos, r.res))}</span>` : ''
           }</td>` +
@@ -1910,7 +1931,7 @@
     const tr = shown
       .map(
         (r) =>
-          `<li class="mu-cvr"><span class="mu-site"><a href="${esc(K.link('protein', `${r.acc}/${r.pos}`))}">${esc(siteName(r.acc, r.pos, r.res))}</a>${
+          `<li class="mu-cvr"${M.pick && shown.length === 1 ? ' aria-current="true"' : ''}><span class="mu-site"><a href="${esc(K.link('protein', `${r.acc}/${r.pos}`))}">${esc(siteName(r.acc, r.pos, r.res))}</a>${
             uniNote(r.acc, r.pos, r.res) ? `<span class="muted small">${esc(uniNote(r.acc, r.pos, r.res))}</span>` : ''
           }</span><span class="num mu-all" title="Variants at this ${esc(W.mark)}">${int(r.vs.length)}</span><span class="mu-chipset">` +
           g.cols
@@ -2303,6 +2324,16 @@
     inspect(Math.max(0, Math.min(n - 1, i)));
   });
   // controls
+  // the site's row in the source's table (or the ClinVar list) is marked as the table draws; the page scrolls to it as the tables fill in
+  // (each redraw moves it), until the reader scrolls or presses a key
+  const stopLand = () => (M.land = false);
+  for (const ev of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(ev, stopLand, { passive: true });
+  (K.afterRender ||= []).push(() => {
+    if (!M.land || S.view !== 'mutations') return;
+    document
+      .querySelector('#view .mu-go[aria-current], #view .mu-cvr[aria-current]')
+      ?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  });
   K.clicks.push(
     ['[data-mu-view]', (b) => ((M.view = b.dataset.muView), (M.cell = ''), K.writeHash?.(), K.render())],
     ['[data-mu-src]', (b) => ((M.src = b.dataset.muSrc), (M.group = ''), K.render())],
@@ -2479,7 +2510,7 @@
   st.id = 'kit-mutations-css';
   st.textContent = [
     ':root{--onc-1:#2a78d6;--onc-2:#eb6834;--onc-3:#1baf7a;--wf-hot:#e34948;--wf-cold:#2a78d6;--wf-mid:#f0efec}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--onc-1:#3987e5;--onc-2:#d95926;--onc-3:#199e70;--wf-hot:#e66767;--wf-cold:#3987e5;--wf-mid:#383835}}:root[data-theme="dark"]{--onc-1:#3987e5;--onc-2:#d95926;--onc-3:#199e70;--wf-hot:#e66767;--wf-cold:#3987e5;--wf-mid:#383835}',
-    '.mu-tiles{margin:.8rem 0}.mu-sig,.mu-why,.mu-more{margin:.5rem 0;max-width:60rem}.mu-skel{min-height:26rem}.mu-end{justify-content:flex-end}.mu-linkbtn{border:0;background:none;color:var(--accent);cursor:pointer;font:inherit;text-decoration:underline;padding:0}.mu-rank{margin:1.2rem 0;max-width:720px}.mu-rank h3{margin:.2rem 0}.mu-rank p{margin:.1rem 0}.mu-rt .num{text-align:right;font-variant-numeric:tabular-nums}.mu-rt td:first-child{min-width:8rem}@media (max-width:600px){.mu-rt td:first-child{min-width:0}.mu-rt th,.mu-rt td{padding-left:.35rem;padding-right:.35rem}.mu-rt .mu-ex{display:none}}.mu-go{cursor:pointer}.mu-go:hover td{background:var(--surface-2)}.mu-faint td{opacity:.62}.mu-list label{font-weight:600}.mu-lt .num,.mu-rt .num{text-align:right}',
+    '.mu-tiles{margin:.8rem 0}.mu-sig,.mu-why,.mu-more{margin:.5rem 0;max-width:60rem}.mu-skel{min-height:26rem}.mu-end{justify-content:flex-end}.mu-linkbtn{border:0;background:none;color:var(--accent);cursor:pointer;font:inherit;text-decoration:underline;padding:0}.mu-rank{margin:1.2rem 0;max-width:720px}.mu-rank h3{margin:.2rem 0}.mu-rank p{margin:.1rem 0}.mu-rt .num{text-align:right;font-variant-numeric:tabular-nums}.mu-rt td:first-child{min-width:8rem}@media (max-width:600px){.mu-rt td:first-child{min-width:0}.mu-rt th,.mu-rt td{padding-left:.35rem;padding-right:.35rem}.mu-rt .mu-ex{display:none}}.mu-go{cursor:pointer}.mu-go:hover td,.mu-go[aria-current] td,.mu-cvr[aria-current]{background:var(--surface-2)}.mu-faint td{opacity:.62}.mu-list label{font-weight:600}.mu-lt .num,.mu-rt .num{text-align:right}',
     '.mu-cv{max-width:100%}.mu-cvl{list-style:none;margin:0;padding:0}.mu-cvh,.mu-cvr{display:grid;grid-template-columns:minmax(6rem,max-content) 3rem minmax(0,1fr);gap:.2rem .7rem;align-items:start}.mu-cvh{font-size:.78rem;font-weight:600;color:var(--muted);border-bottom:1px solid var(--line-strong);padding:.3rem 0}.mu-cvr{padding:.35rem 0;border-bottom:1px solid var(--line)}.mu-cvr .mu-site{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}.mu-cvr .mu-all,.mu-cvh .num{text-align:right}.mu-all{color:var(--muted);font-variant-numeric:tabular-nums}.mu-chipset{display:flex;flex-wrap:wrap;gap:.25rem}.mu-cell{border:1px solid var(--line);border-radius:999px;padding:.12rem .6rem;font:inherit;font-size:.8rem;color:var(--ink);cursor:pointer;text-align:left}.mu-cell b{font-variant-numeric:tabular-nums}.mu-cell:hover,.mu-cell:focus-visible,.mu-cell[aria-pressed=true]{outline:2px solid var(--ink)}.mu-sw{display:inline-block;width:18px;height:12px;border:1px solid var(--line-strong);vertical-align:-1px;margin-right:4px}.mu-cvd{margin:.8rem 0}.mu-cvd h4{margin:.2rem 0}.mu-cvd ul{margin:.3rem 0;padding-left:1.1rem;font-size:.9rem}@media (max-width:600px){.mu-cvh,.mu-cvr{grid-template-columns:minmax(0,1fr) 3rem}.mu-cvh span:nth-child(3){display:none}.mu-chipset{grid-column:1/-1}}',
     '.mu-bar{display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;margin:.8rem 0}.mu-ctl{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center}',
     '.mu-ct{display:inline-flex;align-items:center;gap:.4rem}.mu-ct select{font:inherit;padding:.25rem .4rem;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--ink);max-width:14rem}',

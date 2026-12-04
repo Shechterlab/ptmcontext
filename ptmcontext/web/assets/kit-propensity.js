@@ -421,7 +421,7 @@
           v.pl != null && v.o < 1 ? `; fewer than expected: p ${fq(v.pl)}${v.ql != null ? `, q ${fq(v.ql)}` : ''}` : '';
         const text = tip(acc, s.id, pos, '', v.k).replace(/^ · /, '');
         return (
-          `<span class="pr-s" title="${esc(text)}"><b>${esc(s.label)}</b> ${kOE(s.id, v)}` +
+          `<span class="pr-s" title="${esc(text)}"><b>${K.prot?.srcLink?.(s.label, acc, pos, s.id) ?? esc(s.label)}</b> ${kOE(s.id, v)}` +
           `<span class="muted"> (${esc(q)}${low}${v.u && !desc(s.id) ? ', no matching coding sequence' : ''})</span>` +
           (v.hot ? `<span class="muted pr-hot"> · ${esc(hotNote(acc, v.hot, s.id))}</span>` : '') +
           `</span>`

@@ -237,3 +237,30 @@ def test_the_mutations_block_is_read_the_same_from_the_card_and_the_mutations_pa
 def test_the_audit_opens_the_mutations_page_at_the_probe_site():
     src = SCRIPT.read_text()
     assert 'mut: `#mutations?q=${acc}:${site}`' in src and 'mutFacts(mp.block)' in src
+
+
+@needs_node
+def test_the_row_a_source_link_lands_on_is_read_as_the_cards_facts():
+    code = (
+        'const {landedFacts,srcKeyOf,fq}=require(%r);'
+        'console.log(JSON.stringify({k:["TCGA","DepMap","gnomAD","ClinVar","x"].map(srcKeyOf),'
+        'a:landedFacts("tcga","H4\\tR3 (UniProt R4)\\t6\\t2.8\\t1.00\\t2.1","H4","R3",[{site:"R3 (UniProt R4)",p_more:"0.0171"}]),'
+        'g:landedFacts("gnomad","H4\\tR3\\t40\\t1.9\\t0.13\\t22","H4","R3",[{site:"R3",p_more:"0.5"}]),'
+        'b:landedFacts("tcga","H4\\tR3\\t6\\t0.5\\t1.00\\t2.1","H4","R3",[{site:"R3",p_more:""}]),'
+        'f:[0.0171,0.00014,0.0499,0.31,0].map(fq)}))' % str(SCRIPT)
+    )
+    out = json.loads(subprocess.run(['node', '-e', code], capture_output=True, text=True, check=True).stdout)
+    assert out['k'] == ['tcga', 'depmap', 'gnomad', 'clinvar', None]
+    a = {f['fact']: f['value'] for f in out['a']}
+    assert a == {'tcga_filtered': 6, 'oe_tcga': '2.8', 'q_tcga': '1.00', 'p_tcga': '0.017'}
+    # the gnomAD table ranks the lower tail: its q and p are not the card's
+    assert {f['fact']: f['value'] for f in out['g']} == {'gnomad': 40, 'oe_gnomad': '1.9'}
+    # a blank p in the download (the release keeps the upper-tail p for a site with more than expected) is not read as 0
+    assert 'p_tcga' not in {f['fact'] for f in out['b']}
+    assert out['f'] == ['0.017', '1.4e−4', '< 0.05', '0.31', '< 1e−300']
+
+
+def test_the_audit_follows_each_source_link_of_the_card():
+    src = SCRIPT.read_text()
+    assert 'sc.querySelectorAll(\'#sc-variants dd a[href^="#mutations"]\')' in src
+    assert 'landedFacts(key, st.row, gene, site, tsv)' in src and "'linked_source_' + key" in src
