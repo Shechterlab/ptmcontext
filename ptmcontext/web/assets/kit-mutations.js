@@ -1673,13 +1673,16 @@
     if (g) return `Tested: ${n} ${esc(W.marks)} with a test for fewer ${esc(s.unit?.[1] || 'variants')} than expected.`;
     return `Tested: ${n} ${esc(W.marks)} changed in at least one ${esc(s.unit?.[0] || 'sample')}.`;
   }
+  const fewRows = (l) => !!K.few?.active(l.n) && l.rows.length > 0 && l.rows.length <= K.few.MAX;
   function rankSection(l) {
     const { s, rows, sig } = l,
       title = rankTitle(s),
       all = !!M.all[s.id],
       sigRows = rows.filter((r) => r.qq < RING_Q),
-      shown = all ? rows.slice(0, RANK_N) : sigRows.slice(0, RANK_MORE),
-      canTop = sig < RANK_N && rows.length > sig;
+      // a small selection lists every tested site of it (the rows of q of 0.05 or more lighter), so each selected site is there
+      few = !all && fewRows(l),
+      shown = all ? rows.slice(0, RANK_N) : few ? rows : sigRows.slice(0, RANK_MORE),
+      canTop = !few && sig < RANK_N && rows.length > sig;
     const head =
       `<div class="mu-top"><div><h3>${esc(title)}</h3><p class="small">${
         sig
@@ -1717,7 +1720,9 @@
         ? `<p class="small"><button type="button" class="btn small" data-mu-all="${esc(s.id)}" aria-expanded="${all}">${all ? 'Show only q &lt; 0.05' : `Show the top ${RANK_N} by p`}</button>${
             all ? ` <span class="muted">Rows with q of 0.05 or more are lighter.</span>` : ''
           }</p>`
-        : '') +
+        : few && shown.length > sig
+          ? `<p class="small muted">Rows with q of 0.05 or more are lighter.</p>`
+          : '') +
       (!all && sig > shown.length
         ? `<p class="small muted">${int(shown.length)} of ${int(sig)} shown; the download has all.</p>`
         : '') +
@@ -2069,7 +2074,7 @@
         sites =
           l && l.rows.length
             ? `${int(l.sig)} of ${int(l.rows.length)}` +
-              (!l.sig && !M.all[l.s.id]
+              (!l.sig && !M.all[l.s.id] && !fewRows(l)
                 ? ` <button type="button" class="mu-linkbtn" data-mu-all="${esc(l.s.id)}" aria-expanded="false">Show the top ${RANK_N} by p</button>`
                 : '')
             : '–';
@@ -2169,7 +2174,7 @@
       const c = few ? null : chartCard(m, true);
       answer = (c ? c.html : '') + sourceTable(lists) + (c ? c.forms : '');
       body = lists
-        .filter((l) => l.sig || M.all[l.s.id])
+        .filter((l) => l.sig || M.all[l.s.id] || fewRows(l))
         .map(rankSection)
         .join('');
     } else if (V === 'clinvar') {

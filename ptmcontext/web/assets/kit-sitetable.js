@@ -514,6 +514,11 @@
         );
       if (vtb && K.card.vc.entries.length) facts.push({ text: K.card.vc.line(vtb, acc, pos) });
       if (mode !== 'variants' && hot.length) facts.push({ text: 'hotspot', to: 'changes' });
+      // the site card's own mutations rows (changes, inherited variants, observed/expected), from the card's function
+      const mut =
+        mode === 'variants' && vtb && loaded
+          ? `<dl class="sc-kv">${K.prot.mutationRows(acc, pos, { m, tb: vtb, attr: attrOf(m), noLoad: true })}</dl>`
+          : '';
       const changes =
         src &&
         `<div class="st-mini">${src
@@ -528,7 +533,9 @@
         facts,
         sections:
           mode === 'variants'
-            ? []
+            ? mut
+              ? [{ id: 'mut', title: `Mutations at ${K.prot.siteLabel(acc, pos)}`, sum: '', body: mut, open: true }]
+              : []
             : [
                 {
                   id: 'changes',

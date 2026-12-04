@@ -192,3 +192,48 @@ def test_the_map_names_the_row_of_each_change_label_and_the_sites_download_has_t
     site = (REPO / 'sites' / 'methylarginine.yaml').read_text()
     for name in ('tcga_change_tumours', 'depmap_change_lines'):
         assert f'{{name: {name}, table: site, column: {name}}}' in site
+
+
+CARD_BLOCK = (
+    'In cancers\nR3C ×4, R3G ×2, R3K, R3Q, R3W in 9 tumors (TCGA)\n'
+    'at this arginine: 9 · without hypermutated: 6 · protein average per arginine: 4.9\n'
+    'R3L in 1 cell line (DepMap)\nat this arginine: 1\n'
+    'Inherited variants (ClinVar, gnomAD)\nClinVar: 6 variants, 0 pathogenic or likely pathogenic\ngnomAD: 40 variants\n'
+    'Changes vs expected\nTCGA 6 observed changes (9 in all) · observed/expected 2.8 (p 0.017, q 1.00) · '
+    'DepMap 1 observed change · observed/expected 1.4 (p 0.53, q 1.00) · '
+    'ClinVar 6 observed variants · observed/expected 1.4 (count only) · '
+    'gnomAD 40 observed variants · observed/expected 1.9 (p 1.4e−4, q 0.13)'
+)
+
+
+@needs_node
+def test_the_mutations_block_is_read_the_same_from_the_card_and_the_mutations_page():
+    code = (
+        'const {mutFacts,rankedRows}=require(%r);'
+        'console.log(JSON.stringify({m:mutFacts(%s),r:rankedRows(%s,"H4","R3")}))'
+        % (
+            str(SCRIPT),
+            json.dumps(CARD_BLOCK),
+            json.dumps(
+                'gnomAD variants, ranked by p\nH4\tR3 (UniProt R4)\t40\t1.9\t1.00\t22\t\nTumors (TCGA), ranked by p\nH4\tR3\t6\t2.8\t1.00\t2.1\t'
+            ),
+        )
+    )
+    out = json.loads(subprocess.run(['node', '-e', code], capture_output=True, text=True, check=True).stdout)
+    got = {(f['fact'], f['via']): f['value'] for f in out['m']}
+    assert got[('tcga_filtered', 'changes vs expected')] == 6
+    assert got[('tcga_all', 'changes vs expected (in all)')] == got[('tcga_all', 'in cancers')] == 9
+    assert got[('depmap_all', 'in cancers')] == 1 and got[('depmap_filtered', 'changes vs expected')] == 1
+    assert got[('gnomad', 'changes vs expected')] == got[('gnomad', 'inherited variants')] == 40
+    assert got[('clinvar', 'changes vs expected')] == got[('clinvar', 'inherited variants')] == 6
+    assert got[('oe_tcga', 'changes vs expected')] == '2.8' and got[('p_tcga', 'changes vs expected')] == '0.017'
+    assert got[('q_gnomad', 'changes vs expected')] == '0.13' and ('q_clinvar', 'changes vs expected') not in got
+    rows = {(f['fact']): f['value'] for f in out['r']}
+    # the gnomAD table ranks the lower tail, so its q is not the card's; its count and observed/expected are
+    assert rows['tcga_filtered'] == 6 and rows['oe_tcga'] == '2.8' and rows['q_tcga'] == '1.00'
+    assert rows['gnomad'] == 40 and rows['oe_gnomad'] == '1.9' and 'q_gnomad' not in rows
+
+
+def test_the_audit_opens_the_mutations_page_at_the_probe_site():
+    src = SCRIPT.read_text()
+    assert 'mut: `#mutations?q=${acc}:${site}`' in src and 'mutFacts(mp.block)' in src

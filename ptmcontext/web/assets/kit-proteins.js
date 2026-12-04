@@ -475,6 +475,7 @@
     // the listed protein a gene symbol (current, previous or alternative) names, else ''; never a free-text alias
     byName: (name) => P_SYM[String(name || '').toUpperCase()] || '',
     summaryAt,
+    mutationRows,
     loadUni,
     uniLoaded: (acc) => !!UNI[acc]?.done,
     loadUni,
@@ -967,18 +968,7 @@
             : '<span class="muted">none reported at this residue</span>'
           : `<span class="muted">${PV.uniFailed ? 'UniProt did not answer' : 'Loading from UniProt…'}</span>`
       ) +
-      ((CC.changes || []).length || (CC.change_counts || []).length
-        ? kv(esc(CL_WORDS.changes), ready ? K.card.changes(c) : wait)
-        : '') +
-      ((CC.variant_counts || []).length ? kv(esc(CL_WORDS.germline), ready ? K.card.variants(c) : wait) : '') +
-      // one line: this site's O/E (changes seen over changes expected from its codon) and q in each source
-      (K.prop
-        ? kv(
-            'Changes vs expected',
-            K.prop.siteLine({ acc: p.acc, pos: m[0] }) + (K.mut ? ' ' + K.mut.addButton(p.acc, m[0]) : ''),
-            'observed/expected: observed changes at this residue over those expected from its codon, with the q of the test; count only for ClinVar'
-          )
-        : '') +
+      mutRows(c, ready, true, p, m[0]) +
       '</dl></details>';
     const sumHtml = ready
       ? K.card.cardSummary(c, {
@@ -1322,6 +1312,46 @@
     }
     return uniIdx.get(j);
   };
+  // the rows of a site's mutations block that every page shows alike: the changes in cancers, the inherited variants, and the
+  // observed/expected line of each source. The site card and the Mutations page's selected sites both call this, so they cannot
+  // drift; each label opens the Mutations page at the site. button: the card's "Add to my tested sites".
+  const mutHref = (acc, pos) => K.link('mutations', '', { q: `${acc}:${K.prot.siteLabel(acc, pos)}` });
+  function mutRows(c, ready, button, p, pos) {
+    const wait = '<span class="muted">loading…</span>',
+      acc = p.acc,
+      row = (dt, dd, tip) =>
+        dd
+          ? `<div><dt${tip ? ` title="${esc(tip)}"` : ''}><a href="${esc(mutHref(acc, pos))}">${dt}</a></dt><dd>${dd}</dd></div>`
+          : '';
+    return (
+      ((CC.changes || []).length || (CC.change_counts || []).length
+        ? row(esc(CL_WORDS.changes), ready ? K.card.changes(c) : wait)
+        : '') +
+      ((CC.variant_counts || []).length ? row(esc(CL_WORDS.germline), ready ? K.card.variants(c) : wait) : '') +
+      // one line: this site's O/E (changes seen over changes expected from its codon) and q in each source
+      (K.prop
+        ? row(
+            'Changes vs expected',
+            K.prop.siteLine({ acc, pos }) + (button && K.mut ? ' ' + K.mut.addButton(acc, pos) : ''),
+            'observed/expected: observed changes at this residue over those expected from its codon, with the q of the test; count only for ClinVar'
+          )
+        : '')
+    );
+  }
+  // the same rows for a selected site of a protein that is not open: the mark's row and the protein's tables are given
+  function mutationRows(acc, pos, other) {
+    const p = byAcc[acc];
+    if (!p || !other?.tb || !other.m) return '';
+    // the card reads the residue letter from the protein's sequence; a selected mark's own letter stands at its position
+    const seq = ' '.repeat(pos - 1) + (K.markRes?.(other.m) || '');
+    return mutRows(
+      cardCtx(p, { seq }, other.m, other.tb, other.attr, { pos, window: other.m[4] }),
+      true,
+      false,
+      p,
+      pos
+    );
+  }
   // the summary items (writer, variants, conservation) of one site of the open protein, or null until its tables are in
   // For a protein that is not open (a small selection's cards), the caller gives the mark's row and the protein's tables;
   // its UniProt entry is read once (loadUni) and the items are the same.

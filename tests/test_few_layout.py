@@ -32,3 +32,17 @@ console.log(JSON.stringify({{ html, small: K.few.active(3), big: (testable = tru
     assert 'data-open-fold="few-a-1-none"' not in h and '<span class="few-chip">gone</span>' in h
     assert 'Showing the first 1 of 3.' in h
     assert out['small'] and not out['big'] and out['bigUntestable'] and not out['none']
+
+
+def test_a_section_can_start_open_and_the_mutations_rows_come_from_the_cards_function():
+    few = (ASSETS / 'kit-few.js').read_text()
+    assert '!!x.open' in few
+    prot = (ASSETS / 'kit-proteins.js').read_text()
+    # the card and the Mutations page's selected sites draw the rows with one function, each label linking to the Mutations page
+    assert prot.count('mutRows(') == 3 and 'mutationRows,' in prot
+    assert "K.link('mutations', '', { q: `${acc}:${K.prot.siteLabel(acc, pos)}` })" in prot
+    table = (ASSETS / 'kit-sitetable.js').read_text()
+    assert 'K.prot.mutationRows(acc, pos,' in table and 'open: true' in table
+    mut = (ASSETS / 'kit-mutations.js').read_text()
+    # a small selection lists each tested site in the ranked tables, the rows of q of 0.05 or more lighter
+    assert 'fewRows(l)' in mut and 'l.sig || M.all[l.s.id] || fewRows(l)' in mut
