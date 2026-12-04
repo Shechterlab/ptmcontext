@@ -103,6 +103,19 @@ async function load(browser, route, open) {
   return { ctx, page, errors };
 }
 
+// a page that is still filling in (data arriving) is read when its text has stopped growing, for at most --wait more
+async function settle(page) {
+  let last = -1;
+  for (let t = 0; t < WAIT; t += 500) {
+    const n = await page
+      .evaluate(() => (document.querySelector('#view') || document.body).innerText.length)
+      .catch(() => -1);
+    if (n === last && n > 40) return;
+    last = n;
+    await page.waitForTimeout(500);
+  }
+}
+
 const READ = () => {
   const vis = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
   const view = document.querySelector('#view') || document.body;
@@ -440,6 +453,7 @@ async function backCheck(browser, start, links) {
     errors.length = 0;
     await page.evaluate((h) => (location.hash = h), l.href);
     await page.waitForTimeout(Math.max(1600, WAIT / 2));
+    await settle(page);
     await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {});
     if (/\?open=/.test(l.href)) await page.waitForTimeout(800);
     let r;
