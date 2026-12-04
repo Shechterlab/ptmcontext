@@ -1987,7 +1987,8 @@
                   "budget": {"type": "integer", "minimum": 1, "description": "link audit: minutes after which no new page is started (default 150)"},
                   "proteins": {"type": "string", "description": "export audits: comma-separated UniProt accessions to walk (default: the walk's own)"},
                   "selection": {"type": "string", "description": "export audits: the selection to walk (default: the walk's own)"},
-                  "consistency": {"type": "boolean", "description": "run the consistency audit (tools/audit/consistency.js) on this site in CI (default false); its probes are in tools/audit/consistency_probes.json"}
+                  "consistency": {"type": "boolean", "description": "run the consistency audit (tools/audit/consistency.js) on this site in CI (default false); its probes are in tools/audit/consistency_probes.json"},
+                  "phone_scroll": {"type": "boolean", "description": "run the phone sideways-scroll audit (tools/audit/phone_scroll.js) on this site in CI (default false); its probes are in tools/audit/consistency_probes.json"}
                 }
               }
             }

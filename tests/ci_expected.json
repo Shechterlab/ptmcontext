@@ -64,6 +64,20 @@
    "site": "phospho"
   }
  ],
+ "phone_scroll_matrix": [
+  {
+   "site": "methylarginine"
+  },
+  {
+   "site": "methyllysine"
+  },
+  {
+   "site": "phospho"
+  },
+  {
+   "site": "lysine"
+  }
+ ],
  "build_files": [
   "inputs/annotation/cdcode_condensates_2026-03-18.csv",
   "inputs/annotation/cdcode_protein_membership_v2.2.tsv",

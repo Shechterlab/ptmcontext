@@ -13,6 +13,7 @@ jobs:
       link_matrix: ${{ steps.plan.outputs.link_matrix }}
       export_matrix: ${{ steps.plan.outputs.export_matrix }}
       consistency_matrix: ${{ steps.plan.outputs.consistency_matrix }}
+      phone_scroll_matrix: ${{ steps.plan.outputs.phone_scroll_matrix }}
       audit_files: ${{ steps.plan.outputs.audit_files }}
       test_files: ${{ steps.plan.outputs.test_files }}
     steps:
@@ -220,3 +221,43 @@ jobs:
           python3 -m http.server 8851 --directory out/${{ matrix.site }}/web >/dev/null 2>&1 &
           sleep 2
           node tools/audit/consistency.js http://localhost:8851/index.html --explorer ${{ matrix.site }} --verbose
+
+  # No page of an explorer may scroll sideways on a phone: every tab, Interactions section, site card, protein page and Overview
+  # question page at 360, 390 and 430 px, with every fold and "Show all" button open (tools/audit/phone_scroll.js); a page wider
+  # than the screen fails the job and the log names the element. One job per site with website.ci.audit.phone_scroll, each
+  # building its site as the consistency job does.
+  phone-scroll:
+    needs: plan
+    name: phone-scroll (${{ matrix.site }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.phone_scroll_matrix) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: Shechterlab/PTM_Pipeline
+          ref: 07e0e88bba86a7b91c30e166d4cd01cffb9400ef  # PTM_Pipeline, the commit of data_pin.json; actions/checkout needs the full hash. The tag is v1.7.0 (checked by tools/check_data_pin.py); the hash is what is checked out
+          path: reference
+          sparse-checkout: ${{ needs.plan.outputs.audit_files }}
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -e packages/ptmstats -e .
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Phone scroll audit
+        env:
+          PTMCONTEXT_ROOT: reference
+        run: |
+          ptmc run sites/${{ matrix.site }}.yaml --root reference
+          ptmc web sites/${{ matrix.site }}.yaml
+          npm install --no-save playwright@1.63.0
+          for i in 1 2 3; do npx playwright install --with-deps chromium && break; [ "$i" = 3 ] && exit 1; sleep 60; done
+          python3 -m http.server 8861 --directory out/${{ matrix.site }}/web >/dev/null 2>&1 &
+          sleep 2
+          node tools/audit/phone_scroll.js http://localhost:8861/index.html --explorer ${{ matrix.site }} --verbose
