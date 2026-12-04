@@ -45,6 +45,9 @@
                          source's Source and View controls pressed (linked_source), marks the site's row in that source's ranked table (the ClinVar
                          view's list for ClinVar), and the row shows the card's count, observed/expected and q, and the table's download the card's p
                          (gnomAD ranks the lower tail: its q and p are not the card's)
+     site_partners       the site card's records summary ("28 partners, 26 papers") and the Interactions tab's chip for the same selected site
+     p_<source>          also the p_more of the Mutations page's ranked table download (TCGA), against the p the card's rows print
+     tile_more           an Overview tile's "+N more" and the classes the question's page outlines when it is opened from the link
      list_lengths        a number that summarizes a list equals the list's length ("Showing the first K of N", "All N protein partners",
                          "Writers or readers on record: K of N")
    Exit 1 on any mismatch; one line per mismatch on stderr: explorer | protein site | fact | views and their values | routes.
@@ -89,7 +92,13 @@ const show = (o) =>
   o.kind === 'set' ? `{${o.value.join(', ')}}${o.partial ? ' (at least)' : ''}${o.hidden ? ` +${o.hidden} hidden` : ''}` : String(o.value);
 
 /* two observations of one fact agree: numbers and text are equal; sets are equal, or a partial set lies inside the other */
+const pnum = (x) => {
+  const v = parseFloat(String(x == null ? '' : x).replace('\u2212', '-'));
+  return Number.isFinite(v) ? +v.toPrecision(2) : null;
+};
 function agree(a, b) {
+  // a p value is read to the two digits the pages print: a download's 0.6397 and the page's 0.64 are one value; a blank is none
+  if (a.kind === 'p' || b.kind === 'p') return pnum(a.value) !== null && pnum(a.value) === pnum(b.value);
   if (a.kind === 'set' && b.kind === 'set') {
     const sa = new Set(a.value),
       sb = new Set(b.value);
@@ -174,6 +183,29 @@ function landedFacts(key, rowText, gene, site, tsvRows) {
   return out;
 }
 
+/* The card's records summary "28 partners, 26 papers · ..." as the number of partners, and the Interactions tab's chip "28 partners"
+   (chips: the texts of its few-site chips): null where the view has no such line. */
+const cardPartners = (text) => {
+  const m = /(\d[\d,]*) partners?, \d[\d,]* papers?/.exec(String(text || ''));
+  return m ? toNum(m[1]) : null;
+};
+const chipPartners = (chips) => {
+  const m = (chips || []).map((c) => /^(\d[\d,]*) partners?$/.exec(clean(c))).find(Boolean);
+  return m ? toNum(m[1]) : null;
+};
+
+/* The p_more of one site in a ranked table's download (gene and site columns, p_more or p_fewer): the text of the cell, '' when blank; null when the site is not in it. */
+function tsvP(text, gene, site) {
+  const rows = String(text || '').split('\n').filter((l) => l && !l.startsWith('#'));
+  const head = (rows[0] || '').split('\t'),
+    ig = head.indexOf('gene'),
+    is = head.indexOf('site'),
+    ip = head.indexOf('p_more');
+  if (ig < 0 || is < 0 || ip < 0) return null;
+  const r = rows.slice(1).map((l) => l.split('\t')).find((v) => v[ig] === gene && v[is] === site);
+  return r ? clean(r[ip]) : null;
+}
+
 /* One site's row in the Mutations page's ranked tables: the heading names the source, the row reads "GENE<tab>SITE ...<tab>k<tab>O/E<tab>q<tab>expected". */
 function rankedRows(text, gene, site) {
   const out = [],
@@ -230,7 +262,7 @@ function compare(observations) {
 const line = (m) =>
   `${m.explorer} | ${m.key} | ${m.fact} | ${m.views.map((v) => `${v.view}: ${v.value}`).join(' vs ')} | ${[...new Set(m.views.map((v) => v.route))].join(' ; ')}`;
 
-module.exports = { compare, splitNames, agree, line, mutFacts, rankedRows, landedFacts, srcKeyOf: SRCKEY, fq };
+module.exports = { compare, splitNames, agree, line, mutFacts, rankedRows, landedFacts, srcKeyOf: SRCKEY, fq, cardPartners, chipPartners, tsvP };
 
 /* ---------- the run ---------- */
 function run() {
@@ -249,6 +281,11 @@ const opt = (k) => {
 const flag = (k) => args.includes('--' + k);
 const finish = (observations, extra) => {
   const mismatches = compare(observations);
+  if (flag('verbose')) {
+    const n = {};
+    for (const o of observations) n[o.fact] = (n[o.fact] || 0) + 1;
+    console.error('facts: ' + Object.entries(n).map(([k, v]) => `${k} ${v}`).join(', '));
+  }
   const report = { observations: observations.length, mismatches, ...extra };
   if (opt('out')) fs.writeFileSync(opt('out'), JSON.stringify(report, null, 1));
   else console.log(JSON.stringify(report, null, 1));
@@ -344,6 +381,19 @@ async function main() {
       return null;
     }
   }
+  // a download from the menu of one section of the page (its Download toggle, then the item)
+  async function downloadIn(section, item) {
+    try {
+      await page.evaluate((sel) => document.querySelector(sel + ' .xm-toggle')?.click(), section);
+      const it = page.locator(`${section} ${item}`).first();
+      if (!(await it.count())) return null;
+      const [d] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), it.click()]);
+      return fs.readFileSync(await d.path(), 'utf8');
+    } catch (e) {
+      if (verbose) console.error('download failed:', e.message.slice(0, 120));
+      return null;
+    }
+  }
   const col = (row, names) => {
     for (const n of [].concat(names || [])) if (n in row) return row[n];
     return null;
@@ -360,6 +410,7 @@ async function main() {
       proteins: `#proteins?q=${gene}`,
       network: `#network?q=${gene}`,
       mut: `#mutations?q=${acc}:${site}`,
+      ixs: `#interactions?q=${acc}:${site}`,
     };
     if (verbose) console.error(`probe ${explorer} ${gene} ${site}`);
     try {
@@ -707,6 +758,7 @@ async function main() {
           else unreadable.push(`${gene} ${site} card: the Mutations block's labels do not link to the Mutations page`);
         }
         for (const f of mutFacts(cd.mut)) add(probe, site, f.fact, `card Mutations block (${f.via})`, R, f.value);
+        probe._partners = cardPartners(cd.text);
         const vr = after(/^Variants$/);
         if (vr) {
           const g = (re) => {
@@ -800,6 +852,20 @@ async function main() {
         for (const f of mutFacts(mp.block)) add(probe, site, f.fact, `Mutations page selection (${f.via})`, R, f.value);
         for (const f of rankedRows(mp.view, gene, site)) add(probe, site, f.fact, `Mutations page ${f.via}`, R, f.value);
       } else unreadable.push(`${gene} ${site} mutations page: the selected site's mutations rows are not shown`);
+      // the TCGA table's download: the p the page's card rows print for the site is in its p_more column
+      const cardP = mutFacts(mp.block).find((f) => f.fact === 'p_tcga');
+      const sec = await page.evaluate(() => {
+        const e = [...document.querySelectorAll('#view [data-mu-rank]')].find((x) => /tcga/i.test((x.querySelector('h3') || {}).textContent || ''));
+        return e ? e.dataset.muRank : null;
+      });
+      if (cardP && sec) {
+        const text = await downloadIn(`#view [data-mu-rank="${sec}"]`, '[data-murank=tsv]');
+        const v = text == null ? null : tsvP(text, gene, site);
+        if (v != null) {
+          add(probe, site, 'p_tcga', 'Mutations page card rows', R, cardP.value, { kind: 'p' });
+          add(probe, site, 'p_tcga', 'Mutations page TCGA table download (p_more)', R, v, { kind: 'p' });
+        }
+      }
     } catch (e) {
       unreadable.push(`${gene} ${site} mutations page: ${e.message.slice(0, 100)}`);
     }
@@ -851,6 +917,42 @@ async function main() {
         }
       }
     }
+    // the site's partners: the card's records summary and the Interactions tab's chip for the same site
+    if (probe._partners != null)
+      try {
+        await open(routes.ixs, { folds: false });
+        const chips = await page.evaluate(() => [...document.querySelectorAll('#view .few-chip')].map((e) => e.textContent));
+        const n = chipPartners(chips);
+        if (n != null) {
+          add(probe, site, 'site_partners', 'site card records summary', routes.card, probe._partners);
+          add(probe, site, 'site_partners', 'Interactions tab chip', routes.ixs, n);
+        }
+      } catch (e) {
+        unreadable.push(`${gene} ${site} interactions tab: ${e.message.slice(0, 100)}`);
+      }
+  }
+
+  // each Overview tile's "+N more" and the classes its question outlines when opened from the link (once for the explorer)
+  try {
+    await open('#overview', { folds: false });
+    const ids = await page.evaluate(() => [...document.querySelectorAll('article[data-tile] a.tmore')].map((a) => a.closest('[data-tile]').dataset.tile).slice(0, 8));
+    for (const id of ids) {
+      await open('#overview', { folds: false });
+      await page.waitForTimeout(2000);
+      const more = await page.evaluate((i) => +((/\+(\d+)/.exec((document.querySelector(`article[data-tile="${i}"] a.tmore`) || {}).textContent) || [])[1] || NaN), id);
+      await page.evaluate((i) => document.querySelector(`article[data-tile="${i}"] a.tmore`).click(), id);
+      // the outline lasts a few seconds and a long chart takes a moment to draw: the most rows seen outlined
+      let marked = 0;
+      for (let i = 0; i < 10; i++) {
+        await page.waitForTimeout(400);
+        marked = Math.max(marked, await page.evaluate(() => document.querySelectorAll('#view .qrow.more-mark').length));
+      }
+      if (verbose) console.error(`tile ${id}: +${more}, outlined ${marked}`);
+      add({ gene: id }, null, 'tile_more', 'Overview tile +N more', '#overview', more, { key: `tile ${id}` });
+      add({ gene: id }, null, 'tile_more', "the question page's outlined classes", `#overview/${id}`, marked, { key: `tile ${id}` });
+    }
+  } catch (e) {
+    unreadable.push(`overview tiles: ${e.message.slice(0, 100)}`);
   }
 
   await browser.close();

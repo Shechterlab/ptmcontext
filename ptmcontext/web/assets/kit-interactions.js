@@ -1860,7 +1860,13 @@
           if (pj >= 0) acc.set(l, r[pj]);
         });
         const list = [...cnt.entries()]
-          .map(([l, s]) => ({ l, n: s.size, ps: [...s], acc: acc.get(l) }))
+          // a partner is named as the protein pages and the site card name it (SMN, where the STRING table says SMN1)
+          .map(([l, s]) => ({
+            l: (pj >= 0 && K.prot?.gene?.(acc.get(l))) || l,
+            n: s.size,
+            ps: [...s],
+            acc: acc.get(l),
+          }))
           .sort((x, y) => y.n - x.n || String(x.l).localeCompare(String(y.l)));
         return { code, title, list };
       })

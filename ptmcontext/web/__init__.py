@@ -2275,6 +2275,19 @@ def _licence_words(spdx: str) -> str:
     )
 
 
+def _page_names(web_dir: Path) -> dict[str, tuple[str, list]]:
+    """{accession: (the name the explorer shows, every gene)} read from a built explorer's page, for the landing search: a
+    proteins several genes encode keep the explorer's short name (H3) where the table that lists their genes is not at hand."""
+    try:
+        text = (web_dir / 'index.html').read_text()
+        m = re.search(r'<script id="site-data" type="application/json">(.*?)</script>', text, re.S)
+        d = json.loads(m.group(1).replace('<\\/', '</')) if m else {}
+    except (OSError, ValueError):
+        return {}
+    genes = d.get('protein_genes') or {}
+    return {r[0]: (r[1], genes.get(r[0], [])) for r in d.get('proteins') or [] if r and genes.get(r[0])}
+
+
 def _marked_sites(folder: Path, ptab, rules: list[dict] | None) -> dict[str, str]:
     """accession -> the protein's marked sites as its page numbers them ('R3 R15 K120'), from the site's marks.tsv, for the
     landing page's search to route a typed site to an explorer that holds that exact residue. Empty with no marks.tsv."""
@@ -2380,8 +2393,9 @@ def pages(
             multi, other = genes_mod.for_site(
                 site, src.parent
             )  # the readable name and every symbol, as the site shows them
+            seen = _page_names(src)  # the explorer's own names, where the genes table is not at hand
             for acc, gene, name in zip(ptab['accession'], ptab['gene'], ptab['name']):
-                m = multi.get(acc)
+                m = multi.get(acc) or ({'short': seen[acc][0], 'genes': seen[acc][1]} if acc in seen else None)
                 row = found.setdefault(acc, [m['short'] if m else gene, name, [], m['genes'] if m else [], []])
                 row[2].append(k)
                 row[4] = list(dict.fromkeys(row[4] + other.get(acc, [])))

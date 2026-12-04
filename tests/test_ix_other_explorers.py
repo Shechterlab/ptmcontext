@@ -126,7 +126,7 @@ def test_a_table_tile_names_no_top_row_and_counts_a_few_chips():
 def test_a_set_question_at_its_ceiling_says_so_and_keeps_the_chart_behind_a_toggle():
     kit = (ASSETS / 'kit.js').read_text()
     assert 'function ceilingLine(a, rows)' in kit
-    assert 'top.eff < 0.9 * cap' in kit
+    assert 'best(rs).eff < 0.9 * cap' in kit
     assert '<summary>Show the chart</summary>' in kit
     # no new statistic: the ceiling is all proteins over the marked ones, from the question's own counts
     assert 'total / marked' in kit

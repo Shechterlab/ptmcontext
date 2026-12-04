@@ -7,13 +7,17 @@
         sites: [{ key, head (html), facts: [{ text (html), to? (a section id of this site) }],
                   sections: [{ id, title, sum (a plain-text line), body (html; a section without one is left out), open? }] }]
         more: how many selected sites are not listed; lead: html above the sites (a control); legend: html of one line
-        that holds for every site, shown once */
+        that holds for every site, shown once; expand: the list can show every site ("Show all N", then "Show the first 25")
+     K.few.isAll()          true when the reader chose "Show all" for the selection now made */
 (window.PTMC_MODULES ||= []).push((K) => {
   'use strict';
   const { D, esc, int, W } = K;
   const MAX = 25;
   const slug = (s) => String(s).replace(/[^\w]+/g, '-');
   const fid = (site, sid) => `few-${slug(site.key)}-${slug(sid)}`;
+  // "Show all": the lists that offer it show every selected site until the selection changes
+  const ALL = { on: false, q: null };
+  const isAll = () => ALL.on && ALL.q === K.S?.q;
   const active = (n) => !!K.sel?.active() && n > 0 && (!K.sel.testable() || n <= MAX);
   function siteHtml(s) {
     const secs = (s.sections || []).filter((x) => x.body),
@@ -34,12 +38,21 @@
     );
   }
   function html(o) {
-    const sites = o.sites || [];
+    const sites = o.sites || [],
+      total = sites.length + (o.more || 0);
+    const toggle =
+      o.expand && total > MAX
+        ? ` <button type="button" class="linkish" data-few-all aria-expanded="${isAll()}">${
+            isAll() ? `Show the first ${MAX}` : `Show all ${int(total)}`
+          }</button>`
+        : '';
     return (
       `<section class="pcard few"><h3>${esc(o.title || `About your selected ${W.marks}`)}</h3>` +
       (o.more
-        ? `<p class="small muted"${o.note ? ` title="${esc(o.note)}"` : ''}>Showing the first ${int(sites.length)} of ${int(sites.length + o.more)}.</p>`
-        : '') +
+        ? `<p class="small muted"${o.note ? ` title="${esc(o.note)}"` : ''}>Showing the first ${int(sites.length)} of ${int(total)}.${toggle}</p>`
+        : toggle
+          ? `<p class="small">${toggle.trim()}</p>`
+          : '') +
       (o.lead || '') +
       (o.legend ? `<p class="muted small">${o.legend}</p>` : '') +
       sites.map(siteHtml).join('') +
@@ -60,18 +73,26 @@
   const protLink = (pi) =>
     `<a href="${esc(K.link('protein', prot(pi)[0]))}"><b>${esc(prot(pi)[1] || prot(pi)[0] || '')}</b></a>`;
   // the selected sites in protein and position order: { all: how many, list: the first MAX as mark rows [protein, position, ...] }
-  function picked() {
+  function picked(full) {
     const sd = K.sel?.peek?.();
     if (!sd || !K.sel.active()) return null;
     const all = [...(K.sel.compute().marks || [])]
       .map((i) => sd.marks[i])
       .filter(Boolean)
       .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    return { all: all.length, list: all.slice(0, MAX) };
+    return { all: all.length, list: full ? all : all.slice(0, MAX) };
   }
   // the same chip for a count: "3 variants", "1 variant"
   const count = (n, w) => `${int(n)} ${w}${n === 1 ? '' : 's'}`;
-  K.few = { MAX, active, html, siteLink, protLink, picked, count };
+  K.few = { MAX, active, html, siteLink, protLink, picked, count, isAll };
+  K.clicks?.push([
+    '[data-few-all]',
+    () => {
+      ALL.on = !isAll();
+      ALL.q = K.S?.q;
+      K.render();
+    },
+  ]);
   const style = document.createElement('style');
   style.id = 'kit-few-css';
   style.textContent = `

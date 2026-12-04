@@ -12165,6 +12165,9 @@ button.ixp-chip[aria-pressed='true'] {
 .contacts > .sp-more[open] {
   display: block;
 }
+.ixp .contacts > span {
+  overflow-wrap: anywhere;
+}
 
 /* A phone (under 700 px), on every page but the explorer's home: the header is one compact row (the logo, the site's name and the
    switcher). The search, the selection and the pages stay in the toolbar below it; the lab, the links, the counts and the lede are on

@@ -2316,7 +2316,16 @@
         return (
           `<div class="kind-set"><a href="${esc(setHref(a, p, ''))}"><b>${esc(K.listTitle(a))}</b></a> ` +
           `<span class="muted">${int(mine.length)}</span> ` +
-          shown.map((x) => `<a class="chip" href="${esc(setHref(a, p, x.s))}">${esc(x.r.label)}</a>`).join(' ') +
+          shown
+            .map(
+              (x) =>
+                `<a class="chip" href="${esc(
+                  K.link('overview', a.id).startsWith('#overview')
+                    ? K.termLink(x.r.analysis || a.id, x.r.category)
+                    : setHref(a, p, x.s)
+                )}">${esc(x.r.label)}</a>`
+            )
+            .join(' ') +
           (mine.length > 12
             ? ` <button class="linkish" type="button" data-kinds-all="${esc(a.id)}">${
                 PV.open['kinds:' + a.id] ? 'Fewer' : `All ${int(mine.length)}`

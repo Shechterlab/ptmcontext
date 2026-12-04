@@ -499,7 +499,7 @@
   K.paramsOut = [];
   // parameters that belong to one page: name -> the views whose addresses keep it (the protein map's row order is the
   // protein page's; a link to or an address of another page drops it)
-  K.paramScope = { rows: ['protein'] };
+  K.paramScope = { rows: ['protein'], term: ['overview'] };
   const scopeTo = (p, view) =>
     Object.entries(K.paramScope).forEach(([k, views]) => views.includes(view) || p.delete(k));
   // a question's title in running text, as the site file writes it (lower-casing would break PRMT, DNA, Reactome)
@@ -698,6 +698,12 @@
   const link = (view, arg, extra) =>
     (view === 'overview' && arg && !extra && (K.questionHome?.(arg) || movedHome(arg))) ||
     carry('#' + view + (arg ? '/' + pathOf(view, arg) : '') + (extra ? '?' + new URLSearchParams(extra) : ''));
+  // a set or class of a question, by name: the question's page opens with that row in view (term=<category>); a question whose
+  // home is another page has no such row to show
+  K.termLink = (id, cat) => {
+    const home = link('overview', id);
+    return cat && /^#overview\//.test(home) ? link('overview', id, { term: cat }) : home;
+  };
   let shown = null; // the address the page is drawn for (onNav skips a change to it)
   function writeHash(push) {
     const p = selParams();
@@ -2243,6 +2249,24 @@
   });
   // "+N more ›": the question opens with the classes the tile left out outlined for a few seconds, the first in view
   let MORE = null;
+  // term=<category> in the address does the same for one row, once per arrival; the chart it sits in stays open
+  let termSeen = false;
+  const CH = new Set(); // the questions whose chart (behind "Show the chart") is open
+  K.paramsIn.push((p) => {
+    S.term = p.get('term') || '';
+    termSeen = false;
+  });
+  K.paramsOut.push((p) => {
+    if (S.term && S.view === 'overview' && S.arg) p.set('term', S.term);
+  });
+  document.addEventListener(
+    'toggle',
+    (e) => {
+      const id = e.target?.dataset?.chart;
+      if (id) e.target.open ? CH.add(id) : CH.delete(id);
+    },
+    true
+  );
   K.clicks.push([
     'a.tmore[data-more]',
     (el) => {
@@ -2259,7 +2283,13 @@
     },
   ]);
   function moreMarks(a, rows) {
+    if (S.term && !termSeen && S.arg === a.id && rows.some((r) => r.category === S.term)) {
+      termSeen = true;
+      MORE = { aid: a.id, cats: new Set([S.term]), until: Date.now() + 6000, scroll: true };
+    }
+    if (S.term && S.arg === a.id && rows.some((r) => r.category === S.term)) CH.add(a.id);
     if (!MORE || MORE.aid !== a.id || Date.now() > MORE.until) return null;
+    CH.add(a.id);
     if (
       shownOf(a, rows).filter((r) => MORE.cats.has(r.category)).length <
       rows.filter((r) => MORE.cats.has(r.category)).length
@@ -3684,9 +3714,12 @@
     if (rs.length < 3) return '';
     const marked = rs[0].a + rs[0].b,
       total = marked + rs[0].c + rs[0].d,
-      top = rs.reduce((x, y) => (y.eff > x.eff ? y : x)),
+      best = (xs) => xs.reduce((x, y) => (y.eff > x.eff ? y : x)),
       cap = marked ? total / marked : 0;
-    if (!cap || top.eff < 0.9 * cap) return '';
+    if (!cap || best(rs).eff < 0.9 * cap) return '';
+    // the highest of the sets the tile ranks (not a set under min_set proteins), so the tile and the page name the same one
+    const ranked = rs.filter((r) => rankable(r) && !EXCL.test(r.label)),
+      top = best(ranked.length ? ranked : rs);
     const nSig = rs.filter((r) => r.q != null && r.q <= PADJ && r.eff > 1).length,
       what = String(a.describe || 'proteins of the universe').replace(/^other /, '');
     return (
@@ -3734,7 +3767,7 @@
       )}</div>` +
       (ceil
         ? ceil +
-          `<details class="ix-more"><summary>Show the chart</summary>${chartHtml(chartModel(a, shown, S.m), fkeyOf(a), mark, own)}${toggle}</details>`
+          `<details class="ix-more" data-chart="${esc(a.id)}"${CH.has(a.id) ? ' open' : ''}><summary>Show the chart</summary>${chartHtml(chartModel(a, shown, S.m), fkeyOf(a), mark, own)}${toggle}</details>`
         : chartHtml(chartModel(a, shown, S.m), fkeyOf(a), mark, own) + toggle) +
       `</div>`
     );

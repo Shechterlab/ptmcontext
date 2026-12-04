@@ -9,7 +9,7 @@ ASSETS = Path(__file__).resolve().parents[1] / 'ptmcontext' / 'web' / 'assets'
 
 def test_rows_is_scoped_to_the_protein_page():
     kit = (ASSETS / 'kit.js').read_text()
-    assert "K.paramScope = { rows: ['protein'] }" in kit
+    assert "K.paramScope = { rows: ['protein'], term: ['overview'] }" in kit
     # the address a page writes and the links it carries both drop another page's parameters
     assert 'scopeTo(p, view);' in kit and 'function selParams(q = S.q, view = S.view)' in kit
     link = kit[kit.index('function carry(href)') : kit.index('const movedHome')]
