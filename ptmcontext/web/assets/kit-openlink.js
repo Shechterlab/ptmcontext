@@ -64,7 +64,7 @@
       if (key !== pageKey()) reset();
       want = parse(p.get('open'));
       land = Object.keys(want).find((id) => want[id]) || '';
-    } else if (key !== pageKey()) reset();
+    } else reset(); // an address without open= is the page with its default folds: Back to it must not write the sections of the page left
   });
   K.hashOut.push((p) => {
     if (key !== pageKey()) return;
