@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Sideways scroll on a phone: no page of a built explorer may be wider than the screen.
    node tools/audit/phone_scroll.js <base-url> --explorer <id> [--probes tools/audit/consistency_probes.json] [--widths 360,390,430]
-     [--verbose] [--out report.json]
+     [--verbose] [--parallel] [--out report.json]
    For each width the script opens, in a headless browser, every tab of the site's nav (the nav lists them; a tab that is off is
    skipped) without a query and with the query of each probe of the explorer in the probes file; every section of the Interactions
    tab; the site card and the protein page of each probe; and each question page behind a "Details" link of the Overview. On each
@@ -10,6 +10,9 @@
    A page wider than the screen is a failure, with the deepest element whose right edge is past the screen and that lies in no
    scroll container (overflow-x auto, scroll, hidden or clip; fixed elements do not widen the page). Content inside an intended
    horizontal scroll container (.has-x or any overflow-x auto/scroll ancestor) does not count.
+   The widths run one after another, each in its own browser and context that are closed before the next starts, and every route is read in
+   a new page that is closed (set to about:blank) afterwards, so one page's DOM and expansions are never kept; --parallel runs the
+   widths side by side, each in its own browser (about three times the memory). A progress line goes to stderr every 20 pages.
    Exit 1 on any page wider than the screen; one line per failure on stderr:
      SCROLL explorer | width | route | scrollWidth/clientWidth | widest offending element (tag.class, text snippet)
    Exit 2 on a usage error or a page that fails to load. JSON report on stdout (or --out). */
@@ -74,7 +77,7 @@ async function main() {
   const explorer = opt('explorer');
   const usage = () => {
     console.error(
-      'usage: phone_scroll.js <base-url> --explorer <id> [--probes file] [--widths 360,390,430] [--verbose] [--out file]'
+      'usage: phone_scroll.js <base-url> --explorer <id> [--probes file] [--widths 360,390,430] [--verbose] [--parallel] [--out file]'
     );
     process.exit(2);
   };
@@ -90,21 +93,37 @@ async function main() {
   }
   const probes = (ex.phone_scroll || ex).probes || [];
   const { chromium } = require('playwright');
-  const browser = await chromium.launch();
+  const parallel = args.includes('--parallel');
+  const launchArgs = ['--disable-dev-shm-usage', '--disable-gpu'];
   const failures = [];
   const unreadable = [];
   const seen = [];
+  const t0 = Date.now();
+  const progress = { done: 0, total: 0 };
+  const tick = (width, force) => {
+    if (force || progress.done % 20 === 0)
+      console.error(
+        `progress: ${explorer} ${width} px, ${progress.done}/${progress.total} pages, ${Math.round((Date.now() - t0) / 60000)} min`
+      );
+  };
 
-  // the widths run side by side, each in its own browser context
-  const runWidth = async (width) => {
-    const ctx = await browser.newContext({ viewport: { width, height: 800 }, reducedMotion: 'reduce' });
-    let page;
+  // one width: its own browser and context, closed at the end (the widths run one after another unless --parallel)
+  const runWidth = async (width, browser) => {
+    let ctx = null;
+    let page = null;
     const pageErrors = [];
+    // closing the context ends its renderer process, which gives the page's memory back at once
+    const release = async () => {
+      page = null;
+      if (ctx) await ctx.close().catch(() => {});
+      ctx = null;
+    };
     const fresh = async () => {
-      if (page) await page.close().catch(() => {});
+      await release();
+      ctx = await browser.newContext({ viewport: { width, height: 800 }, reducedMotion: 'reduce' });
       page = await ctx.newPage();
       page.setDefaultNavigationTimeout(90000);
-      page.on('pageerror', (e) => pageErrors.push(e.message));
+      page.on('pageerror', (e) => pageErrors.length < 50 && pageErrors.push(e.message));
     };
     await fresh();
 
@@ -121,7 +140,7 @@ async function main() {
     }
     async function load(hash) {
       const url = base.replace(/#.*$/, '') + hash;
-      await page.goto('about:blank'); // a fresh page for each route: a same-address hash change would keep the last page's state
+      await fresh(); // a new page for each route: a same-address hash change would keep the last page's state, and the last DOM is freed
       const resp = await page.goto(url);
       if (!resp || (resp.status() >= 400 && resp.status() !== 304)) throw new Error(`HTTP ${resp && resp.status()}`);
       await page.evaluate((h) => {
@@ -142,52 +161,55 @@ async function main() {
           }
           return k;
         });
-        const idx = await page.evaluate(() => {
+        /* the clicks run in the page: a button that a click before it drew again is gone (detached) and is skipped at once,
+           where a browser-driven click waited its 2 s timeout for each of them; the next pass finds the new button */
+        let clicked = 0;
+        const buttons = await page.evaluate(() => {
           const re = /^(show (all|more|the first|the top|\d)|more\b|\+\s?\d)/i;
           const skip = /3d|network|download|pdf|chart/i;
-          return [...document.querySelectorAll('#view button, #site-card button')]
-            .filter(
-              (b) => !b.disabled && b.getClientRects().length && re.test(b.innerText.trim()) && !skip.test(b.innerText)
-            )
-            .map((b, i) => {
-              b.setAttribute('data-ps-toggle', i);
-              return i;
-            });
+          window.__psButtons = [...document.querySelectorAll('#view button, #site-card button')].filter(
+            (b) => !b.disabled && b.getClientRects().length && re.test(b.innerText.trim()) && !skip.test(b.innerText)
+          );
+          return window.__psButtons.length;
         });
-        let clicked = 0;
-        for (const i of idx) {
-          const b = page.locator(`[data-ps-toggle="${i}"]`).first();
-          try {
-            await b.click({ timeout: 2000 });
-            clicked++;
-          } catch (e) {
-            continue;
-          }
+        for (let i = 0; i < buttons; i++) {
+          const ok = await page.evaluate((i) => {
+            const b = window.__psButtons[i];
+            if (!b || !b.isConnected || b.disabled || !b.getClientRects().length) return false;
+            b.click();
+            return true;
+          }, i);
+          if (!ok) continue;
+          clicked++;
           if ((await page.evaluate(() => location.hash)) !== hash) {
             await page.evaluate((h) => (location.hash = h), hash);
             await page.waitForTimeout(500);
           }
         }
-        await page.evaluate(() =>
-          document.querySelectorAll('[data-ps-toggle]').forEach((b) => b.removeAttribute('data-ps-toggle'))
-        );
+        await page.evaluate(() => {
+          window.__psButtons = null;
+        });
         await page.waitForTimeout(clicked || n ? 600 : 100);
         if (!clicked && !n) break;
       }
     }
-    // a page the browser lost (out of memory) or a slow load: once more in a new page
+    // a page the browser lost (out of memory) or a slow load: once more (load opens a new page)
     const loadAgain = async (hash) => {
       try {
         await load(hash);
       } catch (e) {
-        await fresh();
         await load(hash);
       }
     };
     async function check(route) {
       seen.push({ width, route });
+      progress.done++;
+      tick(width);
+      const t1 = Date.now();
+      let t2 = t1;
       const attempt = async () => {
         await load(route);
+        t2 = Date.now();
         await expand();
         const m = await page.evaluate(measure);
         return { m, o: m.scrollWidth > m.clientWidth ? await page.evaluate(findOffender) : null };
@@ -196,18 +218,21 @@ async function main() {
       // a page the browser lost (out of memory) or a slow load: up to twice more, in a new page
       for (let tries = 0; tries < 3 && !r; tries++) {
         try {
-          if (tries) await fresh();
           r = await attempt();
         } catch (e) {
           err = e;
         }
       }
+      await release();
       if (!r) {
         unreadable.push({ explorer, width, route, error: String(err.message || err).slice(0, 200) });
         console.error(`UNREADABLE ${explorer} | ${width} | ${route} | ${String(err.message || err).slice(0, 120)}`);
         return;
       }
-      if (verbose) console.error(`${width} ${route} ${r.m.scrollWidth}/${r.m.clientWidth}`);
+      if (verbose)
+        console.error(
+          `${width} ${route} ${r.m.scrollWidth}/${r.m.clientWidth} load ${t2 - t1} ms, expand ${Date.now() - t2} ms`
+        );
       if (r.m.scrollWidth > r.m.clientWidth) {
         failures.push({
           explorer,
@@ -254,21 +279,25 @@ async function main() {
       routes.push(t);
     }
     for (const p of probes) for (const t of tabRoutes) if (!t.startsWith('#protein')) routes.push(`${t}?q=${p.acc}`);
+    progress.total += routes.length + probes.length * 2;
     for (const r of routes) await check(r);
 
     /* sections of the Interactions tab, and the Overview's question pages */
     try {
       await loadAgain('#interactions');
-      for (const r of await links(/^#interactions[/?]/)) if (!routes.includes(r)) (routes.push(r), await check(r));
+      for (const r of await links(/^#interactions[/?]/))
+        if (!routes.includes(r)) (routes.push(r), progress.total++, await check(r));
       await loadAgain('#overview');
-      for (const r of await links(/^#overview[/?]|^#q[/=]|^#question/))
-        if (!routes.includes(r)) (routes.push(r), await check(r));
+      // both lists are read before the first check, which closes this page
+      const overview = await links(/^#overview[/?]|^#q[/=]|^#question/);
       const details = await page.evaluate(() =>
         [...document.querySelectorAll('#view a[href^="#"]')]
           .filter((a) => /^details\b/i.test(a.innerText.trim()))
           .map((a) => a.getAttribute('href'))
       );
-      for (const r of [...new Set(details)]) if (!routes.includes(r)) (routes.push(r), await check(r));
+      for (const r of overview) if (!routes.includes(r)) (routes.push(r), progress.total++, await check(r));
+      for (const r of [...new Set(details)])
+        if (!routes.includes(r)) (routes.push(r), progress.total++, await check(r));
     } catch (e) {
       unreadable.push({
         explorer,
@@ -288,11 +317,20 @@ async function main() {
     }
     if (pageErrors.length && verbose)
       console.error(`${width}: ${pageErrors.length} page errors, first: ${pageErrors[0]}`);
-    await ctx.close();
+    tick(width, true);
+    await release();
   };
-  await Promise.all(widths.map(runWidth));
+  const runBrowser = async (width) => {
+    const browser = await chromium.launch({ args: launchArgs });
+    try {
+      await runWidth(width, browser);
+    } finally {
+      await browser.close().catch(() => {});
+    }
+  };
+  if (parallel) await Promise.all(widths.map(runBrowser));
+  else for (const w of widths) await runBrowser(w);
   failures.sort((x, y) => x.width - y.width);
-  await browser.close();
 
   const report = { explorer, widths, pages: seen.length, failures, unreadable };
   if (opt('out')) fs.writeFileSync(opt('out'), JSON.stringify(report, null, 1));

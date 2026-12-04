@@ -89,3 +89,62 @@ def test_the_offender_is_the_deepest_element_outside_scroll_containers(tmp_path)
 def test_without_a_url_or_an_explorer_the_script_exits_2():
     run = subprocess.run(['node', str(SCRIPT)], capture_output=True, text=True)
     assert run.returncode == 2 and 'usage' in run.stderr
+
+
+def test_the_widths_run_one_after_another_unless_asked_and_progress_is_printed():
+    text = SCRIPT.read_text()
+    assert "args.includes('--parallel')" in text
+    assert 'for (const w of widths) await runBrowser(w)' in text  # the default
+    assert 'progress.done % 20 === 0' in text and 'progress: ' in text
+    assert 'await ctx.close()' in text and 'await browser.close()' in text
+
+
+TOY_SITE = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<body style="margin:0"><nav id="tabs"><a class="tab" href="#overview">Overview</a><a class="tab" href="#sites">Sites</a></nav>
+<div id="view"></div><script>
+function draw() {
+  document.querySelector('#view').innerHTML = '<p>' + location.hash + ' a page with enough text to count as drawn</p>' +
+    '<details><summary>Fold</summary><div style="width:' + (location.hash.startsWith('#sites') ? 600 : 100) + 'px">inside</div></details>' +
+    '<a href="#zz/d1">Details</a>' +
+    '<button onclick="this.insertAdjacentHTML(\\'afterend\\', \\'<ul><li>row</li></ul>\\')">Show all</button>';
+}
+addEventListener('hashchange', draw); draw();
+</script></body>"""
+
+
+@needs_node
+def test_a_toy_site_is_read_width_by_width_with_progress_and_the_wide_page_fails(tmp_path):
+    node_root = _playwright()
+    if not node_root:
+        pytest.skip('needs Node and Playwright')
+    (tmp_path / 'index.html').write_text(TOY_SITE)
+    probes = tmp_path / 'probes.json'
+    probes.write_text(json.dumps({'explorers': {'toy': {'probes': [{'acc': 'P1', 'gene': 'G', 'site': 'K1'}]}}}))
+    server = subprocess.Popen(
+        ['python3', '-m', 'http.server', '8873', '--bind', '127.0.0.1', '--directory', str(tmp_path)],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        run = subprocess.run(
+            ['node', str(SCRIPT), 'http://127.0.0.1:8873/index.html', '--explorer', 'toy', '--probes', str(probes)]
+            + ['--widths', '360,390', '--verbose', '--out', str(tmp_path / 'r.json')],
+            capture_output=True,
+            text=True,
+            timeout=300,
+            check=False,
+            env={**os.environ, 'NODE_PATH': node_root},
+        )
+    finally:
+        server.terminate()
+    assert run.returncode == 1, run.stderr[-1500:]
+    report = json.loads((tmp_path / 'r.json').read_text())
+    assert not report['unreadable'] and report['pages'] > 0
+    assert '360 #zz/d1 ' in run.stderr and '390 #zz/d1 ' in run.stderr  # the Details links are read too
+    assert {f['route'].split('?')[0] for f in report['failures']} == {'#sites'}
+    assert {f['width'] for f in report['failures']} == {360, 390}
+    assert 'progress: toy 360 px,' in run.stderr and 'progress: toy 390 px,' in run.stderr
+    # one width after the other: all of 360's progress lines come before the first of 390's
+    lines = [ln for ln in run.stderr.splitlines() if ln.startswith('progress:')]
+    widths = [ln.split()[2] for ln in lines]
+    assert widths == sorted(widths)
