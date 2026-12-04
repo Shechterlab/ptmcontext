@@ -118,6 +118,8 @@ CSS = """
 .land-card .nums div { display: flex; flex-direction: column; justify-content: flex-start; gap: 0.1rem; }
 .land-card .nums dd { margin: 0; order: -1; font-family: var(--font-heading); font-size: 1.45rem; font-weight: 700; line-height: 1.1; }
 .land-card .nums dt { color: var(--muted); font-size: 0.8rem; }
+.land-card .nums a { position: relative; z-index: 2; color: inherit; text-decoration: none; }
+.land-card .nums a:hover, .land-card .nums a:focus-visible { text-decoration: underline; }
 .land-card .result { display: grid; gap: 0.3rem; color: var(--ink-2); font-size: 0.88rem; }
 .land-card .result small { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .land-card .result .rbar { display: block; position: relative; height: 0.5rem; border-radius: 999px; background: var(--surface-2); }
@@ -218,7 +220,13 @@ def card(c: dict, cfg: dict) -> str:
         f'<img class="card-logo" src="{html.escape(c["logo"])}" alt="" width="36" height="36">' if c.get('logo') else ''
     )
     badge = f'<span class="badge">{html.escape(c["badge"])}</span>' if c.get('badge') else ''
-    nums = ''.join(f'<div><dt>{html.escape(str(k))}</dt><dd>{_number(v)}</dd></div>' for v, k in c.get('nums') or [])
+    to = c.get('num_to') or []
+    nums = ''.join(
+        f'<div><dt>{html.escape(str(k))}</dt><dd>{_number(v)}</dd></div>'
+        if not (live and i < len(to) and v is not None)
+        else f'<div><dt>{html.escape(str(k))}</dt><dd><a href="{html.escape(c["href"] + to[i])}">{_number(v)}</a></dd></div>'
+        for i, (v, k) in enumerate(c.get('nums') or [])
+    )
     arrow = html.escape(c['cta'])
     off = '' if live else ' aria-disabled="true"'
     return (

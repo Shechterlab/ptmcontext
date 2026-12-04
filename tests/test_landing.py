@@ -105,7 +105,8 @@ def test_a_card_is_one_link_with_a_label_and_a_soon_card_has_none(tmp_path):
     assert [c[0] for c in cards] == ['soon', 'live']
     for art in re.findall(r'<article.*?</article>', land, re.S):
         links = re.findall(r'<a [^>]*href="([^"]+)"', art)
-        assert links == (['toya/'] if 'class="land-card live"' in art else [])
+        # the title opens the explorer; each count opens the page the explorer's header chip of it opens
+        assert links == (['toya/', 'toya/#sites', 'toya/#proteins'] if 'class="land-card live"' in art else [])
         assert re.search(r'id="card-\w+"', art)
     assert not re.search(r'<a [^>]*>(?:(?!</a>).)*<a ', land, re.S)
     assert ':has(a:focus-visible)' in land and 'inset: 0' in land  # visible focus, the whole card a target
