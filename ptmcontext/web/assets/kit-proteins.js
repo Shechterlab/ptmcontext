@@ -2259,6 +2259,14 @@
     if (!sd) return `${K.loading('Loading the sets…')}`;
     let cov = null;
     const none = [];
+    // a question's page, for one of its sets: a question that lives on another page (the Interactions page's complexes) opens
+    // there with this protein selected, at the set
+    const setHref = (a, p, set) => {
+      const h = K.link('overview', a.id);
+      return h.startsWith('#overview') || h.includes('?')
+        ? h
+        : K.carry(`${h}?${new URLSearchParams({ ...(K.sel?.active() ? {} : { q: p.acc }), ...(set ? { set } : {}) })}`);
+    };
     // the questions in the Overview's order, each once: a cell map's grouped regions are listed with the map, under the regions' name
     const mineOf = (a) =>
       (sd.protein_sets?.[a.id]?.sets || [])
@@ -2282,9 +2290,9 @@
         }
         const shown = PV.open['kinds:' + a.id] ? mine : mine.slice(0, 12);
         return (
-          `<div class="kind-set"><a href="${esc(K.link('overview', a.id))}"><b>${esc(K.listTitle(a))}</b></a> ` +
+          `<div class="kind-set"><a href="${esc(setHref(a, p, ''))}"><b>${esc(K.listTitle(a))}</b></a> ` +
           `<span class="muted">${int(mine.length)}</span> ` +
-          shown.map((x) => `<a class="chip" href="${esc(K.link('overview', a.id))}">${esc(x.r.label)}</a>`).join(' ') +
+          shown.map((x) => `<a class="chip" href="${esc(setHref(a, p, x.s))}">${esc(x.r.label)}</a>`).join(' ') +
           (mine.length > 12
             ? ` <button class="linkish" type="button" data-kinds-all="${esc(a.id)}">${
                 PV.open['kinds:' + a.id] ? 'Fewer' : `All ${int(mine.length)}`
