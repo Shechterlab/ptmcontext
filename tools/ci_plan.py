@@ -12,6 +12,7 @@ A site is published to CI when its file has `website.ci` (CONTRACTS.md, "Site CI
   link_matrix     {site, workers, budget} for the link audit
   export_matrix   {site, proteins, selection} for the export audits
   consistency_matrix  {site} of the sites whose website.ci.audit.consistency is true: the consistency audit (tools/audit/consistency.js)
+  phone_scroll_matrix {site} of the sites whose website.ci.audit.phone_scroll is true: the phone sideways-scroll audit (tools/audit/phone_scroll.js)
   build_files     the files of the data repository the sites read (sparse checkout of the Pages build)
   audit_files     build_files and the release's release.json (the audits)
   test_files      audit_files and tools/ci_test_files.txt: the files the tests read that no site does (the parity checks)
@@ -32,7 +33,14 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-AUDIT_DEFAULTS = {'workers': 4, 'budget': 150, 'proteins': '', 'selection': '', 'consistency': False}
+AUDIT_DEFAULTS = {
+    'workers': 4,
+    'budget': 150,
+    'proteins': '',
+    'selection': '',
+    'consistency': False,
+    'phone_scroll': False,
+}
 LOWER_VARIANT = 'with_lower_confidence'
 
 
@@ -81,7 +89,7 @@ def plan(root: Path = ROOT) -> dict:
         for x in (root / 'tools' / 'ci_test_files.txt').read_text().splitlines()
         if x.strip() and not x.startswith('#')
     ]
-    link, export, pages, consistency = [], [], [], []
+    link, export, pages, consistency, phone_scroll = [], [], [], [], []
     for sid, path, ci in sites:
         audit_cfg = {**AUDIT_DEFAULTS, **(ci.get('audit') or {})}
         if ci.get('lower_confidence'):
@@ -93,6 +101,8 @@ def plan(root: Path = ROOT) -> dict:
         export.append({'site': sid, 'proteins': audit_cfg['proteins'], 'selection': audit_cfg['selection']})
         if audit_cfg['consistency']:
             consistency.append({'site': sid})
+        if audit_cfg['phone_scroll']:
+            phone_scroll.append({'site': sid})
     return {
         'sites': [s[0] for s in sites],
         'pages_sites': ' '.join(f'sites/{s[0]}.yaml' for s in sites),
@@ -100,6 +110,7 @@ def plan(root: Path = ROOT) -> dict:
         'link_matrix': {'include': link},
         'export_matrix': {'include': export},
         'consistency_matrix': {'include': consistency},
+        'phone_scroll_matrix': {'include': phone_scroll},
         'build_files': build,
         'audit_files': audit,
         'test_files': list(dict.fromkeys(audit + extra)),

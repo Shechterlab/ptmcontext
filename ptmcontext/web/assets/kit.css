@@ -12517,6 +12517,11 @@ details.controls[open] > summary::before {
     max-width: 100%;
     white-space: normal;
   }
+  .qv-links .linkish {
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
+  }
 }
 
 /* ---- Phone: the tab bar wraps, so that Methods and Help are in view ---- */
