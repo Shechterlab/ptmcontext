@@ -605,7 +605,7 @@
         .map((r) => [r.pos, ...cols.map((c) => String(c.tsv(r) ?? '').replace(/[\t\n]/g, ' '))].join('\t'))
         .join('\n') +
       '\n';
-    const name = `${D.site.id}_${String(gene).replace(/\W+/g, '_')}_sites`;
+    const name = `${D.site.id}_${String(gene).replace(/\W+/g, '_')}_${TITLE.toLowerCase().replace(/\W+/g, '_')}`; // the section's own name, apart from the protein page's Sites
     // the table drawn as a figure (PDF, SVG, PNG), or its rows with the citation header
     return b.dataset.stexp === 'tsv' || b.dataset.stexp === 'csv'
       ? K.exportFigure(b.dataset.stexp, null, name, b, () => tsv)

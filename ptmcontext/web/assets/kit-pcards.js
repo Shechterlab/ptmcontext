@@ -1290,7 +1290,7 @@
       (cfg.note ? `` : '');
     return {
       html,
-      sum: `${int(down)} of ${int(sites.length)} quantified sites decreased in at least one`,
+      sum: `Decreased: ${int(down)} of ${int(sites.length)} sites`,
       pic: meters1('Decreased', down / sites.length, `${int(down)} of ${int(sites.length)} sites`),
     };
   }

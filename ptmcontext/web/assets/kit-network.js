@@ -36,12 +36,17 @@
   const EG = String(D.site?.placeholders?.highlight || '').split(/[,\s]+/)[0];
   const NCOL = 8;
   const CR = OPT.cluster_range || [4, 16, 1];
-  // categorical slots (the data-viz palette, validated for colour-vision deficiency in both modes; clusters are also named on
-  // the figure and in the table, which is the non-visual equivalent) and the grey of the small clusters
+  // categorical slots for the clusters, ordered so that every prefix stays distinct for deuteranopia, protanopia and tritanopia
+  // (Machado 2009, severity 1, CIE76 distance between the simulated colors at least 18 in light and 14 in dark, the gray of the
+  // small clusters included; the Okabe-Ito blue and sky and the Okabe-Ito hues in dark mode); clusters are also named on the figure
+  // and in the table, which is the non-visual equivalent) and the grey of the small clusters
   const CAT = {
-    light: ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#b5651d', '#6250d6', '#e34948'],
-    dark: ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#b87a3d', '#9085e9', '#e66767'],
+    light: ['#0072b2', '#eb6834', '#882255', '#56b4e9', '#332288', '#8c564b', '#5b6b8c', '#1baf7a'],
+    dark: ['#3987e5', '#e69f00', '#d55e00', '#f0e442', '#009e73', '#56b4e9', '#e0a3c4', '#b87a3d'],
   };
+  // a label of a cluster or a gene that is not in focus is dimmed to this, so its text keeps at least 3:1 against the page
+  // (the nodes and hulls are dimmed further; the ink and the muted gray of the counts at this opacity on white are above 3:1)
+  const LABEL_DIM = '0.8';
   const OTHER = { light: '#9aa3a8', dark: '#7d8c97' };
   const EX = { light: { edge: '#52606a', bundle: 0.16, wash: 0.085, intra: 0.32, ink: '#111827', muted: '#5f6f78' } };
   // the figure style guide's sequential ramp (one hue, five steps): a share is drawn in the step it falls in, 0 to 20% and so on
@@ -748,7 +753,7 @@
         return;
       }
       out.push(
-        `<g ${attrs}${lit && lit.clusters.has(l.c) === false ? ' opacity="0.35"' : ''}>` +
+        `<g ${attrs}${lit && lit.clusters.has(l.c) === false ? ` opacity="${LABEL_DIM}"` : ''}>` +
           (Math.hypot(bx - ax, by - ay) > 14
             ? `<line x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(bx)}" y2="${f1(by)}" stroke="${muted}" stroke-width="0.8"/>`
             : '') +
@@ -771,7 +776,7 @@
           550,
           ex ? '#3b4a53' : 'var(--ink-2)',
           g.t,
-          `class="nw-gl" data-gi="${g.i}" text-anchor="${g.align}"${dim(g.i) ? ' opacity="0.2"' : ''}`,
+          `class="nw-gl" data-gi="${g.i}" text-anchor="${g.align}"${dim(g.i) ? ` opacity="${LABEL_DIM}"` : ''}`,
           3
         )
       );
@@ -1063,7 +1068,7 @@
     `<label class="nw-f"><span>${esc(label)}</span><select data-nw="${id}">${opts
       .map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(t)}</option>`)
       .join('')}</select></label>`;
-  const claimOf = (n) => String(NC.claim || `The proteins with ${W.marks} form {n} clusters`).replace('{n}', n);
+  const claimOf = (n) => (NC.claim ? String(NC.claim).replace('{n}', n) : TITLE);
   // every control by id; the site file's `controls` lists the ones in the main row, the rest are under "More options"
   const CONTROL_ORDER = [
     'clusters',
@@ -2110,10 +2115,10 @@
     svg.querySelectorAll('.nw-bd').forEach((p) => (p.style.opacity = lit ? '0.15' : ''));
     svg
       .querySelectorAll('.nw-gl')
-      .forEach((t) => (t.style.opacity = lit && !lit.nodes.has(+t.dataset.gi) ? '0.2' : ''));
+      .forEach((t) => (t.style.opacity = lit && !lit.nodes.has(+t.dataset.gi) ? LABEL_DIM : ''));
     svg
       .querySelectorAll('.nw-cl')
-      .forEach((g) => (g.style.opacity = lit && !lit.clusters.has(+g.dataset.nwc) ? '0.35' : ''));
+      .forEach((g) => (g.style.opacity = lit && !lit.clusters.has(+g.dataset.nwc) ? LABEL_DIM : ''));
     svg.querySelector('.nw-x').innerHTML = OVL.x;
     svg.querySelector('.nw-top').innerHTML = OVL.top;
   }
@@ -2130,13 +2135,15 @@
       .querySelectorAll('.nw-ie')
       .forEach((l) => (l.style.opacity = lit.nodes.has(+l.dataset.a) && lit.nodes.has(+l.dataset.b) ? '' : '0.1'));
     svg.querySelectorAll('.nw-hl').forEach((p) => (p.style.opacity = lit.clusters.has(+p.dataset.nwc) ? '' : '0.35'));
-    svg.querySelectorAll('.nw-cl').forEach((g) => (g.style.opacity = lit.clusters.has(+g.dataset.nwc) ? '' : '0.35'));
+    svg
+      .querySelectorAll('.nw-cl')
+      .forEach((g) => (g.style.opacity = lit.clusters.has(+g.dataset.nwc) ? '' : LABEL_DIM));
     svg
       .querySelectorAll('.nw-bd')
       .forEach(
         (p) => (p.style.opacity = kind === 'n' ? '0.15' : +p.dataset.ba === id || +p.dataset.bb === id ? '0' : '0.1')
       );
-    svg.querySelectorAll('.nw-gl').forEach((t) => (t.style.opacity = lit.nodes.has(+t.dataset.gi) ? '' : '0.2'));
+    svg.querySelectorAll('.nw-gl').forEach((t) => (t.style.opacity = lit.nodes.has(+t.dataset.gi) ? '' : LABEL_DIM));
     // the links that cross between clusters: a protein's own, or all of a cluster's, in ink
     const xs = [];
     M.edges.forEach(([a, b, fl]) => {

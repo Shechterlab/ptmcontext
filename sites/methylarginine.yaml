@@ -2152,7 +2152,6 @@ website:                  # the look and words of the website (ptmc web); layout
     controls: [clusters, colour, size, outline, find]   # the main row (others under More options): label, clusters, colour, size, outline, find, score, minc, sources, claim
     protein_link: true   # a See in network button on every protein page (#network?p=<accession>)
     protein_preview: true   # and a small drawing of it among its cluster under the button
-    claim: "Methylated proteins form {n} functional clusters"   # the exported figure's title
     size: {default: density}   # node size: density (sites per 100 of the protein's own candidate residues) or sites
     color_by:
       - {id: disordered, name: Share of sites in disordered regions, kind: sequential, column: disorder, values: [disordered]}
