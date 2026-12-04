@@ -117,7 +117,7 @@ def test_the_variant_switch_is_in_the_filters_drawer_on_a_phone_and_not_in_the_s
 
 def test_a_section_with_one_tile_of_its_own_name_shows_the_name_once():
     assert 'tileTitle(x.cards[0]) === head(x)' in KIT
-    assert "x.cell || namedByTile(x) ? ' vh' : ''" in KIT
+    assert 'bare1 = x.cell || namedByTile(x)' in KIT and "${bare1 ? ' vh' : ''}" in KIT
 
 
 HEADINGS = r"""
