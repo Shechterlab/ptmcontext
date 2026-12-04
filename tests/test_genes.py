@@ -100,3 +100,13 @@ def test_symbols_table_is_read(tmp_path):
     p.write_text('# c\naccession\tsymbol\tprevious\talias\nP1\tA\tOLD1; OLD2\tALT\nP2\tB\t\t\n')
     assert genes.symbols({'symbols': str(p)}) == {'P1': ['OLD1', 'OLD2', 'ALT']}
     assert genes.symbols({}) == {}
+
+
+def test_the_landing_reads_the_explorers_names_where_the_genes_table_is_not_at_hand(tmp_path):
+    from ptmcontext.web import _page_names
+
+    data = {'proteins': [['P1', 'AB', 'Histone'], ['P2', 'XY', 'Other']], 'protein_genes': {'P1': ['ABC1', 'ABC2']}}
+    page = '<script id="site-data" type="application/json">' + json.dumps(data) + '</script>'
+    (tmp_path / 'index.html').write_text(page)
+    assert _page_names(tmp_path) == {'P1': ('AB', ['ABC1', 'ABC2'])}
+    assert _page_names(tmp_path / 'missing') == {}
