@@ -175,9 +175,11 @@
           .split(PSP[name]?.separator || '; ')
           .filter(Boolean);
   const dash = '<span class="muted">—</span>';
+  // the length as the protein page numbers it (histones without the initiator methionine, as the map's "aa")
+  const plen = (p) => (K.prot?.length ? K.prot.length(p.acc, p.len) : p.len);
   function pcell(c, p, sel) {
     if (c.show === 'map') return siteMap(p.i, sel);
-    if (c.show === 'length') return int(p.len);
+    if (c.show === 'length') return int(plen(p));
     if (c.show === 'candidates') return int(p.cand);
     if (c.show === 'share') return p.cand ? ((100 * p.marks) / p.cand).toFixed(1) + '%' : '–';
     if (c.counts) {
@@ -219,7 +221,7 @@
   // what a column sorts by (null: missing, last either way); text ascending first, numbers descending
   function pkey(c, p, sel) {
     if (c.show === 'map') return null;
-    if (c.show === 'length') return p.len;
+    if (c.show === 'length') return plen(p);
     if (c.show === 'candidates') return p.cand;
     if (c.show === 'share') return p.cand ? p.marks / p.cand : null;
     if (c.counts) {
@@ -442,7 +444,7 @@
             entry: p.entry,
             protein: p.name,
             aliases: (D.protein_aliases?.[p.acc] || '').replace(/;\s*/g, ';'),
-            length: p.len,
+            length: plen(p),
             candidates: p.cand,
             marks: p.marks,
             marks_shown: r.n,
