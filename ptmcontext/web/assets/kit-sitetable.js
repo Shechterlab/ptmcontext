@@ -489,7 +489,7 @@
   // Called by the Sites and Mutations pages; '' when the selection is not small or there is no selection.
   K.siteFew = (mode) => {
     if (!K.few?.picked) return '';
-    const P = K.few.picked();
+    const P = K.few.picked(K.few.isAll());
     if (!P || !K.few.active(P.all)) return '';
     asked = true;
     const list = P.list.map((m) => {
@@ -559,6 +559,7 @@
       note: `Each ${W.mark}'s variants are counted by its site card; the link opens the card at its variants.`,
       sites,
       more: P.all - P.list.length,
+      expand: true,
     });
   };
 
