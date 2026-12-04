@@ -9118,8 +9118,7 @@ details.sc-vars[open] > summary {
   font-family: var(--font-body);
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   color: var(--muted);
   text-align: center;
 }
@@ -11940,6 +11939,12 @@ body.rail-open .rail {
 .dock.tight .dock-search input {
   width: 7rem;
 }
+.dock.snug .dock-tabs .tab {
+  padding-inline: 0.3rem;
+}
+.dock.snug .dock-search input {
+  width: 5.5rem;
+}
 
 /* the protein page's cell card: one row of controls, one Download; a Method link is small text, not a button */
 .cell-onebar {
@@ -12511,5 +12516,46 @@ details.controls[open] > summary::before {
   .sc-kv dd .btn {
     max-width: 100%;
     white-space: normal;
+  }
+}
+
+/* ---- Phone: the tab bar wraps, so that Methods and Help are in view ---- */
+@media (max-width: 640px) {
+  .toolbar .tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+    gap: 0;
+  }
+  .toolbar .tabs .tab {
+    padding-inline: 0.5rem;
+  }
+}
+
+/* ---- A search hint longer than the box ends in an ellipsis, not mid-letter ---- */
+.search-field input,
+#dock-q {
+  text-overflow: ellipsis;
+}
+
+/* ---- Phone: the search note stays when it says that no protein matches ---- */
+@media (max-width: 36rem) {
+  .q-note:has(.q-miss) {
+    display: block;
+  }
+}
+
+/* ---- Phone: tap targets of at least 24 px (padding makes the target taller, the text does not move) and buttons of 44 px ---- */
+@media (max-width: 700px) {
+  footer.site a,
+  .page-head .cx a {
+    padding-block: 0.4rem;
+  }
+  .nw-btns .btn,
+  .nw-zb .btn,
+  .nw-bar .btn,
+  .nw-more > summary {
+    min-height: 44px;
   }
 }

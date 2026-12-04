@@ -627,7 +627,7 @@
       const phrase = q.words.join(' '),
         cs = conceptRows(phrase);
       out.push(
-        `No protein matches all of “${esc(phrase)}”.` +
+        `<span class="q-miss">No protein matches all of “${esc(phrase)}”.` +
           (cs.length
             ? ` Did you mean ${cs
                 .slice(0, 4)
@@ -637,7 +637,8 @@
                     `mono" type="button" data-q-set="${esc(x.text)}" title="${esc(x.sub)}">${esc(x.label)}</button>`
                 )
                 .join(', ')}?`
-            : '')
+            : '') +
+          '</span>'
       );
     } else if (q.words.length && !q.unmatched.length) {
       const n = (c.proteins || new Set()).size,
@@ -651,7 +652,7 @@
       const phrase = q.unmatched.join(' '),
         cs = conceptRows([...q.words, ...q.unmatched].join(' '));
       out.push(
-        `No protein matches “${esc(phrase)}”.` +
+        `<span class="q-miss">No protein matches “${esc(phrase)}”.` +
           (q.unmatched.length === 1 ? typo(q, q.unmatched[0]) : '') +
           (cs.length
             ? ` Did you mean ${cs
@@ -662,7 +663,8 @@
                     `data-q-set="${esc(x.text)}" title="${esc(x.sub)}">${esc(x.label)}</button>`
                 )
                 .join(', ')}?`
-            : ' Try a gene, an accession or part of a protein name.')
+            : ' Try a gene, an accession or part of a protein name.') +
+          '</span>'
       );
     }
     const errs = c.errors || [];
