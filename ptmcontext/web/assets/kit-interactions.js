@@ -883,18 +883,20 @@
   }
   const SETS_TOP = 25; // sets a long table shows before "Show all"
   // a link that names a set (?set=<category>, from a protein's list of complexes): the table is drawn open with the set in it,
-  // and the page scrolls to the set's row once
-  let FOCUS = '';
+  // the set's row is marked, and the page scrolls to it once (the page is drawn again as the selection's data arrives)
+  let FOCUS = '',
+    FOCUS_SEEN = false;
   K.paramsIn.push((p) => {
     FOCUS = p.get('set') || '';
+    FOCUS_SEEN = false;
   });
+  const focusRow = () => [...document.querySelectorAll('#view tr.ix-sets-row')].find((r) => r.dataset.v === FOCUS);
   (K.afterRender ||= []).push(() => {
-    if (!FOCUS) return;
-    const tr = [...document.querySelectorAll('#view tr.ix-sets-row')].find((r) => r.dataset.v === FOCUS);
-    if (!tr) return;
-    FOCUS = '';
-    tr.classList.add('ix-focus');
-    tr.scrollIntoView({ block: 'center', behavior: K.smooth() });
+    if (!FOCUS || !focusRow()) return;
+    focusRow().classList.add('ix-focus');
+    if (FOCUS_SEEN) return;
+    FOCUS_SEEN = true;
+    K.landOn?.(focusRow); // held in place while the page fills in, as every in-page address is
   });
   function setsHtml(pg, sec, b, bi) {
     const rows = setRows(b),
