@@ -108,13 +108,25 @@
       (c.label ? ` The explorer calls it: ${c.label}.` : '')
     );
   }
+  // a result opens that explorer's page of the question; the question's and class's names open the first shown explorer's
+  const qHref = (e, analysis) => (analysis ? `${e.href}#overview/${encodeURIComponent(analysis)}` : '');
+  const nameLink = (q, text, cols) => {
+    const e = cols.find((x) => q.tests[x.id]?.analysis);
+    return e
+      ? `<a class="cmp-open" href="${esc(qHref(e, q.tests[e.id].analysis))}" title="${esc(e.label)}">${esc(text)}</a>`
+      : esc(text);
+  };
   function cellHtml(e, c) {
     if (!c) return '<td class="nt">not tested</td>';
     if (c.state !== 'ok') return `<td class="nt" title="${esc(e.short)}: too few to test">not tested (too few)</td>`;
-    return (
-      `<td class="c ${c.dir}" title="${esc(cellTitle(e, c))}">${marker(c.dir, c.v, c.big)}` +
+    const body =
+      `${marker(c.dir, c.v, c.big)}` +
       `<span class="v">${ARROW[c.dir] ? ARROW[c.dir] + ' ' : ''}${esc(fxn(c.v, c.big))}×</span>` +
-      `<span class="s">q ${esc(fq(c.q))} · n ${esc(int(c.n))}</span></td>`
+      `<span class="s">q ${esc(fq(c.q))} · n ${esc(int(c.n))}</span>`;
+    return (
+      `<td class="c ${c.dir}" title="${esc(cellTitle(e, c))}">` +
+      (c.analysis ? `<a class="cmp-open" href="${esc(qHref(e, c.analysis))}">${body}</a>` : body) +
+      '</td>'
     );
   }
   // the test, the comparison group and the note are printed once for a question when every shown explorer states them the
@@ -139,7 +151,7 @@
     if (ts.length && same('group')) line.push(`compared with ${ts[0].group}`);
     if (ts.length && same('note') && inlineNote(ts[0])) line.push(lower(inlineNote(ts[0]).replace(/\.$/, '')));
     const diff = ts.length && !(same('test') && same('group') && same('note'));
-    let html = `<tr class="q"><th scope="rowgroup">${esc(q.title)}${dag}${flag}</th>`;
+    let html = `<tr class="q"><th scope="rowgroup">${nameLink(q, q.title, cols)}${dag}${flag}</th>`;
     html += ts.length
       ? `<td colspan="${cols.length}"><span class="q-line">${esc(line.join(' · '))}</span></td></tr>`
       : `<td colspan="${cols.length}" class="nt">not tested</td></tr>`;
@@ -211,7 +223,7 @@
                                 .join('; ')
                             )}"`
                           : ''
-                      }>${esc(r.label)}</th>` +
+                      }>${nameLink(q, r.label, cols)}</th>` +
                       cols.map((e) => cellHtml(e, r.cells[e.id])).join('') +
                       '</tr>'
                   )
