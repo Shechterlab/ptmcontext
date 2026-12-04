@@ -1260,7 +1260,7 @@
   const nameText = (x) =>
     (x.self ? x.name : x.name || x.acc || '') + (x.species ? ` (${speciesShort(x.species)})` : '');
   const namesText = (xs) => xs.map(nameText).join(', ');
-  // the parts of namesBySpecies as text: "PRMT1 +2 in other species", "PRMT7 (T. brucei), prmt-5 (C. elegans)"; a list with no
+  // the parts of namesBySpecies as text: "ENZ1 +2 in other species", "ENZ2 (T. brucei), enz-3 (C. elegans)"; a list with no
   // human record: "No human writer", "2 in other species", the names
   function speciesParts(xs, noun, folded) {
     const own = xs.filter((x) => !x.species),
