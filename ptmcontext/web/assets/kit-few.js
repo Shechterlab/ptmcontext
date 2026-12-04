@@ -17,7 +17,7 @@
   const fid = (site, sid) => `few-${slug(site.key)}-${slug(sid)}`;
   // "Show all": the lists that offer it show every selected site until the selection changes
   const ALL = { on: false, q: null };
-  const isAll = () => ALL.on && ALL.q === K.S.q;
+  const isAll = () => ALL.on && ALL.q === K.S?.q;
   const active = (n) => !!K.sel?.active() && n > 0 && (!K.sel.testable() || n <= MAX);
   function siteHtml(s) {
     const secs = (s.sections || []).filter((x) => x.body),
@@ -85,11 +85,11 @@
   // the same chip for a count: "3 variants", "1 variant"
   const count = (n, w) => `${int(n)} ${w}${n === 1 ? '' : 's'}`;
   K.few = { MAX, active, html, siteLink, protLink, picked, count, isAll };
-  K.clicks.push([
+  K.clicks?.push([
     '[data-few-all]',
     () => {
       ALL.on = !isAll();
-      ALL.q = K.S.q;
+      ALL.q = K.S?.q;
       K.render();
     },
   ]);
