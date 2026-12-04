@@ -118,7 +118,12 @@
   const hotSites = (acc, h, linked) => {
     const sh = (n) => {
         const t = `${h.res}${K.prot?.shownPos ? K.prot.shownPos(acc, n) : n}`;
-        return linked ? `<a href="${esc(K.link('protein', `${acc}/${t}`))}">${esc(t)}</a>` : t;
+        // a residue that is not a site of the dataset has no card: its name stays text
+        return linked && K.sel?.hasMark?.(acc, n) !== false
+          ? `<a href="${esc(K.link('protein', `${acc}/${t}`))}">${esc(t)}</a>`
+          : linked
+            ? esc(t)
+            : t;
       },
       xs = h.pos.slice(0, 3).map(sh);
     return h.pos.length > 3

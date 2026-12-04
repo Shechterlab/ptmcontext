@@ -841,6 +841,7 @@ async function main() {
     const ids = await page.evaluate(() => [...document.querySelectorAll('article[data-tile] a.tmore')].map((a) => a.closest('[data-tile]').dataset.tile).slice(0, 8));
     for (const id of ids) {
       await open('#overview', { folds: false });
+      await page.waitForTimeout(2000);
       const more = await page.evaluate((i) => +((/\+(\d+)/.exec((document.querySelector(`article[data-tile="${i}"] a.tmore`) || {}).textContent) || [])[1] || NaN), id);
       await page.evaluate((i) => document.querySelector(`article[data-tile="${i}"] a.tmore`).click(), id);
       // the outline lasts a few seconds and a long chart takes a moment to draw: the most rows seen outlined
@@ -849,6 +850,7 @@ async function main() {
         await page.waitForTimeout(400);
         marked = Math.max(marked, await page.evaluate(() => document.querySelectorAll('#view .qrow.more-mark').length));
       }
+      if (verbose) console.error(`tile ${id}: +${more}, outlined ${marked}`);
       add({ gene: id }, null, 'tile_more', 'Overview tile +N more', '#overview', more, { key: `tile ${id}` });
       add({ gene: id }, null, 'tile_more', "the question page's outlined classes", `#overview/${id}`, marked, { key: `tile ${id}` });
     }
