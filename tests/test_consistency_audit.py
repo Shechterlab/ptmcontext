@@ -14,8 +14,8 @@ SCRIPT = REPO / 'tools' / 'audit' / 'consistency.js'
 PROBES = json.loads((REPO / 'tools' / 'audit' / 'consistency_probes.json').read_text())['explorers']
 # the probes the audit was asked to hold (explorer: gene site)
 WANTED = {
-    'methylarginine': {'H4 R3', 'FUS R216', 'TP53 R337', 'HNRNPA1 R194'},
-    'phospho': {'AKT1 S473', 'H4 S1', 'H3C1 S11'},
+    'methylarginine': {'H4 R3', 'FUS R216', 'TP53 R337', 'HNRNPA1 R194', 'H4 R19', 'TP53 R110'},
+    'phospho': {'AKT1 S473', 'H4 S1', 'H3C1 S11', 'H3C1 S10'},
     'methyllysine': {'H3C1 K4'},
     'lysine': {'H4 K16'},
 }
@@ -129,7 +129,11 @@ def test_names_are_read_from_the_views_wordings():
         "splitNames('PRMT1 +2 in other species · PRMT5, PRMT7 (UniProt)',true),"
         "splitNames('PRMT1 +2 in other species PRMT7 (T. brucei), prmt-5 (C. elegans)',false),"
         "splitNames('PRMT5 (indirect) · records',false),"
-        "splitNames('–',true)]))" % str(SCRIPT)
+        "splitNames('–',true),"
+        "splitNames('No human writer · 2 in other species ▸PRMT11 (A. thaliana), PRMT12 (A. thaliana)',true),"
+        "splitNames('No human writer · 2 in other species ▸',true),"
+        "splitNames('No human writer · 2 in other species · PRMT11 (A. thaliana), PRMT12 (A. thaliana)',true)]))"
+        % str(SCRIPT)
     )
     out = json.loads(subprocess.run(['node', '-e', code], capture_output=True, text=True, check=True).stdout)
     assert out[0] == {'names': ['prmt1'], 'hidden': 2}
@@ -137,3 +141,54 @@ def test_names_are_read_from_the_views_wordings():
     assert out[2] == {'names': ['prmt-5', 'prmt1', 'prmt7'], 'hidden': 0}
     assert out[3] == {'names': ['prmt5'], 'hidden': 0}
     assert out[4] == {'names': [], 'hidden': 0}
+    # a closed fold, an open one, and a download's cell (parts after " · "): the glyph and "No human writer" are not names
+    assert out[5] == {'names': ['prmt11', 'prmt12'], 'hidden': 0}
+    assert out[6] == {'names': [], 'hidden': 2}
+    assert out[7] == {'names': ['prmt11', 'prmt12'], 'hidden': 0}
+
+
+@needs_node
+def test_a_swapped_track_row_and_a_glyph_in_a_download_are_mismatches(tmp_path):
+    key = 'TP53 R337 Tumors (TCGA)'
+    run = _run(
+        tmp_path,
+        [
+            ob('track_row_changes', 'map row Tumors (TCGA): ticks', ['C', 'L'], 'set', key=key),
+            ob('track_row_changes', 'map row Tumors (TCGA): labels', ['C'], 'set', key=key, partial=True),
+            ob('track_row_changes', 'Sites TSV tcga_changes', ['C', 'H', 'L', 'P', 'S'], 'set', key=key),
+            ob('tsv_hygiene', 'rule: none', 0, key='H4 Sites TSV'),
+            ob('tsv_hygiene', 'Sites TSV: 1 cell, writer of R19: "No human writer ▸"', 1, key='H4 Sites TSV'),
+        ],
+    )
+    assert run.returncode == 1
+    lines = [x for x in run.stderr.splitlines() if x.startswith('MISMATCH')]
+    assert len(lines) == 2 and any('track_row_changes' in x for x in lines) and any('tsv_hygiene' in x for x in lines)
+    run = _run(
+        tmp_path,
+        [
+            ob('track_row_changes', 'map row Tumors (TCGA): ticks', ['C', 'H', 'L', 'P', 'S'], 'set', key=key),
+            ob('track_row_changes', 'map row Tumors (TCGA): labels', ['C', 'H'], 'set', key=key, partial=True),
+            ob('track_row_changes', 'Sites TSV tcga_changes', ['C', 'H', 'L', 'P', 'S'], 'set', key=key),
+            ob('tsv_hygiene', 'rule: none', 0, key='H4 Sites TSV'),
+            ob('tsv_hygiene', 'Sites TSV: 0 cells', 0, key='H4 Sites TSV'),
+        ],
+    )
+    assert run.returncode == 0, run.stderr
+
+
+def test_the_audit_opens_its_probes_one_after_another_in_one_browser():
+    text = SCRIPT.read_text()
+    assert text.count('chromium.launch(') == 1 and 'Promise.all(ex.probes' not in text
+
+
+def test_the_map_names_the_row_of_each_change_label_and_the_sites_download_has_the_counts():
+    """track_row_changes reads a label's row from its data-row, not from where the text is drawn; the counts behind the
+    map's ×N and the site table's N are columns of the Sites download under the release's own names."""
+    kit_map = (REPO / 'ptmcontext' / 'web' / 'assets' / 'kit-map.js').read_text()
+    assert kit_map.count('data-row="${esc(rowName)}"') == 1
+    assert (
+        'labelAt(xx, mid, vt, right, ticksX, row[1])' in kit_map and ') => X(x[1])),\n              row[1]\n' in kit_map
+    )
+    site = (REPO / 'sites' / 'methylarginine.yaml').read_text()
+    for name in ('tcga_change_tumours', 'depmap_change_lines'):
+        assert f'{{name: {name}, table: site, column: {name}}}' in site

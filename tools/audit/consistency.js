@@ -2,6 +2,7 @@
 /* Consistency of one fact across the views of a built explorer: the same number, list or name shown in two places must agree.
    node tools/audit/consistency.js <base-url> --explorer <id> [--probes tools/audit/consistency_probes.json] [--verbose] [--out report.json]
    node tools/audit/consistency.js --observations file.json     compare observations already collected (no browser; the unit test)
+   The probes run one after another in one browser; run explorers one after another too, not in parallel (a parallel run exhausts memory).
    For each probe of the explorer in the probes file (a protein, and a site of it) the script opens, in a headless browser:
      card      #protein/GENE/ACC/SITE, with the site card's folds open
      page      #protein/GENE/ACC, every fold open
@@ -20,13 +21,21 @@
      writers_all         the same with the UniProt names, and the Sites TSV column, which does not tell the two apart; a view that
                          hides some names ("+N in other species") must lie inside the full list
      tcga_filtered, depmap_filtered   the site table's and the Sites card's counts (without hypermutated tumors)
-     tcga_all, depmap_all             the site card, the site table's "(M in all)" and the map track's ticks for the same site, which
-                                      take no filter (the track row is found by its name, not by where it is drawn)
+     tcga_all, depmap_all             the site card, the site table's "(M in all)", the map track's ticks for the same site, and the Sites
+                                      TSV's tcga_change_tumours or depmap_change_lines added up, which take no filter (the track row is
+                                      found by its name, not by where it is drawn)
      gnomad                           the site table, the Sites card and the site card
      tcga_any, depmap_any             a change is listed exactly when the count is above 0: the Sites TSV, the card, the track
      partners_<kind>     the site card's chip for a kind of evidence, and the Sites TSV's list of that kind
      condensates         the protein page's tile, fold header and list, the Proteins row and TSV
      localization        the protein page's "Found in" line, within the compartments drawn as found here and named in the maps' terms table
+     writer_line         the site table's writer cell and the site card's writer line read the same
+     track_row_changes   the changes of a map track's row ("Tumors (TCGA)", "Cell lines (DepMap)") at the site: the row's ticks (by the
+                         row named at the end of each tick's label), the row's change labels (drawn with data-row) and the Sites
+                         TSV's tcga_changes or depmap_changes; the changes of one source are never read from another's row
+     disease_families    the family names of the protein page's two lists (the checked families, and the additional ones) and the
+                         Proteins TSV's list
+     tsv_hygiene         no cell of a download holds a control glyph of the page (▸ ▾ ▶ …) or a word run on after "other species"
      list_lengths        a number that summarizes a list equals the list's length ("Showing the first K of N", "All N protein partners",
                          "Writers or readers on record: K of N")
    Exit 1 on any mismatch; one line per mismatch on stderr: explorer | protein site | fact | views and their values | routes.
@@ -38,6 +47,7 @@ const path = require('path');
 /* ---------- the comparison (pure: no browser) ---------- */
 
 const STOP = new Set(['and', 'in', 'other', 'species', 'more', 'proteins', 'type', 'i', 'indirect', 'uniprot', 'the', 'of', 'records']);
+const GLYPHS = /[▸▾▶▼►◂◀▴…]/g; // the page's control glyphs, which no download cell holds
 const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 const toNum = (s) => (s == null ? null : +String(s).replace(/,/g, ''));
 
@@ -50,7 +60,10 @@ function splitNames(text, uniprot) {
   for (const seg of t.split(/\s·\s|\s;\s(?=[A-Za-z])/)) {
     const fromUniprot = /\(UniProt\)/.test(seg);
     if (fromUniprot && !uniprot) continue;
-    let s = seg.replace(/\+(\d+)\s+in other species/g, (m, n) => ((out.hidden += +n), ''));
+    let s = seg
+      .replace(GLYPHS, ' ')
+      .replace(/\bNo human \w+/i, ' ')
+      .replace(/(?:\+\s*)?(\d+)\s+in other species/g, (m, n) => ((out.hidden += +n), ''));
     // an open "+N in other species" lists them with their species: nothing is hidden then
     out.hidden = Math.max(0, out.hidden - (seg.match(/\([A-Z][a-z]*\.? [a-z]+\)/g) || []).length);
     s = s.replace(/\([^)]*\)/g, ' ');
@@ -259,8 +272,12 @@ async function main() {
           out.rows = [...t.querySelectorAll('tbody tr')].map((tr) =>
             [...tr.children].map((c) => c.innerText.replace(/\s+/g, ' ').trim())
           );
+          // the cells' text with every fold counted as open (innerText leaves out a closed fold's content)
+          out.rowsText = [...t.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((c) => c.textContent.replace(/\s+/g, ' ').trim()));
         }
         out.ticks = [...document.querySelectorAll('#p-map svg [data-mi][aria-label]')].map((e) => e.getAttribute('aria-label'));
+        out.rowLabels = [...document.querySelectorAll('#p-map svg text[data-row]')].map((t) => ({ row: t.getAttribute('data-row'), text: t.textContent }));
+        out.dis = txt('#view');
         out.ix = txt('#p-ix');
         out.cond = txt('#p-cond');
         out.condNames = [...document.querySelectorAll('#p-cond a')]
@@ -289,7 +306,10 @@ async function main() {
           iG = hi(/^gnomAD/i);
         const row = pg.rows.find((r) => r[0] === site || r[0].startsWith(site + ' '));
         if (row) {
-          if (iW >= 0) addWriters(probe, site, 'page site table', ROUTE, row[iW]);
+          if (iW >= 0) {
+            addWriters(probe, site, 'page site table', ROUTE, row[iW]);
+            probe._tableWriter = pg.rowsText[pg.rows.indexOf(row)][iW];
+          }
           const cell = (i, f) => {
             if (i < 0) return;
             const c = row[i] || '';
@@ -320,6 +340,10 @@ async function main() {
         tick[k] = (tick[k] || 0) + toNum(m[4]);
       }
       probe._ticks = tick;
+      probe._tickNames = pg.ticks.flatMap((label) => {
+        const m = /^([A-Z*]\d+[A-Z*])\s+in\s+\d[\d,]*\s+(?:tumou?rs?|cell lines?)\b.*?\.\s*([^.]+)$/.exec(label);
+        return m ? [{ name: m[1], row: m[2].replace(/:.*$/, '').trim() }] : [];
+      });
       // the string partners and "N of M partners"
       const sp = /([\d,]+)\s+of\s+([\d,]+)\s+partners/.exec(pg.ix);
       if (sp) add(probe, null, 'string_partners', 'page "N of M partners"', ROUTE, toNum(sp[2]));
@@ -355,6 +379,22 @@ async function main() {
           add(probe, null, 'localization', 'page "Found in" line', ROUTE, foundIn.sort(), { partial: true });
           add(probe, null, 'localization', 'page drawing and map terms', ROUTE, [...new Set([...here, ...terms])].sort());
         }
+      }
+      probe._rowLabels = pg.rowLabels;
+      // the protein page's disease families: the names of both lists ("Disease families (DisGeNET)", "More disease families")
+      {
+        const ls = pg.dis.split('\n').map(clean);
+        const names = [];
+        let on = false;
+        for (const l of ls) {
+          if (/^(Disease families \(DisGeNET\)|More disease families) \d+$/.test(l)) on = true;
+          else if (on) {
+            const m = /^(.+?)\s+[\d.,]+×\s+q\s/.exec(l);
+            if (m) names.push(m[1].toLowerCase());
+            else on = false;
+          }
+        }
+        if (names.length) probe._families = [...new Set(names)].sort();
       }
       // the Interactions rows drawn on the page (the same rows as the Interactions tab)
       const fe = pg.few.find((f) => new RegExp(`\\b${site}$`).test(clean(f.head)));
@@ -453,6 +493,19 @@ async function main() {
     }
 
     /* ---- the downloads ---- */
+    // no cell of a download holds a glyph of the page's controls, or a word run on after "other species"
+    for (const [view, rows, R] of [
+      ['Sites TSV', sitesTsv, routes.sites + ' (Sites TSV)'],
+      ['Proteins TSV', proteinsTsv, routes.proteins + ' (Proteins TSV)'],
+    ]) {
+      if (!rows) continue;
+      const bad = [];
+      for (const r of rows)
+        for (const [k, v] of Object.entries(r))
+          if (/[▸▾▶▼►◂◀▴…]|other species(?=[A-Za-z])/.test(v)) bad.push(`${k} of ${r.site || r.gene}: "${clean(v).slice(0, 60)}"`);
+      add(probe, null, 'tsv_hygiene', 'rule: none', R, 0, { key: `${gene} ${view}` });
+      add(probe, null, 'tsv_hygiene', `${view}: ${bad.length} cell${bad.length === 1 ? '' : 's'}${bad.length ? ', ' + bad[0] : ''}`, R, bad.length, { key: `${gene} ${view}` });
+    }
     if (sitesTsv) {
       const rows = sitesTsv.filter((r) => (r.uniprot_accession || r.accession) === acc);
       const R = routes.sites + ' (Sites TSV)';
@@ -467,6 +520,16 @@ async function main() {
         if (t != null) add(probe, site, 'tcga_any', 'Sites TSV', R, t.trim() ? 1 : 0);
         const d = col(r, cols.depmap_changes);
         if (d != null) add(probe, site, 'depmap_any', 'Sites TSV', R, d.trim() ? 1 : 0);
+        for (const [f, names] of [
+          ['tcga', cols.tcga_change_tumours],
+          ['depmap', cols.depmap_change_lines],
+        ]) {
+          const v = col(r, names);
+          if (v == null) continue;
+          const n = v.split(/[;,]\s*/).reduce((a, x) => a + (toNum(x) || 0), 0);
+          add(probe, site, f + '_all', 'Sites TSV counts', R, n);
+          add(probe, site, f + '_any', 'Sites TSV counts', R, n > 0 ? 1 : 0);
+        }
         probe._tsvRow = r;
       }
     }
@@ -476,6 +539,13 @@ async function main() {
       if (r) {
         const n = col(r, cols.sites_total);
         if (n != null) add(probe, null, 'sites_per_protein', 'Proteins TSV', R, toNum(n));
+        const fn = col(r, cols.disease_families);
+        if (fn != null && probe._families) {
+          // the page names a source's British spelling as American (kit.js), and a download keeps the source's
+          const us = (x) => clean(x).toLowerCase().replace(/behavioural/g, 'behavioral').replace(/haematological/g, 'hematological');
+          add(probe, null, 'disease_families', 'page lists', routes.page, probe._families);
+          add(probe, null, 'disease_families', 'Proteins TSV', R, [...new Set(fn.split(';').map(us).filter(Boolean))].sort());
+        }
         const cn = col(r, cols.condensate_names);
         if (cn != null) {
           const names = cn.split(';').map((x) => clean(x).toLowerCase().replace(/\s*\(cd-code\)$/, '')).filter(Boolean);
@@ -494,6 +564,7 @@ async function main() {
         if (!sc) return null;
         return {
           text: sc.innerText,
+          writerText: (([...sc.querySelectorAll('dt')].find((d) => /^(Writers?|Kinases?)$/.test(d.textContent.trim())) || {}).nextElementSibling || {}).textContent,
           chips: [...sc.querySelectorAll('[data-ev-kind]')].map((c) => ({ kind: c.dataset.evKind, text: c.textContent.trim(), title: c.title })),
         };
       });
@@ -507,6 +578,11 @@ async function main() {
         const wr = after(/^(Writers?|Kinases?)$/);
         if (wr != null) {
           addWriters(probe, site, 'site card', R, wr);
+          // the site table's writer cell is the card's line: the same words
+          if (probe._tableWriter != null) {
+            add(probe, site, 'writer_line', 'site card', R, clean(cd.writerText || wr));
+            add(probe, site, 'writer_line', 'page site table', routes.page, clean(probe._tableWriter));
+          }
         }
         const vr = after(/^Variants$/);
         if (vr) {
@@ -538,6 +614,33 @@ async function main() {
             const list = probe._tsvRow[colName].split(';').map(clean).filter(Boolean);
             add(probe, site, `partners_${c.kind}`, 'site card chip', R, n);
             add(probe, site, `partners_${c.kind}`, 'Sites TSV list', routes.sites + ' (Sites TSV)', new Set(list.map((x) => x.toLowerCase())).size);
+          }
+        }
+      }
+      // the changes of each track's row at the site: the row's ticks, its labels and the Sites TSV's list
+      {
+        const chg = /^([A-Z*])(\d+)([A-Z*])$/;
+        const alts = (names, pos) => [...new Set(names.map((x) => chg.exec(x)).filter((m) => m && +m[2] === pos).map((m) => m[3]))].sort();
+        const sitePos = +site.replace(/^\D+/, '');
+        for (const [track, colNames] of [
+          ['Tumors (TCGA)', cols.tcga_changes],
+          ['Cell lines (DepMap)', cols.depmap_changes],
+        ]) {
+          const R = routes.page,
+            key = `${gene} ${site} ${track}`;
+          const ticks = (probe._tickNames || []).filter((t) => t.row === track).map((t) => t.name);
+          const labels = (probe._rowLabels || [])
+            .filter((l) => l.row === track)
+            .flatMap((l) => l.text.split(', ').map((x) => x.replace(/\s+×\d+$/, '')));
+          const tsv = probe._tsvRow ? col(probe._tsvRow, colNames) : null;
+          if (ticks.length || labels.length) {
+            add(probe, site, 'track_row_changes', `map row ${track}: ticks`, R, alts(ticks, sitePos), { key });
+            if (labels.some((x) => chg.test(x)))
+              add(probe, site, 'track_row_changes', `map row ${track}: labels`, R, alts(labels, sitePos), { key, partial: true });
+          }
+          if (tsv != null) {
+            const tsvPos = +(col(probe._tsvRow, cols.position) || sitePos);
+            add(probe, site, 'track_row_changes', `Sites TSV ${colNames[0]}`, routes.sites + ' (Sites TSV)', alts(tsv.split(';').map(clean), tsvPos), { key });
           }
         }
       }

@@ -1256,6 +1256,24 @@
         `${namesHtml(other, other.length, isListed)}</details>`,
     };
   }
+  // the same names as plain text, from the records (no markup, no glyphs): the Sites download's cell and the site table's download
+  const nameText = (x) =>
+    (x.self ? x.name : x.name || x.acc || '') + (x.species ? ` (${speciesShort(x.species)})` : '');
+  const namesText = (xs) => xs.map(nameText).join(', ');
+  // the parts of namesBySpecies as text: "ENZ1 +2 in other species", "ENZ2 (T. brucei), enz-3 (C. elegans)"; a list with no
+  // human record: "No human writer", "2 in other species", the names
+  function speciesParts(xs, noun, folded) {
+    const own = xs.filter((x) => !x.species),
+      other = xs.filter((x) => x.species);
+    if (!own.length && other.length)
+      return [
+        folded ? `+${int(other.length)} in other species` : `No human ${noun}`,
+        ...(folded ? [] : [`${int(other.length)} in other species`]),
+        namesText(other),
+      ];
+    if (!own.length || !other.length) return [namesText(xs)];
+    return [`${namesText(own)} +${int(other.length)} in other species`, namesText(other)];
+  }
   function partnerHtml(r, c) {
     const kinds = RC.kinds || {},
       other = otherSpecies(r);
@@ -1386,6 +1404,9 @@
       isListed = o.isListed || K.prot?.isListed,
       shown = new Set(),
       parts = [];
+    // a site file whose summary names no writer group (phospho: kinases come from UniProt) still gets the card's writer line
+    if (o.writer && !(RC.summary || []).some((s) => s.role === 'writer'))
+      parts.push(`${esc(RL.writer || 'Writer')}: ${o.writer}`);
     for (const s of RC.summary || []) {
       const xs = groupPartners(by, s.groups);
       xs.forEach((_x, k) => shown.add(k));
@@ -1692,7 +1713,8 @@
     const wg = roleGroups('writer'),
       wx = groupPartners(by, wg),
       seen = new Set([...wx.values()].map((x) => String(x.acc || x.name).toUpperCase()));
-    const uni = [];
+    const uni = [],
+      uniNames = [];
     for (const f of o.uni || [])
       for (const n of uniWriters(f.description)) {
         const acc = accByName(n),
@@ -1700,11 +1722,14 @@
         if (seen.has(key)) continue;
         seen.add(key);
         uni.push(protRef(acc, n, { listed: !!(acc && c.isListed?.(acc)), byName: true }));
+        uniNames.push(n);
       }
     const ind = suggestedWriters(c).who,
       indHtml = ind.length ? `${esc(ind.join(' and '))} <span class="muted">(indirect)</span>` : '';
     if (!wx.size && !uni.length && indHtml)
-      lines.push((lines.writer = [lab(RL.writer || 'Writer', '', 'Open the card'), indHtml]));
+      lines.push(
+        (lines.writer = [lab(RL.writer || 'Writer', '', 'Open the card'), indHtml, `${ind.join(' and ')} (indirect)`])
+      );
     if (wx.size || uni.length) {
       const wxs = [...wx.values()],
         folded = !!uni.length && !!wxs.length && wxs.every((x) => x.species), // UniProt names human writers: the other species only fold
@@ -1713,11 +1738,18 @@
           : folded
             ? `<details class="sp-more muted"><summary>+${int(wxs.length)} in other species ▸</summary>${namesHtml(wxs, wxs.length, c.isListed)}</details>`
             : namesBySpecies(wxs, SUMMARY_MAX, c.isListed, href(open(wg).join(',')), 'writer').html,
-        uniHtml = uni.length ? `${uni.join(', ')} <span class="muted">(UniProt)</span>` : '';
+        uniHtml = uni.length ? `${uni.join(', ')} <span class="muted">(UniProt)</span>` : '',
+        uniText = uni.length ? `${uniNames.join(', ')} (UniProt)` : '',
+        recText = !wxs.length ? [] : folded ? speciesParts(wxs, 'writer', true) : speciesParts(wxs, 'writer', false),
+        text = [
+          ...(folded ? [uniText, ...recText] : [...recText, uniText]),
+          ind.length ? `${ind.join(' and ')} (indirect)` : '',
+        ];
       lines.writer = [
         lab(RL.writer || 'Writer', wx.size ? open(wg).join(',') : 'sc-uniprot', 'Open the records, or UniProt'),
         (folded ? `${uniHtml}\u00a0· ${recs}` : recs + (recs && uni.length ? '\u00a0· ' : '') + uniHtml) +
           (indHtml ? `\u00a0· ${indHtml}` : ''),
+        text.filter(Boolean).join(' · '),
       ];
       lines.push(lines.writer);
     }
