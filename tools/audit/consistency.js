@@ -41,6 +41,10 @@
                          ClinVar and gnomAD counts, and each source's observed/expected, p and q; the page's ranked table row of the site
                          (changes, observed/expected, q) and the Sites TSV's tcga_change_tumours / depmap_change_lines join the same facts
                          (tcga_filtered, tcga_all, depmap_filtered, depmap_all, gnomad, clinvar, oe_<source>, p_<source>, q_<source>)
+     source_views        each source name of the card's Mutations block (TCGA, DepMap, ClinVar, gnomAD) is a link; the Mutations page it opens has that
+                         source's Source and View controls pressed (linked_source), marks the site's row in that source's ranked table (the ClinVar
+                         view's list for ClinVar), and the row shows the card's count, observed/expected and q, and the table's download the card's p
+                         (gnomAD ranks the lower tail: its q and p are not the card's)
      list_lengths        a number that summarizes a list equals the list's length ("Showing the first K of N", "All N protein partners",
                          "Writers or readers on record: K of N")
    Exit 1 on any mismatch; one line per mismatch on stderr: explorer | protein site | fact | views and their values | routes.
@@ -107,6 +111,9 @@ function mutFacts(text) {
     t = String(text || '').replace(/[ \t]+/g, ' '),
     num = (x) => toNum(x),
     put = (fact, via, value) => value != null && !Number.isNaN(value) && out.push({ fact, via, value });
+  // the card's row of UniProt's natural variants at the residue ("none reported at this residue", or the variants' lines)
+  const uv = /UniProt variants ([^\n]+)/.exec(t);
+  if (uv) put('uniprot_variants', 'uniprot variants', clean(uv[1]));
   // "Changes vs expected": TCGA 6 observed changes (9 in all) · observed/expected 2.8 (p 0.017, q 1.00) · DepMap 1 observed change · ...
   const re = /([A-Za-z][A-Za-z0-9]*) (\d[\d,]*) observed (?:change|variant)s?(?: \((\d[\d,]*) in all\))?(?: · observed\/expected ([\d.]+)(?: \((?:p ([^,)]+))?(?:, )?(?:q ([^)]+))?\))?)?/g;
   let m;
@@ -131,6 +138,38 @@ function mutFacts(text) {
   for (const x of t.matchAll(/(ClinVar|gnomAD): (\d[\d,]*|no) variants?/gi)) {
     const k = SRCKEY(x[1]);
     put(k === 'gnomad' ? 'gnomad' : 'clinvar', 'inherited variants', /^no$/i.test(x[2]) ? 0 : num(x[2]));
+  }
+  return out;
+}
+
+/* the page's own writing of a p or q (kit-propensity.js fq), so a number of a download compares as text with the page's */
+function fq(v) {
+  const q = toNum(v);
+  if (q == null || Number.isNaN(q)) return null;
+  if (q === 0) return '< 1e−300';
+  if (q < 0.001) return q.toExponential(1).replace('e-', 'e−');
+  if (q < 0.1) return q < 0.05 && q.toFixed(3) === '0.050' ? '< 0.05' : q.toFixed(3);
+  return q.toFixed(2);
+}
+
+/* The facts of the row a source link lands on (a row of that source's ranked table, text "GENE<tab>SITE ...<tab>k<tab>O/E<tab>q<tab>expected"),
+   and the p of the same site in the table's download (columns accession, site, p_more or p_fewer): [{ fact, via, value }].
+   gnomAD ranks the lower tail, so its q and p are another test than the card's and are not compared. */
+function landedFacts(key, rowText, gene, site, tsvRows) {
+  const out = [],
+    esc = (x) => x.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&'),
+    m = new RegExp(`^${esc(gene)}\\t${esc(site)}\\b[^\\t]*\\t(\\d[\\d,]*)\\t([\\d.]+)\\t([^\\t]+)\\t`).exec(String(rowText || '').replace(/\u00a0/g, ' ').trim());
+  const fact = key === 'tcga' ? 'tcga_filtered' : key === 'depmap' ? 'depmap_filtered' : key,
+    via = `${key} view row`;
+  if (m) {
+    out.push({ fact, via, value: toNum(m[1]) }, { fact: 'oe_' + key, via, value: m[2] });
+    if (key !== 'gnomad') out.push({ fact: 'q_' + key, via, value: clean(m[3]) });
+  }
+  const t = (tsvRows || []).find((r) => new RegExp(`^${esc(site)}\\b`).test(r.site || ''));
+  if (t && key !== 'gnomad') {
+    const p = fq(t.p_more);
+    // the release's file keeps the upper-tail p only for a site with more than expected: the download's p is blank for the others
+    if (p != null && String(t.p_more).trim() !== '') out.push({ fact: 'p_' + key, via: `${key} view download`, value: p });
   }
   return out;
 }
@@ -191,7 +230,7 @@ function compare(observations) {
 const line = (m) =>
   `${m.explorer} | ${m.key} | ${m.fact} | ${m.views.map((v) => `${v.view}: ${v.value}`).join(' vs ')} | ${[...new Set(m.views.map((v) => v.route))].join(' ; ')}`;
 
-module.exports = { compare, splitNames, agree, line, mutFacts, rankedRows };
+module.exports = { compare, splitNames, agree, line, mutFacts, rankedRows, landedFacts, srcKeyOf: SRCKEY, fq };
 
 /* ---------- the run ---------- */
 function run() {
@@ -287,9 +326,9 @@ async function main() {
     obs.push({ explorer, key: site ? `${probe.gene} ${site}` : probe.gene, fact, view, route, value, kind, ...extra });
   };
 
-  async function download(selector) {
+  async function download(selector, scope = '#view') {
     try {
-      await page.evaluate(() => document.querySelector('#view .xm-toggle')?.click());
+      await page.evaluate((sc) => document.querySelector(`${sc} .xm-toggle`)?.click(), scope);
       const item = page.locator(selector).first();
       if (!(await item.count())) return null;
       const [d] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), item.click()]);
@@ -634,6 +673,7 @@ async function main() {
           writerText: (([...sc.querySelectorAll('dt')].find((d) => /^(Writers?|Kinases?)$/.test(d.textContent.trim())) || {}).nextElementSibling || {}).textContent,
           mut: (sc.querySelector('#sc-variants') || {}).innerText,
           mutHref: mutLink ? mutLink.getAttribute('href') : null,
+          srcLinks: [...sc.querySelectorAll('#sc-variants dd a[href^="#mutations"]')].map((a) => ({ text: a.textContent.trim(), href: a.getAttribute('href') })),
           chips: [...sc.querySelectorAll('[data-ev-kind]')].map((c) => ({ kind: c.dataset.evKind, text: c.textContent.trim(), title: c.title })),
         };
       });
@@ -654,6 +694,13 @@ async function main() {
           }
         }
         probe._mut = /Changes vs expected/.test(cd.mut || '');
+        probe._srcLinks = cd.srcLinks;
+        // a source's table lists the site when the card gives it an observed/expected; the ClinVar view when the card counts a pathogenic variant there
+        probe._hasRow = new Set(mutFacts(cd.mut).filter((f) => f.fact.startsWith('oe_') && f.fact !== 'oe_clinvar').map((f) => f.fact.slice(3)));
+        const plp = /ClinVar:? [^·\n]*?(\d[\d,]*) pathogenic or likely/i.exec(cd.mut || '');
+        probe._plp = plp ? toNum(plp[1]) : null;
+        if (probe._plp) probe._hasRow.add('clinvar');
+        if (probe._plp) add(probe, site, 'clinvar_plp', 'card Mutations block (inherited variants)', R, probe._plp);
         // the Mutations page is opened by the link the card's own labels carry (the card says which site it is, e.g. T11 for a probe named S11)
         if (probe._mut) {
           if (cd.mutHref) routes.mut = cd.mutHref;
@@ -744,14 +791,65 @@ async function main() {
       const mp = await page.evaluate(() => ({
         block: [...document.querySelectorAll('#view .few-site')].map((e) => e.innerText).join('\n'),
         view: document.querySelector('#view').innerText,
+        labelLinks: [...document.querySelectorAll('#view .few-site dt a')].map((a) => a.getAttribute('href')),
       }));
       const R = routes.mut;
+      // on the page, a row label opens the site's card (a link to the page itself does nothing)
+      if (mp.labelLinks.some((h) => !/^#protein\//.test(h))) unreadable.push(`${gene} ${site} mutations page: a row label does not open the site card (${mp.labelLinks.find((h) => !/^#protein\//.test(h))})`);
       if (/Changes vs expected/.test(mp.block)) {
         for (const f of mutFacts(mp.block)) add(probe, site, f.fact, `Mutations page selection (${f.via})`, R, f.value);
         for (const f of rankedRows(mp.view, gene, site)) add(probe, site, f.fact, `Mutations page ${f.via}`, R, f.value);
       } else unreadable.push(`${gene} ${site} mutations page: the selected site's mutations rows are not shown`);
     } catch (e) {
       unreadable.push(`${gene} ${site} mutations page: ${e.message.slice(0, 100)}`);
+    }
+
+    // each source name of the card's Mutations block opens the Mutations page at that source's view: the page's Source and View controls
+    // name the same source, and the site's marked row in that source's table has the card's count, observed/expected, p and q
+    if (probe._mut) {
+      const seen = new Set();
+      if (!(probe._srcLinks || []).length) unreadable.push(`${gene} ${site} card: no source name of the Mutations block is a link`);
+      for (const lk of probe._srcLinks || []) {
+        const key = SRCKEY(lk.text);
+        if (!key || seen.has(key + lk.href)) continue;
+        seen.add(key + lk.href);
+        const R = lk.href,
+          via = `Mutations page ${key} view`;
+        try {
+          await open(R);
+          const st = await page.evaluate(() => {
+            const on = (a) => (document.querySelector(`#view [${a}][aria-pressed="true"]`) || {}).textContent || '';
+            const cur = document.querySelector('#view .mu-go[aria-current], #view .mu-cvr[aria-current]');
+            const sec = cur && cur.closest('[data-mu-rank]');
+            return {
+              src: on('data-mu-src'),
+              view: on('data-mu-view'),
+              row: cur ? cur.innerText : '',
+              all: cur ? ((cur.querySelector('.mu-all') || {}).textContent || '') : '',
+              rank: sec ? sec.dataset.muRank : '',
+              inView: !!cur && !!document.querySelector('#view').contains(cur),
+            };
+          });
+          add(probe, site, 'linked_source_' + key, 'card source link', R, key);
+          add(probe, site, 'linked_source_' + key, `${via}: pressed controls`, R, key === 'clinvar' ? (/clinvar/i.test(st.view) ? 'clinvar' : SRCKEY(st.view) || 'view: ' + clean(st.view)) : /ranked/i.test(st.view) ? SRCKEY(st.src) || 'source: ' + clean(st.src) : 'view: ' + clean(st.view));
+          if (!st.inView) {
+            // no row is expected where the card has no observed/expected for the source (the site has no test there) or no pathogenic variant
+            if (probe._hasRow.has(key)) unreadable.push(`${gene} ${site} ${key} view: the site's row is not marked`);
+            continue;
+          }
+          if (key === 'clinvar') {
+            // the ClinVar view lists the site with its pathogenic and likely pathogenic variants
+            if (!new RegExp(site.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&') + '\\b').test(st.row)) unreadable.push(`${gene} ${site} clinvar view: the marked row is another site (${clean(st.row).slice(0, 40)})`);
+            else if (probe._plp != null) add(probe, site, 'clinvar_plp', 'Mutations page clinvar view row', R, toNum(st.all));
+          } else {
+            const tsv = await download(`#view [data-mu-rank="${st.rank}"] .xm-item[data-murank=tsv]`, `#view [data-mu-rank="${st.rank}"]`);
+            for (const f of landedFacts(key, st.row, gene, site, tsv)) add(probe, site, f.fact, f.via, R, f.value);
+          }
+          add(probe, site, 'linked_source_' + key, `${via}: marked row in the table of`, R, key === 'clinvar' ? 'clinvar' : SRCKEY(st.rank) || st.rank);
+        } catch (e) {
+          unreadable.push(`${gene} ${site} ${key} view: ${e.message.slice(0, 100)}`);
+        }
+      }
     }
   }
 

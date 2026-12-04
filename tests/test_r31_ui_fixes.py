@@ -32,7 +32,9 @@ def test_a_remote_answer_that_does_not_come_in_counts_as_failed_and_the_card_say
     js = _src('kit-proteins.js')
     assert 'AbortSignal.timeout?.(30000)' in js
     # the rows of the card that wait on UniProt give the failure's words (kit-map.js has them already)
-    assert js.count("PV.uniFailed ? 'UniProt did not answer' : 'Loading from UniProt…'") == 2
+    # (one in the open protein's rows; the UniProt variants row, shared with the Mutations page, reads the flag as `failed`)
+    assert js.count("PV.uniFailed ? 'UniProt did not answer' : 'Loading from UniProt…'") == 1
+    assert js.count("failed ? 'UniProt did not answer' : 'Loading from UniProt…'") == 1
     assert "'UniProt did not answer" in _src('kit-map.js')
     # the flag starts false for each protein, and a failure draws the card again
     assert js.count('uniFailed: false,') == 3
