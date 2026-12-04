@@ -115,8 +115,11 @@
   };
   const hotNoun = (id) => (SRC[id]?.kind === 'germline' ? 'variants' : 'changes');
   // 'R273, R248, R175' ('R252 and R108' for two; 'and 2 more' after three)
-  const hotSites = (acc, h) => {
-    const sh = (n) => `${h.res}${K.prot?.shownPos ? K.prot.shownPos(acc, n) : n}`,
+  const hotSites = (acc, h, linked) => {
+    const sh = (n) => {
+        const t = `${h.res}${K.prot?.shownPos ? K.prot.shownPos(acc, n) : n}`;
+        return linked ? `<a href="${esc(K.link('protein', `${acc}/${t}`))}">${esc(t)}</a>` : t;
+      },
       xs = h.pos.slice(0, 3).map(sh);
     return h.pos.length > 3
       ? `${xs.join(', ')} and ${h.pos.length - 3} more`
@@ -133,6 +136,11 @@
           : `this site is one of the enriched residues with ${h.pct}% of this protein's ${hotNoun(id)}`
         : `${h.pct}% of this protein's ${hotNoun(id)} are at ${hotSites(acc, h)}`
       : '';
+  // the same note as HTML, the sites it names linked to their cards
+  const hotNoteHtml = (acc, h, id) =>
+    h && !h.self
+      ? `${h.pct}% of this protein's ${hotNoun(id)} are at ${hotSites(acc, h, true)}`
+      : esc(hotNote(acc, h, id));
   // the waterfall's tooltip line for a site of such a protein; `fewer`: the site is drawn below zero
   const hotTip = (acc, h, noun, fewer) =>
     h.self
@@ -423,7 +431,7 @@
         return (
           `<span class="pr-s" title="${esc(text)}"><b>${esc(s.label)}</b> ${kOE(s.id, v)}` +
           `<span class="muted"> (${esc(q)}${low}${v.u && !desc(s.id) ? ', no matching coding sequence' : ''})</span>` +
-          (v.hot ? `<span class="muted pr-hot"> · ${esc(hotNote(acc, v.hot, s.id))}</span>` : '') +
+          (v.hot ? `<span class="muted pr-hot"> · ${hotNoteHtml(acc, v.hot, s.id)}</span>` : '') +
           `</span>`
         );
       })
@@ -608,6 +616,7 @@
     hotPick,
     hotName,
     hotNote,
+    hotNoteHtml,
     hotNoun,
     hotTip,
     defaultLabels,

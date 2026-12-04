@@ -1256,7 +1256,7 @@
     const noted = new Set(); // the note on a protein's enriched residues is said once, on its first row
     const hotOnce = (r) =>
       r.v.hot && !noted.has(r.acc)
-        ? (noted.add(r.acc), `<br><span class="small muted">${esc(K.prop.hotNote(r.acc, r.v.hot, cur.s.id))}</span>`)
+        ? (noted.add(r.acc), `<br><span class="small muted">${K.prop.hotNoteHtml(r.acc, r.v.hot, cur.s.id)}</span>`)
         : '';
     const body = shown
       .map((r) =>
@@ -1700,7 +1700,7 @@
       .map((r) => {
         const note =
           r.hot && !noted.has(r.acc)
-            ? (noted.add(r.acc), `<br><span class="small muted">${esc(K.prop.hotNote(r.acc, r.hot, s.id))}</span>`)
+            ? (noted.add(r.acc), `<br><span class="small muted">${K.prop.hotNoteHtml(r.acc, r.hot, s.id)}</span>`)
             : '';
         return (
           `<tr class="mu-go${r.qq < RING_Q ? '' : ' mu-faint'}" data-mu-go="${esc(r.acc)}:${r.pos}"><td>${esc(geneOf(r.acc))}${note}</td>` +
