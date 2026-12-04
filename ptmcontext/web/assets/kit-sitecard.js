@@ -1478,12 +1478,11 @@
           .join('');
     return `<section class="sc-sp"><h4>${esc(RC.title || 'Records at the site')}</h4>${body}</section>`;
   }
-  // The site's protein partners by kind, from the same records as the Interactions page and the records block (the same rows and
-  // filters). A chip for each kind names it and counts its partners; a click shows that kind alone, a second click all. Each
+  // The site's partners by kind, from the same records as the records block (the same rows, so the same count: a partner that is not
+  // a protein is counted, under its own kind, as the block counts it). A chip for each kind names it and counts its partners; a click shows that kind alone, a second click all. Each
   // kind lists its partners, the most structures or records first, each with its entries. '' where the site has no records.
   const PARTNERS_SHOWN = 8;
-  const partnerRecs = (c) =>
-    has(RC.table) ? at(c.tb, RC.table, c.pos).filter((r) => isProteinRec(r) || r.partner_kind === 'self') : [];
+  const partnerRecs = (c) => (has(RC.table) ? at(c.tb, RC.table, c.pos) : []);
   function partnerLists(c) {
     const rs = partnerRecs(c);
     if (!rs.length) return '';
