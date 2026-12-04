@@ -26,6 +26,8 @@ async function walk(o, onExport) {
     if (f && require('fs').existsSync(f)) return r.fulfill({ path: f, headers: { 'access-control-allow-origin': '*' } });
     return r.abort();
   });
+  // --paper: every export is made at the Paper size (180 mm), as a reader who chose it gets it
+  if (args.includes('--paper')) await pg.addInitScript(() => { try { localStorage.setItem('ptmc-export-size', 'paper'); } catch (e) { /* the default size */ } });
   await pg.addInitScript(() => {          // every SVG a download offers is kept
     window.__svg = []; const o = URL.createObjectURL.bind(URL);
     URL.createObjectURL = b => { if (b && b.type === 'image/svg+xml') b.text().then(t => window.__svg.push(t)); return o(b); };

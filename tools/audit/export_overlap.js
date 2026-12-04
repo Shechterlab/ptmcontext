@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Audit of the SVG that every export (PDF, SVG and PNG draw the same one) of a built site's pages makes.
 
-   Usage:  NODE_PATH=<dir with playwright> node tools/audit/export_overlap.js <page url> [--routes a,b] [--font family] [--out report.json]
+   Usage:  NODE_PATH=<dir with playwright> node tools/audit/export_overlap.js <page url> [--routes a,b] [--font family] [--paper] [--out report.json]
    <page url> is a built site's index.html served over http (the kit fetches its data files). Each route is visited without a
    selection and with a selection (--selection, default an ALS search and a PANTHER group filter); every export bar's SVG button is clicked and the SVG that
    comes back is laid out in the browser, where each text element's box is read (getBoundingClientRect, in screen pixels) and
@@ -10,6 +10,8 @@
      outline   a text crossing a drawn line of the figure (a stroke of a path, polyline, line, ellipse or rect that is not the
                text's own leader: it starts away from the text's box)
      outside   a text running outside the SVG's viewBox
+     xml       an SVG that is not well-formed XML (an HTML entity such as &nbsp;): it does not open as an image or a PNG
+     small     (with --paper, or any SVG whose width is in mm) a text under 6 pt at that width, measured as laid out
    It prints the hits per card and exits with the number of hits (0: clean). It knows no site: the routes come from the page's
    own data (PTMC.D.analyses, its pages and proteins) unless --routes names them. */
 const fs = require('fs');
@@ -22,6 +24,8 @@ if (!url) { console.error('usage: export_overlap.js <page url> [--routes a,b] [-
 
 // runs in the page: lays the SVG out and returns its hits
 function analyse(svgText) {
+  const bad = new DOMParser().parseFromString(svgText, 'image/svg+xml').querySelector('parsererror');
+  if (bad) return { n: 0, hits: [{ kind: 'xml', a: (bad.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 120) }] };
   const holder = document.createElement('div');
   holder.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden';
   holder.innerHTML = svgText;
@@ -37,6 +41,15 @@ function analyse(svgText) {
       if (a.t.length === 1 && b.t.length === 1) continue;
       if (a.t === b.t && w * h > 0.8 * Math.min((a.x1 - a.x0) * (a.y1 - a.y0), (b.x1 - b.x0) * (b.y1 - b.y0))) continue;      // the same text twice: a halo           // the letters of a logo or an alignment are stacked by design
       if (w > 0 && h > 0 && w * h > 1) hits.push({ kind: 'overlap', a: a.t, b: b.t, area: +(w * h).toFixed(1) });
+    }
+    // text smaller than 6 pt at the printed width (the SVG's width in mm: one CSS px is 0.75 pt at that width)
+    if (/mm$/.test(svg.getAttribute('width') || '')) {
+      let small = 0, least = Infinity;
+      texts.forEach(a => {
+        const m = a.el.getScreenCTM(), pt = parseFloat(getComputedStyle(a.el).fontSize) * Math.hypot(m.a, m.b) * 0.75;
+        if (pt < 5.95) { small++; least = Math.min(least, pt); }
+      });
+      if (small) hits.push({ kind: 'small', texts: small, smallest_pt: +least.toFixed(2) });
     }
     // text outside the viewBox
     texts.forEach(a => { if (a.x0 < root.left - 0.5 || a.x1 > root.right + 0.5 || a.y0 < root.top - 0.5 || a.y1 > root.bottom + 0.5) hits.push({ kind: 'outside', a: a.t }); });
