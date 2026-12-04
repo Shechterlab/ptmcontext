@@ -5,7 +5,7 @@
      K.few.active(n)        true when the selection is small: some selection of at most K.few.MAX sites, or one too small to test
      K.few.html({ title, note, sites, more, lead, legend })
         sites: [{ key, head (html), facts: [{ text (html), to? (a section id of this site) }],
-                  sections: [{ id, title, sum (a plain-text line), body (html; a section without one is left out) }] }]
+                  sections: [{ id, title, sum (a plain-text line), body (html; a section without one is left out), open? }] }]
         more: how many selected sites are not listed; lead: html above the sites (a control); legend: html of one line
         that holds for every site, shown once */
 (window.PTMC_MODULES ||= []).push((K) => {
@@ -28,7 +28,7 @@
     return (
       `<div class="few-site"><p class="few-head">${s.head}</p>${chips ? `<div class="few-facts">${chips}</div>` : ''}` +
       (secs.length
-        ? `<div class="few-secs">${secs.map((x) => K.fold(fid(s, x.id), esc(x.title), esc(x.sum || ''), x.body, false)).join('')}</div>`
+        ? `<div class="few-secs">${secs.map((x) => K.fold(fid(s, x.id), esc(x.title), esc(x.sum || ''), x.body, !!x.open)).join('')}</div>`
         : '') +
       '</div>'
     );

@@ -36,6 +36,11 @@
      disease_families    the family names of the protein page's two lists (the checked families, and the additional ones) and the
                          Proteins TSV's list
      tsv_hygiene         no cell of a download holds a control glyph of the page (▸ ▾ ▶ …) or a word run on after "other species"
+     mutations_block     the site's mutations as the site card's Mutations block shows them and as the Mutations page shows the same selected
+                         site (#mutations?q=ACC:SITE): the changes and the all-samples count of TCGA and DepMap ("in N tumors", "(N in all)"), the
+                         ClinVar and gnomAD counts, and each source's observed/expected, p and q; the page's ranked table row of the site
+                         (changes, observed/expected, q) and the Sites TSV's tcga_change_tumours / depmap_change_lines join the same facts
+                         (tcga_filtered, tcga_all, depmap_filtered, depmap_all, gnomad, clinvar, oe_<source>, p_<source>, q_<source>)
      list_lengths        a number that summarizes a list equals the list's length ("Showing the first K of N", "All N protein partners",
                          "Writers or readers on record: K of N")
    Exit 1 on any mismatch; one line per mismatch on stderr: explorer | protein site | fact | views and their values | routes.
@@ -93,6 +98,66 @@ function agree(a, b) {
   return a.value === b.value;
 }
 
+/* The facts of a site's mutations as one view writes them (the text of the site card's Mutations block, or of the Mutations page's
+   selected-site block, which draws the same rows): [{ fact, via, value }]. via names the row the number is read from, so two rows of
+   one view that state one number are compared too. Sources are read by the label the rows give them (TCGA, DepMap, ClinVar, gnomAD). */
+const SRCKEY = (l) => (/tcga/i.test(l) ? 'tcga' : /depmap/i.test(l) ? 'depmap' : /clinvar/i.test(l) ? 'clinvar' : /gnomad/i.test(l) ? 'gnomad' : null);
+function mutFacts(text) {
+  const out = [],
+    t = String(text || '').replace(/[ \t]+/g, ' '),
+    num = (x) => toNum(x),
+    put = (fact, via, value) => value != null && !Number.isNaN(value) && out.push({ fact, via, value });
+  // "Changes vs expected": TCGA 6 observed changes (9 in all) · observed/expected 2.8 (p 0.017, q 1.00) · DepMap 1 observed change · ...
+  const re = /([A-Za-z][A-Za-z0-9]*) (\d[\d,]*) observed (?:change|variant)s?(?: \((\d[\d,]*) in all\))?(?: · observed\/expected ([\d.]+)(?: \((?:p ([^,)]+))?(?:, )?(?:q ([^)]+))?\))?)?/g;
+  let m;
+  while ((m = re.exec(t))) {
+    const k = SRCKEY(m[1]);
+    if (!k) continue;
+    const via = 'changes vs expected';
+    if (k === 'tcga') put('tcga_filtered', via, num(m[2]));
+    else if (k === 'depmap') put('depmap_filtered', via, num(m[2]));
+    else put(k === 'gnomad' ? 'gnomad' : 'clinvar', via, num(m[2]));
+    if (m[3] != null) put(k + '_all', via + ' (in all)', num(m[3]));
+    if (m[4] != null) put('oe_' + k, via, m[4]);
+    if (m[5] != null) put('p_' + k, via, m[5].trim());
+    if (m[6] != null) put('q_' + k, via, m[6].trim());
+  }
+  // "in 9 tumors (TCGA)", "in 1 cell line (DepMap)": every sample with a change, no filter
+  for (const x of t.matchAll(/in (\d[\d,]*) [a-z ]+? \(([A-Za-z0-9]+)\)/g)) {
+    const k = SRCKEY(x[2]);
+    if (k === 'tcga' || k === 'depmap') put(k + '_all', 'in cancers', num(x[1]));
+  }
+  // the inherited variants rows: "ClinVar: 6 variants, ..." and "gnomAD: 40 variants"
+  for (const x of t.matchAll(/(ClinVar|gnomAD): (\d[\d,]*|no) variants?/gi)) {
+    const k = SRCKEY(x[1]);
+    put(k === 'gnomad' ? 'gnomad' : 'clinvar', 'inherited variants', /^no$/i.test(x[2]) ? 0 : num(x[2]));
+  }
+  return out;
+}
+
+/* One site's row in the Mutations page's ranked tables: the heading names the source, the row reads "GENE<tab>SITE ...<tab>k<tab>O/E<tab>q<tab>expected". */
+function rankedRows(text, gene, site) {
+  const out = [],
+    lines = String(text || '').split('\n'),
+    esc = (x) => x.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&'),
+    row = new RegExp(`^${esc(gene)}\\t${esc(site)}\\b[^\\t]*\\t(\\d[\\d,]*)\\t([\\d.]+)\\t([^\\t]+)\\t`);
+  let src = null;
+  for (const l of lines) {
+    const h = /^(.*), ranked by p$/.exec(l.trim()) || /^(.*) ranked by p$/.exec(l.trim());
+    if (h) src = SRCKEY(h[1]);
+    const m = src && row.exec(l);
+    if (m) {
+      const via = 'ranked table';
+      out.push({ fact: src === 'tcga' ? 'tcga_filtered' : src === 'depmap' ? 'depmap_filtered' : src, via, value: toNum(m[1]) });
+      out.push({ fact: 'oe_' + src, via, value: m[2] });
+      // the gnomAD table ranks the lower tail (fewer variants than expected): its q is another test than the card's, which is not compared
+      if (src !== 'gnomad') out.push({ fact: 'q_' + src, via, value: clean(m[3]) });
+      src = null;
+    }
+  }
+  return out;
+}
+
 function compare(observations) {
   const groups = new Map();
   for (const o of observations) {
@@ -126,7 +191,7 @@ function compare(observations) {
 const line = (m) =>
   `${m.explorer} | ${m.key} | ${m.fact} | ${m.views.map((v) => `${v.view}: ${v.value}`).join(' vs ')} | ${[...new Set(m.views.map((v) => v.route))].join(' ; ')}`;
 
-module.exports = { compare, splitNames, agree, line };
+module.exports = { compare, splitNames, agree, line, mutFacts, rankedRows };
 
 /* ---------- the run ---------- */
 function run() {
@@ -255,6 +320,7 @@ async function main() {
       sites: `#sites?q=${gene}`,
       proteins: `#proteins?q=${gene}`,
       network: `#network?q=${gene}`,
+      mut: `#mutations?q=${acc}:${site}`,
     };
     if (verbose) console.error(`probe ${explorer} ${gene} ${site}`);
     try {
@@ -565,6 +631,7 @@ async function main() {
         return {
           text: sc.innerText,
           writerText: (([...sc.querySelectorAll('dt')].find((d) => /^(Writers?|Kinases?)$/.test(d.textContent.trim())) || {}).nextElementSibling || {}).textContent,
+          mut: (sc.querySelector('#sc-variants') || {}).innerText,
           chips: [...sc.querySelectorAll('[data-ev-kind]')].map((c) => ({ kind: c.dataset.evKind, text: c.textContent.trim(), title: c.title })),
         };
       });
@@ -584,6 +651,8 @@ async function main() {
             add(probe, site, 'writer_line', 'page site table', routes.page, clean(probe._tableWriter));
           }
         }
+        probe._mut = /Changes vs expected/.test(cd.mut || '');
+        for (const f of mutFacts(cd.mut)) add(probe, site, f.fact, `card Mutations block (${f.via})`, R, f.value);
         const vr = after(/^Variants$/);
         if (vr) {
           const g = (re) => {
@@ -659,6 +728,23 @@ async function main() {
       }
     } catch (e) {
       unreadable.push(`${gene} ${site} card: ${e.message.slice(0, 100)}`);
+    }
+
+    // the Mutations page with the site selected: the site's mutations rows drawn by the card's own function, and its ranked-table rows
+    if (probe._mut)
+      try {
+        await open(routes.mut);
+      const mp = await page.evaluate(() => ({
+        block: [...document.querySelectorAll('#view .few-site')].map((e) => e.innerText).join('\n'),
+        view: document.querySelector('#view').innerText,
+      }));
+      const R = routes.mut;
+      if (/Changes vs expected/.test(mp.block)) {
+        for (const f of mutFacts(mp.block)) add(probe, site, f.fact, `Mutations page selection (${f.via})`, R, f.value);
+        for (const f of rankedRows(mp.view, gene, site)) add(probe, site, f.fact, `Mutations page ${f.via}`, R, f.value);
+      } else unreadable.push(`${gene} ${site} mutations page: the selected site's mutations rows are not shown`);
+    } catch (e) {
+      unreadable.push(`${gene} ${site} mutations page: ${e.message.slice(0, 100)}`);
     }
   }
 
