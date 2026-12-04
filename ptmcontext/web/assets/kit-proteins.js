@@ -105,6 +105,7 @@
     err: '',
     af: null,
     uni: null,
+    uniFailed: false,
     uniJson: null,
     pdb: null,
     pdbAll: false,
@@ -186,6 +187,7 @@
       err: '',
       af: null,
       uni: null,
+      uniFailed: false,
       uniJson: null,
       pdb: null,
       pdbAll: false,
@@ -932,7 +934,7 @@
             : '<span class="muted">no feature at this residue</span>') +
             (` <span class="muted">` +
               `· <a href="https://www.uniprot.org/uniprotkb/${esc(p.acc)}/entry#ptm_processing">UniProt ${esc(p.acc)}</a></span>`)
-        : '<span class="muted">Loading from UniProt…</span>'
+        : `<span class="muted">${PV.uniFailed ? 'UniProt did not answer' : 'Loading from UniProt…'}</span>`
     );
     const citeRow =
       CC.cite?.attribute && SPECS[CC.cite.attribute] ? kv(esc(CL_WORDS.reported), K.card.reportedBy(c)) : '';
@@ -963,7 +965,7 @@
           ? uniVar.length
             ? uniVar.map(featLine).join('<br>')
             : '<span class="muted">none reported at this residue</span>'
-          : '<span class="muted">Loading from UniProt…</span>'
+          : `<span class="muted">${PV.uniFailed ? 'UniProt did not answer' : 'Loading from UniProt…'}</span>`
       ) +
       ((CC.changes || []).length || (CC.change_counts || []).length
         ? kv(esc(CL_WORDS.changes), ready ? K.card.changes(c) : wait)
@@ -2129,6 +2131,7 @@
           tb: {},
           af: null,
           uni: null,
+          uniFailed: false,
           uniJson: null,
           pdb: null,
           ix: null,
@@ -2409,7 +2412,11 @@
   }
 
   // ---- live sources: asked once per protein, shown when they answer, never needed for a number ---------------------
-  const getJson = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+  // a remote answer that has not come in 30 s counts as failed (the page then says so: "UniProt did not answer")
+  const getJson = (url) =>
+    fetch(url, { signal: AbortSignal.timeout?.(30000) }).then((r) =>
+      r.ok ? r.json() : Promise.reject(new Error(String(r.status)))
+    );
   function fill(id, html) {
     const el = document.getElementById(id);
     if (el) el.innerHTML = html;
@@ -2471,6 +2478,8 @@
         PV.uniFailed = true;
         fill('fn', '<p class="muted">UniProt did not answer. Nothing on this page depends on it.</p>');
         drawMap();
+        const card = document.getElementById('site-card');
+        if (card) card.outerHTML = siteCard(p, rec);
         return;
       }
       const first = !PV.uniJson;
