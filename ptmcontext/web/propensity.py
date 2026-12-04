@@ -345,13 +345,11 @@ def _int(x):
 
 
 def _cohort(o, q, k, e, pu, pl) -> list:
-    """[O/E, q, k, expected, p (more), p (fewer)] of one cohort for `stats`: the p of the side the other way (above 0.5, so a p
-    that says nothing) is left out, as null."""
-    if o is not None:
-        if o > 1 and pl is not None and pl > 0.5:
-            pl = None
-        elif o <= 1 and pu is not None and pu > 0.5:
-            pu = None
+    """[O/E, q, k, expected, p (more), p (fewer)] of one cohort for `stats`: the p of the lower tail of a site with more than
+    expected (above 0.5, so a p that says nothing) is left out, as null. The p (more) of every site is kept: the site card and the
+    tables print it for a site with fewer than expected too."""
+    if o is not None and o > 1 and pl is not None and pl > 0.5:
+        pl = None
     return [_int(x) for x in (o, q, k, e, pu, pl)]
 
 
@@ -370,8 +368,8 @@ def frequency_payload(
     the known sites with a change; bg[src][cohort][residue] the curve of the signed score of the non-site residues
     (`signed_curve`); lower[src]: [all, without hypermutated], whether the site computed the lower tail (the release's p_upper
     is reproduced by its own binomial); stats[src][acc]: [[position, c1 (6 numbers), c2 (6 numbers, left out when it equals c1)], ...],
-    each cohort c = [O/E, q, k, expected, raw p of the upper tail, raw p of the lower tail] (a p above 0.5 on the side opposite
-    to O/E is null); zero[src][cohort]: [[acc, position, residue,
+    each cohort c = [O/E, q, k, expected, raw p of the upper tail, raw p of the lower tail] (the lower p of a site with O/E above 1
+    is null when above 0.5); zero[src][cohort]: [[acc, position, residue,
     expected, raw p of the lower tail], ...] for known sites with no change."""
     out: dict = {'groups': {}, 'den': {}, 'all': {}, 'sites': {}, 'bg': {}, 'lower': {}}
     for s in sources:
