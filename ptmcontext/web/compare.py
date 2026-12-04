@@ -103,7 +103,7 @@ CSS = """
 .cmp-dot-ns { fill: var(--surface); stroke: var(--same); stroke-width: 1.5; }
 .cmp-ring { fill: none; stroke-width: 1.2; opacity: 0.55; }
 .cmp-ring.more { stroke: var(--more); } .cmp-ring.less { stroke: var(--less); } .cmp-ring.same { stroke: var(--same); }
-@media (max-width: 640px) { .cmp-table tr.q .q-line { left: 9rem; width: calc(100vw - 3.5rem - 9rem); } .cmp-table tr.q > th { min-width: 7.5rem; max-width: 9rem; font-size: 0.85rem; } .cmp-dl { margin-left: 0; } .cmp-bar { gap: 0.6rem 1rem; } .cmp-table tbody th[scope=row] { min-width: 7.5rem; max-width: 9rem; font-size: 0.85rem; } .cmp-table th, .cmp-table td { padding: 0.4rem 0.5rem; } }
+@media (max-width: 640px) { .cmp-table thead th a { padding-block: 0.25rem; } .cmp-table tr.q .q-line { left: 9rem; width: calc(100vw - 3.5rem - 9rem); } .cmp-table tr.q > th { min-width: 7.5rem; max-width: 9rem; font-size: 0.85rem; } .cmp-dl { margin-left: 0; } .cmp-bar { gap: 0.6rem 1rem; } .cmp-table tbody th[scope=row] { min-width: 7.5rem; max-width: 9rem; font-size: 0.85rem; } .cmp-table th, .cmp-table td { padding: 0.4rem 0.5rem; } }
 """
 
 
@@ -412,7 +412,7 @@ def link_html(spec: dict) -> str:
     )
 
 
-LINK_CSS = '.land-compare { margin: 0.5rem 0 0; font-size: 1rem; } .land-compare a { font-weight: 600; } .land-compare .muted { color: var(--muted); }'
+LINK_CSS = '.land-compare { margin: 0.5rem 0 0; font-size: 1rem; } .land-compare a { font-weight: 600; } .land-compare .muted { color: var(--muted); } @media (max-width: 700px) { .land-compare a { padding-block: 0.35rem; } }'
 
 
 def add_link(text: str, spec: dict) -> str:

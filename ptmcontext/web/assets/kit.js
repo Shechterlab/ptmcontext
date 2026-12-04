@@ -2937,9 +2937,12 @@
       const b = secBody(x, bare);
       if (!b.main && !b.rest && !b.empty && !b.restEmpty) return '';
       const id = esc(x.name.replace(/\W+/g, '-').toLowerCase());
+      // a heading the tile's own title repeats is not a heading: it still names the section and is the anchor (#sec-<id>)
+      const bare1 = x.cell || namedByTile(x),
+        tag = bare1 ? 'p' : 'h3';
       return (
         `<section class="ov-sec${x.caveat ? ' caveat' : ''}" aria-labelledby="sec-${id}"><header ` +
-        `class="ov-sec-head${x.cell || namedByTile(x) ? ' vh' : ''}"><h3 class="sec-label${x.caveat ? ' caveat' : ''}" id="sec-${id}">${esc(head(x))}</h3></header>` +
+        `class="ov-sec-head${bare1 ? ' vh' : ''}"><${tag} class="sec-label${x.caveat ? ' caveat' : ''}" id="sec-${id}">${esc(head(x))}</${tag}></header>` +
         `<div class="tiles">${b.main}</div>${b.empty}` +
         (b.n
           ? `<details class="sec-more"><summary>${esc(x.more || 'More in ' + x.name)} (${b.n})</summary>` +
@@ -6257,11 +6260,14 @@
     more?.setAttribute('aria-expanded', 'false');
     tabs.forEach((t) => (t.hidden = false));
     if (more) more.hidden = true;
-    d.classList.remove('sw-short', 'tight');
+    d.classList.remove('sw-short', 'tight', 'snug');
     const over = () => box.scrollWidth > box.clientWidth + 1;
     if (!over() || !more) return;
-    // first the selection's words and the search box give room, then the switcher gives up its site name
+    // first the selection's words and the search box give room, then the tabs and the search box close up (so that every
+    // explorer shows the same pages where they fit), then the switcher gives up its site name
     d.classList.add('tight');
+    if (!over()) return;
+    d.classList.add('snug');
     if (!over()) return;
     d.classList.add('sw-short');
     if (!over()) return;

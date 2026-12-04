@@ -546,8 +546,13 @@
         ? `<line x1="${p.leader[0].toFixed(1)}" y1="${p.leader[1].toFixed(1)}" x2="${p.leader[2].toFixed(1)}" y2="${p.leader[3].toFixed(1)}" stroke="${c.muted}" stroke-width="0.8"/>`
         : '';
       const t = `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" font-size="${fs}" fill="${c.ink}" stroke="${c.cap}" stroke-width="3" paint-order="stroke">${nm}</text>`;
+      // a link's target is at least 24 px high: an unseen box around the name (a label is about 13 px)
+      const hit =
+        p.h < 24
+          ? `<rect x="${p.x.toFixed(1)}" y="${(p.y + p.h / 2 - 12).toFixed(1)}" width="${p.w.toFixed(1)}" height="24" fill="transparent"/>`
+          : '';
       g += o.links
-        ? `<a class="mu-link" href="${esc(K.link('protein', `${r.acc}/${r.pos}`))}" aria-label="Open the card of ${nm}" data-prtip="${esc(rowTip(m, r, p.key))}">${t}</a>`
+        ? `<a class="mu-link" href="${esc(K.link('protein', `${r.acc}/${r.pos}`))}" aria-label="Open the card of ${nm}" data-prtip="${esc(rowTip(m, r, p.key))}">${hit}${t}</a>`
         : t;
       labels += g;
     });

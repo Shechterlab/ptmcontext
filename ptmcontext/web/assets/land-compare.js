@@ -667,4 +667,6 @@
   window.PTMC_COMPARE = { data: D, view, tsv, figure, state };
   read();
   frame();
+  // on a phone the key to the dots and arrows is in "How to read this": open by default there
+  if (window.matchMedia?.('(max-width: 640px)').matches) document.querySelector('.cmp-how')?.setAttribute('open', '');
 })();

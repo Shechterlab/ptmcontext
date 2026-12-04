@@ -139,6 +139,8 @@ CSS = """
 .land-foot a { display: inline-block; min-height: 24px; }
 .land-foot .theme-switch { justify-self: start; }
 .hero :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* phone: a link in a line of text is a target of at least 24 px (padding makes it taller, the text does not move) */
+@media (max-width: 700px) { .land-new p a, .land-refs a { padding-block: 0.35rem; } }
 """
 
 

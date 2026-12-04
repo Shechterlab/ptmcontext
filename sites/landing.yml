@@ -28,8 +28,8 @@ compare:                   # the Compare marks page (compare/index.html): CONTRA
   columns:                 # each explorer's short name here (default: its landing label)
     methylarginine: Methylarginine
     methyllysine: Methyllysine
-    lysine: Lysine modifications
-    phospho: Phosphosites
+    lysine: Lysine Modification
+    phospho: Phosphorylation
   how:
     - "The number is a fold: the share of the marks in the class over the share of the comparison group in it. For a protein set (PANTHER, condensates, cell locations, GO, disease) it is the fold enrichment of the marked proteins. q is the explorer's Benjamini–Hochberg q."
     - "Each question row names the test and the comparison group for each explorer. A different test is flagged."

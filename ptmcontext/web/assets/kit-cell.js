@@ -3754,6 +3754,7 @@
         `<div class="key cell-keys pct-key pk-lines" role="group" aria-label="Color key"><span>effect: vs mapped proteins</span><span class="pk-lo">effect −1</span><span class="pk-bar" role="img" aria-label="effect from −1 to +1; red above, slate below">${steps
           .map((s) => `<i class="${s === 'ns' ? 'f0' : s}"></i>`)
           .join('')}<b class="pk-ref" style="left:50%"></b></span><span class="pk-hi">effect +1</span>` +
+        `<span class="cell-key">Red: above, slate: below</span>` +
         `<span class="cell-key"><i class="cg-k u3"></i><i class="cg-k d3"></i>Filled: q ≤ ${Q_MAX} and |effect| ≥ ${MIN_H}</span>` +
         `<span class="cell-key"><i class="cg-k sm"></i>Outline: q ≤ ${Q_MAX}, |effect| &lt; ${MIN_H}</span>` +
         `<span class="cell-key"><i class="cg-k hx"></i>Hatched: q &gt; ${Q_MAX}</span>` +
