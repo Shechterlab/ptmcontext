@@ -600,7 +600,7 @@
     void FF;
     return K.figureFrame({
       title: a.title,
-      sub: a.sub + K.selWords(),
+      sub: a.sub,
       legend: (() => {
         // the page's own key: a selection made with this question is shown, not tested; rows with no test have their note
         const rs = items.filter(([k]) => k === 'row').map(([, x]) => x),

@@ -2318,6 +2318,11 @@
       body: `<g transform="translate(20,0)">${f.body}${f.labels}</g>`,
       bodyH: f.H,
       W: 760,
+      // the colors of the points, in the chart's own words for up and down
+      legend: [
+        [LIGHT.hot, LIGHT.hot, 'more than expected'],
+        [LIGHT.cold, LIGHT.cold, 'fewer than expected'],
+      ],
       note: waterfallNote(m).replace(/<[^>]+>/g, ''),
     });
   }

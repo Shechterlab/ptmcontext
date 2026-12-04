@@ -58,8 +58,8 @@ def test_export_rows_keep_their_numbers_clear_of_bars_and_gridlines():
     assets = SCRIPT.parents[2] / 'ptmcontext' / 'web' / 'assets'
     kit = (assets / 'kit.js').read_text()
     # the shares line sits under the bar and its interval (which end at yc + 5; the reference mark at yc + 7.5), in a row tall enough for it
-    assert 'const h = Math.max(sharePair(r) && !r.vs ? 34 : 22, name.length * 15 + 8)' in kit
-    assert "T(VX, yc + 16.5, sharePair(r), { size: 9.5, anchor: 'end', fill: PAL.muted, halo: true }, rp)" in kit
+    assert 'const h = Math.max(sharePair(r) && !r.vs ? 35 : 22, name.length * 15 + 8)' in kit
+    assert "T(VX, yc + 17.5, sharePair(r), { size: 10.2, anchor: 'end', fill: PAL.muted, halo: true }, rp)" in kit
     # the forest ends where the longest row text begins
     forest = (assets / 'kit-interactions.js').read_text()
     assert 'K.tw(rowText(shown(x)), 10.5)' in forest and 'FW = Wd - FX - NW' in forest

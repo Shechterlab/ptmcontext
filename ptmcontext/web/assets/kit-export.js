@@ -136,6 +136,85 @@
     );
     return f;
   }
+  // XML defines five named entities; an SVG built from page markup can carry HTML's (&nbsp;), which an SVG viewer, the PNG's
+  // image and any XML parser reject: each is written as its character reference
+  const ENTITY = {
+    nbsp: 160,
+    middot: 183,
+    times: 215,
+    minus: 8722,
+    ndash: 8211,
+    mdash: 8212,
+    hellip: 8230,
+    thinsp: 8201,
+    ensp: 8194,
+    emsp: 8195,
+    lsquo: 8216,
+    rsquo: 8217,
+    ldquo: 8220,
+    rdquo: 8221,
+    laquo: 171,
+    raquo: 187,
+    deg: 176,
+    plusmn: 177,
+    micro: 181,
+    bull: 8226,
+    copy: 169,
+    le: 8804,
+    ge: 8805,
+    rarr: 8594,
+    larr: 8592,
+    uarr: 8593,
+    darr: 8595,
+    harr: 8596,
+  };
+  const xmlSafe = (svg) =>
+    String(svg).replace(/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)([A-Za-z][A-Za-z0-9]*);/g, (m, n) =>
+      ENTITY[n] ? `&#${ENTITY[n]};` : `&amp;${n};`
+    );
+  // At a print size no text is below 6 pt: each text or tspan drawn smaller (its own size times the scale of the groups it sits in)
+  // is set to 6 pt. Measured as the browser lays it out; a figure that lays itself out at the print width is already above it.
+  const FLOOR_PT = 6;
+  function floorText(f) {
+    if (!f.mm || typeof document === 'undefined' || typeof DOMParser === 'undefined') return f;
+    const floor = FLOOR_PT / ((f.mm * 72) / 25.4 / f.W);
+    let doc;
+    try {
+      doc = new DOMParser().parseFromString(f.svg, 'image/svg+xml');
+      if (doc.querySelector('parsererror')) return f;
+    } catch (e) {
+      return f;
+    }
+    const holder = document.createElement('div');
+    holder.style.cssText = `position:fixed;left:-100000px;top:0;visibility:hidden;width:${f.W}px;height:${f.H}px;overflow:hidden`;
+    holder.innerHTML = px({ svg: f.svg, W: f.W, H: f.H });
+    document.body.appendChild(holder);
+    try {
+      const live = [...holder.querySelectorAll('text, tspan')],
+        own = [...doc.querySelectorAll('text, tspan')];
+      if (live.length !== own.length) return f;
+      let n = 0;
+      live.forEach((t, i) => {
+        if (!(t.textContent || '').trim()) return;
+        const m = t.getScreenCTM?.(),
+          k = m ? Math.hypot(m.a, m.b) || 1 : 1,
+          fs = parseFloat(getComputedStyle(t).fontSize) * k;
+        if (!(fs > 0) || fs >= floor - 0.01) return;
+        own[i].setAttribute('font-size', (floor / k).toFixed(2));
+        own[i].style?.removeProperty('font-size');
+        n++;
+      });
+      if (n) f.svg = new XMLSerializer().serializeToString(doc.documentElement);
+    } finally {
+      holder.remove();
+    }
+    return f;
+  }
+  // a figure as it is written: valid XML and, at a print size, text of at least 6 pt
+  const finish = (f) => {
+    f.svg = xmlSafe(f.svg);
+    return floorText(f);
+  };
   // the same SVG with pixel sizes, for the PDF's vector drawing
   const px = (f) => f.svg.replace(/^(<svg[^>]*?) width="[^"]*" height="[^"]*"/, `$1 width="${f.W}" height="${f.H}"`);
   // a TSV as CSV: the # lines (what it is, how to cite it) stay as comments; each other line is split at tabs and quoted
@@ -222,6 +301,9 @@
     width: (dflt) => preset().width || dflt,
     formats,
     apply,
+    finish,
+    xmlSafe,
+    FLOOR_PT,
     px,
     csv,
     onPreset: (fn) => listeners.push(fn),

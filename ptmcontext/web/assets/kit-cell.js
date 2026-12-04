@@ -1040,9 +1040,10 @@
         zoom: d.drawing,
         one: { i: p.i, ids: p.ids },
         note: () =>
-          ONEUI.ds
+          'Only the selection is drawn, without statistics. ' +
+          (ONEUI.ds
             ? 'Shaded: the fold of the compartment across the dataset. Black outline: found here by at least one study.'
-            : 'Colored: found here, with the number of studies. Gray: not found here. Dashed outline: not tested.',
+            : 'Colored: found here, with the number of studies. Gray: not found here. Dashed outline: not tested.'),
         legend: () =>
           ONEUI.ds
             ? [...colourLegend(true).slice(0, 4), ['#ffffff', '#111827', `outlined: found in ${who1}`]]
@@ -2585,25 +2586,33 @@
       list = F.both ? F.both() : [{ make: F.make }],
       made = list.map((x) => x.make()),
       G = 24,
+      // at a print width the two drawings of a pair are stacked, so the figure is as wide as one drawing and its type stays
+      // above 6 pt at that width; on a screen they sit side by side
+      stack = F.both && K.exp?.paper(),
       s = F.both ? Math.min(1, 800 / Math.max(...made.map((f) => f.W))) : Math.min(1, 1000 / made[0].W),
       cw = Math.round(Math.max(...made.map((f) => f.W)) * s),
       head = F.both ? 22 : 0;
+    let oy = 0;
     const body = made
-      .map(
-        (f, i) =>
+      .map((f, i) => {
+        const x = stack ? 20 : 20 + i * (cw + G),
+          y = stack ? oy : 0;
+        if (stack) oy += head + f.H * s + G;
+        return (
           (F.both
-            ? `<text x="${20 + i * (cw + G)}" y="14" font-size="13" font-weight="700" fill="${K.PAL.ink}">${esc(list[i].caption)}</text>`
-            : '') + `<g transform="translate(${20 + i * (cw + G)},${head}) scale(${s})">${inlined(f)}</g>`
-      )
+            ? `<text x="${x}" y="${y + 14}" font-size="13" font-weight="700" fill="${K.PAL.ink}">${esc(list[i].caption)}</text>`
+            : '') + `<g transform="translate(${x},${y + head}) scale(${s})">${inlined(f)}</g>`
+        );
+      })
       .join('');
     return K.figureFrame({
       title: F.title(),
       sub: F.sub(),
       lead: F.lead?.(),
       legend: F.legend?.(),
-      W: 40 + made.length * cw + (made.length - 1) * G,
+      W: stack ? 40 + cw : 40 + made.length * cw + (made.length - 1) * G,
       body,
-      bodyH: head + Math.max(...made.map((f) => f.H)) * s,
+      bodyH: (stack ? oy - G : head + Math.max(...made.map((f) => f.H)) * s) + 18, // room for the labels below the drawing
       note,
       extra: { question: ID },
     });
@@ -2666,10 +2675,18 @@
       },
       make: () => barsSvg(UI.map, scopedNow()),
       tsv: () => barsTsv(UI.map, scopedNow()),
-      note: () =>
-        `Bars: share of ${who(scopedNow())} among the ${here} over their share of all the proteins the ` +
-        `map places (log2), filled at q ≤ ${PADJ}. Marks: the same against ${alike} (✓ more likely, ≈ about the ` +
-        `same, ○ no difference, ▼ less likely).`,
+      note: () => {
+        // only the marks drawn in these bars are in the key
+        const used = new Set(barRows(UI.map, scopedNow()).map((r) => r.mark)),
+          words = { more: '✓ more likely', same: '≈ about the same', ns: '○ no difference', less: '▼ less likely' };
+        return (
+          `Bars: share of ${who(scopedNow())} among the ${here} over their share of all the proteins the ` +
+          `map places (log2), filled at q ≤ ${PADJ}. Marks: the same against ${alike} (${Object.keys(words)
+            .filter((k) => used.has(k))
+            .map((k) => words[k])
+            .join(', ')}).`
+        );
+      },
     },
     funnel: {
       title: () => `${C.title || 'Where in the cell'}: ${DS(UI.map).name}, share against size`,

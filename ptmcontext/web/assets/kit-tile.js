@@ -122,7 +122,10 @@
         ? attrs.replace(/ title="([^"]*)"/, (m, t) => ` title="${esc(x.tip)}. ${t}"`)
         : `${attrs} title="${esc(x.tip)}"`
       : attrs;
-    const spoken = [x.badge, x.sub, x.n != null ? `n ${int(x.n)}` : ''].filter(Boolean).join(', ');
+    // (what the row's tag already shows, its q and n, is not spoken a second time)
+    const spoken = [x.badge, x.sub, x.n != null ? `n ${int(x.n)}` : '']
+      .filter((s) => s && !(x.tag || '').includes(s))
+      .join(', ');
     const pop = x.pop && !x.mine ? ` data-pop="${esc(JSON.stringify(x.pop))}"` : '';
     return (
       `<div class="fr-row tile-row pick dir-${dir}${x.absent ? ' thin' : ''}${x.lead ? ' lead' : ''}${x.go ? ' qlink' : ''}${cls ? ' ' + cls : ''}"${tipped}${pop}><span class="fr-lab">` +

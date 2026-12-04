@@ -1350,8 +1350,12 @@
         ? [up ? 'More often in ' + one(up) : '', dn ? 'Less often in ' + one(dn) : ''].filter(Boolean).join('. ')
         : `None differs from ${esc(vsName())} (q ≤ 0.05 ` + `and at least 1.1×)`;
     }
-    rows = rows.filter(rankable);
-    const top = rows.filter((r) => r.dir === 'more').sort(byOrder(card))[0],
+    // a tile of the strongest terms names its first row (the page's order), as the others name theirs; the ranking's own
+    // exclusions (a small set) are already in the rows it chose
+    if (!card.tops) rows = rows.filter(rankable);
+    const top = card.tops
+        ? rows.find((r) => r.dir === 'more')
+        : rows.filter((r) => r.dir === 'more').sort(byOrder(card))[0],
       low = rows
         .filter((r) => r.dir === 'less')
         .sort(card.order === 'q' ? byOrder(card) : (x, y) => valOf(x) - valOf(y))[0];
@@ -1824,6 +1828,11 @@
   // what a tile shows, for the tile and its exports
   // a selection loaded but too small to test: the tiles read the whole dataset
   const smallSel = () => selOn() && !vsOn() && !!K.sel.data() && !(K.sel.testable() && K.sel.nMarks() > 0);
+  K.smallSel = smallSel;
+  // the line a figure or table of a selection too small to test carries: the page's own words (the banner above the Overview)
+  const smallText = () =>
+    `Too few to test (minimum ${K.sel.MIN.proteins} proteins, ${K.sel.MIN.marks} ${W.marks}); whole dataset shown.`;
+  K.smallText = smallText;
   // a card of rows_from: the first row of each of its questions, one row per question, named by the question
   function groupState(card) {
     const parts = card.rows_from.filter((id) => A[id]).map((id) => ({ id, st: tileState({ analysis: id, rows: 1 }) }));
@@ -1984,7 +1993,9 @@
       made || rows.some((r) => r.why === 'between')
         ? whyShown(a, rows)
         : shown.length || !vsOn()
-          ? summaryLine(rows, card.summary, card)
+          ? top
+            ? summaryLine(shown, card.summary, { ...card, tops: true })
+            : summaryLine(rows, card.summary, card)
           : '';
     return { a, rows, shown, more, left, whole, made, foot };
   }
@@ -4177,24 +4188,28 @@
   // residue, so a smaller count than the selection's is said, not left to the column heads
   const selWords = (rows) =>
     selOn() && K.sel.data()
-      ? `. Your selection: ${K.sel.describe()} (${int(K.sel.nMarks())} ${K.sel.nMarks() === 1 ? W.mark : W.marks} on ${int(K.sel.nProteins())} protein${K.sel.nProteins() === 1 ? '' : 's'}${((
-          n
-        ) =>
-          n && n < K.sel.nMarks() && !vsOn()
-            ? `; ${int(n)} of them,` + ` on proteins with another ${W.residue}, are the ones counted`
-            : '')(Math.max(0, ...(rows || []).filter((r) => r.a != null && r.b != null).map((r) => r.a + r.b)))}), ${
-          vsOn() ? `against ${vsName()} (${METHOD[S.m] || 'across all proteins'})` : 'tested again'
-        } in the browser;` + ` exploratory, not adjusted for the other selections tried`
+      ? smallSel()
+        ? `. ${smallText().replace(/\.$/, '')}`
+        : `. Your selection: ${K.sel.describe()} (${int(K.sel.nMarks())} ${K.sel.nMarks() === 1 ? W.mark : W.marks} on ${int(K.sel.nProteins())} protein${K.sel.nProteins() === 1 ? '' : 's'}${((
+            n
+          ) =>
+            n && n < K.sel.nMarks() && !vsOn()
+              ? `; ${int(n)} of them,` + ` on proteins with another ${W.residue}, are the ones counted`
+              : '')(Math.max(0, ...(rows || []).filter((r) => r.a != null && r.b != null).map((r) => r.a + r.b)))}), ${
+            vsOn() ? `against ${vsName()} (${METHOD[S.m] || 'across all proteins'}) in the browser; ` : ''
+          }exploratory, not adjusted for the other selections tried`
       : '';
   // every TSV row says which test made it, the data version and the selection, so a row read alone is still cited
   const SET_TEST = 'one-sided hypergeometric test (fold enrichment), q Benjamini-Hochberg';
-  const selText = () => (selOn() && K.sel.data() ? K.sel.describe() || 'selection' : 'whole dataset');
+  const selText = () => (selOn() && K.sel.data() && !smallSel() ? K.sel.describe() || 'selection' : 'whole dataset');
   const TAIL_HEAD = ['data_version', 'selection'];
   const tail = () => [CIT.version || '', selText()];
   function cardTsv(aid, m) {
     const a = A[aid];
+    // the rows the figure shows: the selection's, or, for one too small to test, the whole dataset's (the preamble says so)
+    const tsvRows = (m1) => (smallSel() ? rowsFor(a, m1) : rowsOf(a, m1));
     if (a.kind === 'protein_sets') {
-      const rows = rowsOf(a, 'enricher')
+      const rows = tsvRows('enricher')
         .slice()
         .sort((x, y) => x.p - y.p);
       const head = [
@@ -4249,7 +4264,7 @@
         '\n'
       );
     }
-    const rows = rowsOf(a, m)
+    const rows = tsvRows(m)
       .slice()
       .sort((x, y) => (y.or ?? -1) - (x.or ?? -1));
     const head = [
@@ -4495,7 +4510,7 @@
   const WSL = 1.18;
   // the credit as a strip of its own at the foot of an exported figure: a gap, a thin rule, then the lines in <g id="credit">,
   // so it can be cropped off (the PNG also keeps the citation in its metadata). Returns the SVG and the y below the strip.
-  function creditStrip(P, y, Wd, size = 9.5, lh = 12.5) {
+  function creditStrip(P, y, Wd, size = 10.2, lh = 14.5) {
     const ry = y + 14,
       out = [`<line x1="${P}" x2="${Wd - P}" y1="${ry}" y2="${ry}" stroke="${PAL.line}" stroke-width="0.75"/>`];
     let ty = ry + 7 + size;
@@ -4512,7 +4527,7 @@
   function figure(aid, m) {
     const a = A[aid],
       sets = a.kind === 'protein_sets',
-      all = chartRows(a, m),
+      all = chartRows(a, m, cardOf(a.id), smallSel()),
       rows = shownOf(a, all),
       M = chartModel(a, rows, m);
     const Wd = 860,
@@ -4556,21 +4571,21 @@
     // the column heads, as on the page
     const one = M.sets && !M.vs,
       heads = (one ? M.cols.slice(0, 1) : M.cols).map((c) => [
-        ...wrap(one ? `${c} in term` : c, 86, 9.5, 700).slice(0, 2),
+        ...wrap(one ? `${c} in term` : c, 86, 10.2, 700).slice(0, 2),
         one ? `overall ${overallRate(M.rows)}` : `in ${M.cls} / all`,
       ]),
-      hh = Math.max(...heads.map((l) => l.length)) * 12.5;
+      hh = Math.max(...heads.map((l) => l.length)) * 13.5;
     heads.forEach((ls, k) =>
       ls.forEach((t, j) =>
-        T(k || one ? C2 : C1, y + hh - (ls.length - 1 - j) * 12.5, t, {
-          size: 9.5,
+        T(k || one ? C2 : C1, y + hh - (ls.length - 1 - j) * 13.5, t, {
+          size: 10.2,
           weight: j === ls.length - 1 ? null : 'bold',
           anchor: 'end',
           fill: PAL.muted,
         })
       )
     );
-    T(VX, y + hh, M.valHead, { size: 9.5, weight: 'bold', anchor: 'end', fill: PAL.muted });
+    T(VX, y + hh, M.valHead, { size: 10.2, weight: 'bold', anchor: 'end', fill: PAL.muted });
     y += hh + 5;
     parts.push(`<line x1="${P}" x2="${Wd - P}" y1="${y}" y2="${y}" stroke="${PAL.line}"/>`);
     y += 3;
@@ -4580,7 +4595,7 @@
         y += 5;
         if (y - 5 > top) rp.push(`<line x1="${P}" x2="${Wd - P}" y1="${y}" y2="${y}" stroke="${PAL.line}"/>`);
         if (it.head) {
-          T(P, y + 14, it.head.toUpperCase(), { size: 9.5, weight: 'bold', fill: PAL.muted, ls: 0.4 }, rp);
+          T(P, y + 14, it.head.toUpperCase(), { size: 10.2, weight: 'bold', fill: PAL.muted, ls: 0.4 }, rp);
           y += 20;
         } else y += 3;
         return;
@@ -4589,7 +4604,7 @@
       // its name (two lines at most), then its meaning where there is room
       let name = wrap(r.label, LW, 11.5);
       if (name.length > 2) name = [name[0], fit(name.slice(1).join(' '), LW, 11.5)];
-      const h = Math.max(sharePair(r) && !r.vs ? 34 : 22, name.length * 15 + 8),
+      const h = Math.max(sharePair(r) && !r.vs ? 35 : 22, name.length * 15 + 8),
         yc = y + h / 2;
       name.forEach((t, k) => {
         const last = k === name.length - 1,
@@ -4647,8 +4662,8 @@
       );
       if (sharePair(r) && !r.vs) {
         // beneath the bar, its interval and the reference mark, which end at yc + 7.5
-        T(VX, yc + 16.5, sharePair(r), { size: 9.5, anchor: 'end', fill: PAL.muted, halo: true }, rp);
-        gaps.push([VX - tw(sharePair(r), 9.5) - 2, VX + 2, yc + 7.5, yc + 19]);
+        T(VX, yc + 17.5, sharePair(r), { size: 10.2, anchor: 'end', fill: PAL.muted, halo: true }, rp);
+        gaps.push([VX - tw(sharePair(r), 10.2) - 2, VX + 2, yc + 7.5, yc + 20.5]);
       }
       y += h;
     });
@@ -4838,7 +4853,8 @@
       .join(' ');
     return figureFrame({
       title,
-      sub: (a.question || a.describe || '') + selWords(),
+      sub: a.question || a.describe || '',
+      small: smallSel(),
       W: Wd,
       body: parts.join(''),
       bodyH: y,
@@ -4869,6 +4885,59 @@
   };
   // marks Inter lacks, drawn with the nearest ones it has
   const SWAP = { '\u25B8': '\u25B6', '\u25C2': '\u25C0' };
+  // the triangles Inter's PDF cut lacks (the up and down marks of a key): each is drawn as a polygon where the browser laid the
+  // character out, and the text around it is split into texts that start where the browser put them
+  const TRI = { '\u25B2': -1, '\u25B4': -1, '\u25BC': 1, '\u25BE': 1 };
+  function drawTriangles(svgEl) {
+    const NS = 'http://www.w3.org/2000/svg';
+    [...svgEl.querySelectorAll('text')].forEach((t) => {
+      const s = t.textContent || '';
+      if (t.children.length || ![...s].some((c) => c in TRI)) return;
+      const cs = getComputedStyle(t),
+        fs = parseFloat(cs.fontSize) || 11,
+        fill = t.getAttribute('fill') || cs.fill || '#000',
+        g = document.createElementNS(NS, 'g');
+      if (t.getAttribute('transform')) g.setAttribute('transform', t.getAttribute('transform'));
+      let from = 0;
+      const seg = (a, b) => {
+        const piece = s.slice(a, b);
+        if (!piece.trim()) return;
+        const at = t.getStartPositionOfChar(a),
+          c = t.cloneNode(false);
+        c.textContent = piece;
+        c.setAttribute('x', at.x.toFixed(2));
+        c.setAttribute('y', at.y.toFixed(2));
+        c.removeAttribute('text-anchor');
+        c.removeAttribute('transform');
+        c.removeAttribute('dx');
+        c.removeAttribute('dy');
+        g.appendChild(c);
+      };
+      for (let i = 0; i < s.length; i++) {
+        if (!(s[i] in TRI)) continue;
+        seg(from, i);
+        const e = t.getExtentOfChar(i),
+          w = fs * 0.6,
+          h = w * 0.87,
+          cx = e.x + e.width / 2,
+          cy = t.getStartPositionOfChar(i).y - fs * 0.36,
+          up = TRI[s[i]] < 0,
+          p = document.createElementNS(NS, 'polygon');
+        p.setAttribute(
+          'points',
+          up
+            ? `${cx},${cy - h / 2} ${cx - w / 2},${cy + h / 2} ${cx + w / 2},${cy + h / 2}`
+            : `${cx - w / 2},${cy - h / 2} ${cx + w / 2},${cy - h / 2} ${cx},${cy + h / 2}`
+        );
+        p.setAttribute('fill', fill);
+        g.appendChild(p);
+        from = i + 1;
+      }
+      seg(from, s.length);
+      t.parentNode.insertBefore(g, t);
+      t.remove();
+    });
+  }
   const JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
   const SVG2PDF = 'https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.4/dist/svg2pdf.umd.min.js';
   const fontCache = {};
@@ -5128,6 +5197,7 @@
         for (const w of walkText(t)) w.nodeValue = w.nodeValue.replace(/[\u25B8\u25C2]/g, (c) => SWAP[c]);
       });
       fitToPage(svgEl, f.W);
+      drawTriangles(svgEl);
       try {
         const keys = Object.keys(FONT_FILES),
           data = await Promise.all(keys.map(fontB64));
@@ -5335,6 +5405,7 @@
   function figureFrame({
     title,
     sub = '',
+    small = false,
     lead = '',
     legend = [],
     keySvg = '',
@@ -5372,8 +5443,10 @@
     );
     let y = ('title' in type ? P + zT * 1.15 : 30) + (stT - 1) + (tl.length - 1) * stT;
     // a selection is stated the same way as in the bar: category · value, the counts, and what it is tested against
-    if (selOn() && K.sel.summary) sub = [sub, `Selection: ${K.sel.summary()}.`].filter(Boolean).join(' ');
-    const stS = (zS * 15) / 11.5;
+    // (a figure of the whole dataset, for a selection too small to test, says so in the page's words, not as the selection's)
+    if (selOn() && K.sel.summary)
+      sub = [sub, `Selection: ${K.sel.summary()}.`, small ? smallText() : ''].filter(Boolean).join(' ');
+    const stS = zS * 1.42;
     wrap(sub, (Wd - 2 * P) / WSL, zS)
       .slice(0, 5)
       .forEach((t) => {
@@ -5395,7 +5468,7 @@
       y += keyH;
     } else if (legend.length) {
       let lx = P;
-      const stK = (zK * 15) / 10.5;
+      const stK = zK * 1.42;
       y += 4;
       legend.forEach(([fill, stroke, text, shape]) => {
         if (lx > P && lx + 14 + tw(text, zK) * WSL > Wd - P) {
@@ -5417,12 +5490,12 @@
     if (note) {
       wrap(note, (Wd - 2 * P) / WSL, zN).forEach((t) => {
         T(P, y, t, { size: zN });
-        y += (zN * 14) / 10.5;
+        y += zN * 1.42;
       });
       y += 6;
     }
     {
-      const cs = creditStrip(P, y, Wd, zC, zC * 1.316);
+      const cs = creditStrip(P, y, Wd, zC, zC * 1.42);
       parts.push(cs.svg);
       y = cs.y + 6;
     }
@@ -5450,7 +5523,7 @@
       if (kind === 'tsv') download(name + '.tsv', tsv(), 'text/tab-separated-values');
       else if (kind === 'csv') download(name + '.csv', K.exp.csv(tsv()), 'text/csv');
       else {
-        const f = K.exp.apply(make());
+        const f = K.exp.finish(K.exp.apply(make()));
         if (kind === 'svg') download(name + '.svg', f.svg, 'image/svg+xml');
         else if (kind === 'png') await pngExport(f, name);
         else await pdfExport(f, name);

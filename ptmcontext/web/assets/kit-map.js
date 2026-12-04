@@ -3240,7 +3240,7 @@
     });
     y += 4;
     {
-      const cs = K.creditStrip(Pd, y, FW, 9, 12);
+      const cs = K.creditStrip(Pd, y, FW, 10.2, 14.5);
       parts.push(cs.svg);
       y = cs.y + 6;
     }
