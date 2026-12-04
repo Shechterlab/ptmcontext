@@ -83,7 +83,7 @@
     return (
       `<article class="tile" id="tile-${esc(a.id)}" data-tile="${esc(a.id)}" tabindex="0"><header><h3>${esc(card.title || a.title)}</h3>${K.detailsLink(a.id)}</header>` +
       `<div class="vm">${rows.map((r) => meterRow(r[0], r[1], r[2], max, r[3], tipOf(r))).join('')}</div>` +
-      `${loading}</article>`
+      `${loading}<div class="tact">${K.tilekit.dlMenu(card.title || a.title, [], 'vexp', a.id)}</div></article>`
     );
   }
 

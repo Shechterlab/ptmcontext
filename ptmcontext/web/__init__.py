@@ -1985,7 +1985,9 @@ def build(site_path: str | Path, out_root: str | Path | None = None, log=print, 
         cite_html = ''
         version = ''
         if cit:
-            detail = '#method/download' if web.get('downloads') and web.get('dataset') else '#method/cite'
+            detail = (
+                kit_citation().get('url') or '#method/cite'
+            )  # the app's label goes to the app's code, as on the landing page
             version = (
                 '<a href="#method/cite">How to cite</a> · '
                 + f'<a href="{detail}">App: PTMcontext {html.escape(__version__)}</a>'
@@ -2395,14 +2397,16 @@ def pages(
 
         run, gl = _read('run.json'), _read('glance.json')
         marks_word = profile.words['marks']
-        nums = []
+        nums, num_to = [], []  # the numbers, and the explorer page each opens (as in the explorer's header chips)
         if (run.get('marks') or {}).get('counted') is not None:
             nums = [(run['marks']['counted'], marks_word), (run['marks'].get('proteins'), 'proteins')]
+            num_to = ['#sites', '#proteins']
         for st in web.get('stats') or []:
             if isinstance(st, dict) and st.get('attribute'):
                 rep = reporters(site, src.parent)
                 if rep and rep['items']:
                     nums.append((len(rep['items']), st.get('label') or rep['label']))
+                    num_to.append('#overview/' + st['opens'] if st.get('opens') else '#method/sources')
         art_file = root_of(site) / web['art'] if web.get('art') else None
         cta = landing.get('cta') or (cfg.get('cta') or 'Explore {marks} →').format(marks=marks_word)
         cards.append(
@@ -2412,6 +2416,7 @@ def pages(
                 'hook': landing.get('tagline') or web.get('tagline', ''),
                 'question': landing.get('question'),
                 'nums': nums,
+                'num_to': num_to,
                 'result': LP._result(gl),
                 'art': art_file.read_text() if art_file and art_file.exists() else '',
                 'vars': LP._vars(band, web.get('accent'), web.get('accent_dark')),

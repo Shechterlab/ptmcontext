@@ -761,7 +761,7 @@
   // a link written without the selection (the header's, the footer's, a module's) gets it when followed or copied
   const carryLink = (e) => {
     const a = e.target.closest?.('a[href^="#"]');
-    if (!a || 'jump' in a.dataset) return;
+    if (!a || 'jump' in a.dataset || 'whole' in a.dataset) return; // data-whole: a link to the whole dataset, kept without the selection
     const base = a.dataset.base ?? a.getAttribute('href');
     a.dataset.base = base;
     a.setAttribute('href', carry(base));
@@ -778,6 +778,14 @@
   const rowHit = (r) => !tokens().length || tokens().every((t) => hay(r).includes(t));
 
   // ---- header and toolbar --------------------------------------------------------------------------------------------
+  // the header's numbers are the whole dataset's, so their links open the page with no selection
+  const wholeSet = (href) => {
+    const [path, qs] = href.split('?'),
+      p = new URLSearchParams(qs || '');
+    p.delete('q');
+    p.delete('f');
+    return path + (p.toString() ? '?' + p : '');
+  };
   function hero() {
     const ALL = {
       marks: [int(D.counts.marks), W.marks, K.views.sites ? 'sites' : 'method/every'],
@@ -799,8 +807,8 @@
     $('#hero-stats').innerHTML = tiles
       .map(
         ([b, s, v]) =>
-          `<a class="stat" href="${esc(
-            link(v.split('/')[0], v.split('/').slice(1).join('/'))
+          `<a class="stat" data-whole href="${esc(
+            wholeSet(link(v.split('/')[0], v.split('/').slice(1).join('/')))
           )}" data-go="${v}"><b>${b}</b><span>${esc(s)}</span></a>`
       )
       .join('');
@@ -890,6 +898,17 @@
       ...(here ? [['protein', here, null]] : []),
       ...TAB_ORDER.slice(upTo).map((v) => have.get(v) || [v, TAB_NAME[v], null, true]),
     ].map(([v, name, n, off]) => [v, v === 'protein' ? name : tabName(v, name), n, off]);
+    // from a protein or site page with nothing selected, a tab opens with that protein (or site) selected, as the card's own links do
+    const at = S.view === 'protein' && S.arg && !sel ? String(S.arg).split('/') : null;
+    const tabQ = at?.[0]
+      ? /^[A-Za-z]?\d+$/.test(at[1] || '')
+        ? `${at[0]}:${/^\d+$/.test(at[1]) ? K.prot?.siteLabel?.(at[0], +at[1]) || at[1] : at[1]}`
+        : at[0]
+      : '';
+    const tabHref = (v) =>
+      tabQ && v !== 'method' && v !== 'help' && v !== 'overview' && v !== 'protein'
+        ? link(v, '', { q: tabQ })
+        : link(v);
     const on = (v) =>
       (here ? v === 'protein' : S.view === v || K.views[S.view]?.tab === v) ||
       (v === 'protein' && S.view === 'protein');
@@ -900,7 +919,7 @@
         .map(([v, name, n, off]) =>
           off
             ? `<span class="tab off" role="link" aria-disabled="true" tabindex="0" title="${esc(K.tabEmpty(v))}">${esc(name)}</span>`
-            : `<a class="tab" href="${esc(v === 'protein' ? location.hash : link(v))}"${
+            : `<a class="tab" href="${esc(v === 'protein' ? location.hash : tabHref(v))}"${
                 tabHint(v) ? ` title="${esc(tabHint(v))}"` : ''
               }${on(v) ? ' aria-current="page"' : ''}>${K.tabIcons?.[v] || ''}${esc(name)}` +
               (n != null && n !== 'selection'
@@ -5996,7 +6015,9 @@
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
       e.preventDefault();
     } // a modified click is the browser's: a new tab
-    if (t.dataset.go) {
+    if ('whole' in t.dataset) {
+      location.hash = t.getAttribute('href'); // the whole dataset: the address names no selection, so none is kept
+    } else if (t.dataset.go) {
       const [v, ...rest] = t.dataset.go.split('/');
       go(v, { arg: rest.join('/') });
     } else if (t.dataset.try) {
@@ -6529,7 +6550,7 @@
   // the footer: licenses and privacy, on every page (the Method page has the full text)
   const upd = D.built || D.run?.written; // when `ptmc web` built this site (else when the run was written)
   $('#credit').innerHTML =
-    `${esc(D.site.name)} · <a href="${CIT.version ? '#method/cite' : esc(D.kit.url || '#method/made')}">App: PTMcontext ${esc(D.kit.version)}</a>` +
+    `${esc(D.site.name)} · <a href="${esc(D.kit.url || (CIT.version ? '#method/cite' : '#method/made'))}">App: PTMcontext ${esc(D.kit.version)}</a>` +
     [CIT.version && CIT.date ? hdate(CIT.date) : '', D.kit.commit ? 'build ' + shortCommit(D.kit.commit) : '']
       .filter(Boolean)
       .map(esc)

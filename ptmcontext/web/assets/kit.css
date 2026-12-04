@@ -12564,3 +12564,8 @@ details.controls[open] > summary::before {
     min-height: 44px;
   }
 }
+
+/* the set a link named (?set=) on the Interactions page */
+.ix-sets tr.ix-focus > td {
+  background: var(--surface-2, rgba(128, 128, 128, 0.12));
+}

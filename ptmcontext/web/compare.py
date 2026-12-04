@@ -94,6 +94,9 @@ CSS = """
 .cmp-table td.c.more .v { color: var(--more); }
 .cmp-table td.c.less .v { color: var(--less); }
 .cmp-table td.c .s { display: block; margin-left: 1.75rem; font-size: 0.78rem; color: var(--muted); font-weight: 400; }
+.cmp-table a.cmp-open { color: inherit; text-decoration: none; }
+.cmp-table td.c a.cmp-open { display: block; }
+.cmp-table a.cmp-open:hover, .cmp-table a.cmp-open:focus-visible { text-decoration: underline; }
 .cmp-table td.nt { color: var(--muted); font-style: italic; }
 .cmp-note { max-width: 46rem; margin: 0.75rem 0 0; color: var(--ink-2); font-size: 0.9rem; }
 .cmp-empty { padding: 1rem; color: var(--muted); }

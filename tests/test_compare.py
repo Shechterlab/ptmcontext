@@ -223,3 +223,9 @@ def test_the_method_text_is_printed_once_per_question_not_once_per_explorer():
     # the abundance note is one legend item with a dagger on the question; the downloads keep every explorer's own columns
     assert 'legendNote' in js and 'q-dag' in js
     assert 'c.test,' in js and 'c.group,' in js
+
+
+def test_a_result_and_the_names_open_the_explorers_page_of_the_question():
+    js = (Path(CP.__file__).parent / 'assets' / 'land-compare.js').read_text()
+    assert '`${e.href}#overview/${encodeURIComponent(analysis)}`' in js  # the explorer's question, by its analysis id
+    assert 'qHref(e, c.analysis)' in js and 'nameLink(q, r.label, cols)' in js and 'nameLink(q, q.title, cols)' in js

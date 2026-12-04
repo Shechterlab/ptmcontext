@@ -882,11 +882,28 @@
     }));
   }
   const SETS_TOP = 25; // sets a long table shows before "Show all"
+  // a link that names a set (?set=<category>, from a protein's list of complexes): the table is drawn open with the set in it,
+  // the set's row is marked, and the page scrolls to it once (the page is drawn again as the selection's data arrives)
+  let FOCUS = '',
+    FOCUS_SEEN = false;
+  K.paramsIn.push((p) => {
+    FOCUS = p.get('set') || '';
+    FOCUS_SEEN = false;
+  });
+  const focusRow = () => [...document.querySelectorAll('#view tr.ix-sets-row')].find((r) => r.dataset.v === FOCUS);
+  (K.afterRender ||= []).push(() => {
+    if (!FOCUS || !focusRow()) return;
+    focusRow().classList.add('ix-focus');
+    if (FOCUS_SEEN) return;
+    FOCUS_SEEN = true;
+    K.landOn?.(focusRow); // held in place while the page fills in, as every in-page address is
+  });
   function setsHtml(pg, sec, b, bi) {
     const rows = setRows(b),
       key = bkey(pg, sec, bi),
       s = st(key, {}),
-      shown = s.all ? rows : rows.slice(0, SETS_TOP),
+      focus = FOCUS && rows.some((x) => x.site.category === FOCUS),
+      shown = s.all || focus ? rows : rows.slice(0, SETS_TOP),
       ceil = K.ceilingLine(
         A[b.analysis] || {},
         rows.map((x) => x.site)
@@ -903,7 +920,7 @@
           const r = selOn() && x.mine ? x.mine : x.site,
             d = dirOf(r);
           return (
-            `<tr data-f="p:${esc(b.analysis)}" data-v="${esc(x.site.category)}" title="Select the ${esc(W.marks)} on proteins ` +
+            `<tr class="ix-sets-row" data-f="p:${esc(b.analysis)}" data-v="${esc(x.site.category)}" title="Select the ${esc(W.marks)} on proteins ` +
             `in it${!selOn() && K.estLine(x.site) ? `. ${esc(K.estLine(x.site))}` : ''}"><td class="wrapok">${esc(x.site.label)}</td><td>${meter(
               r.a,
               r.a + r.b,
@@ -930,7 +947,7 @@
         : '');
     return ceil && !selOn()
       ? ceil +
-          `<details class="ix-fold" data-ix-open="${esc(key)}"${OPEN.has(key) ? ' open' : ''}><summary>Show the sets</summary>${table}</details>`
+          `<details class="ix-fold" data-ix-open="${esc(key)}"${OPEN.has(key) || focus ? ' open' : ''}><summary>Show the sets</summary>${table}</details>`
       : table;
   }
   function setsTsv(b) {
