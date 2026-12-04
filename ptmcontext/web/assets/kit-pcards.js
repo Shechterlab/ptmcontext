@@ -1699,7 +1699,9 @@
       tb = TB[acc];
     if (!c || !tb) return null;
     const names = LK[c.names] || {};
-    return { analysis: c.analysis, names: rows(tb, c.members).map((r) => names[r.condensate]?.name || r.condensate) };
+    // one name for each condensate, whatever the number of its records
+    const one = new Map(rows(tb, c.members).map((r) => [r.condensate || names[r.condensate]?.name, r]));
+    return { analysis: c.analysis, names: [...one.values()].map((r) => names[r.condensate]?.name || r.condensate) };
   };
   K.pcards = BUILD; // the cards' builders: (protein, record, tables) -> { html, sum }
   K.proteinFolds ||= [];
