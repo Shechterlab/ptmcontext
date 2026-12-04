@@ -237,3 +237,41 @@ def test_groups_name_each_fold_once():
         }
     }
     assert any("'p-map' is in both" in x for x in pcards.problems(twice))
+
+
+@pytest.mark.skipif(not shutil.which('node'), reason='needs Node')
+def test_a_condensate_with_two_records_is_counted_once():
+    cards = {'location': {'condensates': {'members': 'members', 'names': 'names', 'source': 'Drop 2', 'max_score': 5}}}
+    script = f"""
+const noop = () => {{}};
+global.window = global; global.addEventListener = noop;
+global.document = {{ addEventListener: noop, createElement: () => ({{}}), head: {{ appendChild: noop }}, getElementById: () => null, querySelectorAll: (q) => q === '[data-pc]' ? [el] : [], querySelector: () => null }};
+const el = {{ dataset: {{ pc: 'location' }}, closest: () => null }};
+global.matchMedia = () => ({{ matches: false }});
+const T = {{ members: {{ columns: ['condensate', 'score', 'roles', 'evidence', 'pmids'] }} }};
+const D = {{ proteins: [], run: {{}}, tables: T, lookups: {{ names: {{ c1: {{ name: 'Alpha body' }}, c2: {{ name: 'Beta granule' }} }} }},
+  protein_view: {{ cards: {json.dumps(cards)} }}, mark_attributes: [], attribute_specs: {{}} }};
+const tb = {{ members: [
+  {{ condensate: 'c1', score: '3', roles: 'member', evidence: '', pmids: '' }},
+  {{ condensate: 'c1', score: '3', roles: 'client', evidence: '', pmids: '' }},
+  {{ condensate: 'c2', score: '5', roles: 'driver', evidence: '', pmids: '' }},
+  {{ condensate: '', score: '1', roles: 'client', evidence: '', pmids: '' }}] }};
+const big = [];
+const K = {{ D, W: {{ mark: 'site', marks: 'sites', residues: 'serines' }}, A: {{}}, S: {{}}, esc: s => String(s ?? ''), int: n => String(n), cap: s => s, srcName: s => s, fq: q => q.toExponential(1), PADJ: 0.05,
+  link: (...a) => '#' + a.join('/'), sections: {{}}, proteinFolds: [], afterRender: [], hasData: {{}},
+  loading: (x) => x, noData: (x) => x, rail: noop,
+  pfolds: {{ bigN: (x) => {{ big.push(x); return 'pic'; }} }},
+  card: {{ rows: (t, n) => t[n] || [], at: () => [], load: () => Promise.resolve(tb) }}, sel: {{ data: () => null, pdata: () => null, setHas: () => false }} }};
+eval(require('fs').readFileSync({json.dumps(str(ASSETS / 'kit-cols.js'))}, 'utf8'));
+eval(require('fs').readFileSync({json.dumps(str(ASSETS / 'kit-pcards.js'))}, 'utf8'));
+window.PTMC_MODULES.forEach(m => m(K));
+const p = {{ acc: 'P1', gene: 'GENE', i: 0 }};
+const loc = K.pcards.location(p, {{ seq: 'A', marks: [] }}, tb);
+K.proteinFolds[0](p, {{ seq: 'A', marks: [] }}, () => '');
+K.afterRender.forEach((f) => f());
+Promise.resolve().then(() => Promise.resolve()).then(() => console.log(JSON.stringify({{ sum: loc.sum, big, items: (loc.html.match(/<li>/g) || []).length, names: K.pcCondensates('P1').names }})));"""
+    out = json.loads(subprocess.run(['node', '-e', script], capture_output=True, text=True, check=True).stdout)
+    assert out['sum'].startswith('3 Drop condensates')  # c1 twice, c2, and one record with no id (named by its row)
+    assert out['big'] and all(x == [['3', 'condensates']] for x in out['big'])
+    assert out['items'] == 4  # every record stays in the list
+    assert out['names'] == ['Alpha body', 'Beta granule', '']  # the headline tile counts these, one for each condensate

@@ -390,8 +390,9 @@
     };
     papers(ids, c.pubmed);
     const best = rs[0];
+    // a condensate with more than one record (one per role) is still one condensate
     return {
-      n: rs.length,
+      n: new Set(rs.map((r) => r.id || r.name)).size,
       best,
       html: rs.length
         ? `<h4 class="sub-h">${esc(c.title || 'Condensates')} <span class="muted ` +
@@ -403,6 +404,7 @@
     const cfg = PC.location,
       bits = [];
     let html = '',
+      nCond = 0,
       sum = [];
     if (cfg.hpa) {
       const h = hpaHtml(cfg, p, tb);
@@ -414,6 +416,7 @@
     if (cfg.condensates) {
       const c = condensatesHtml(cfg, p, rec, tb);
       html += c.html;
+      nCond = c.n;
       const noun = (cfg.condensates.source || '').split(' ')[0];
       sum.push(
         c.n
@@ -426,8 +429,7 @@
       );
     }
     bits.push(...sum.filter(Boolean));
-    const nLoc = cfg.hpa ? rows(tb, cfg.hpa.table).filter((r) => r.reliability !== cfg.hpa.unsure).length : 0,
-      nCond = cfg.condensates ? rows(tb, cfg.condensates.members).length : 0;
+    const nLoc = cfg.hpa ? rows(tb, cfg.hpa.table).filter((r) => r.reliability !== cfg.hpa.unsure).length : 0;
     return {
       html,
       sum: bits.join(' · '),
@@ -1697,7 +1699,9 @@
       tb = TB[acc];
     if (!c || !tb) return null;
     const names = LK[c.names] || {};
-    return { analysis: c.analysis, names: rows(tb, c.members).map((r) => names[r.condensate]?.name || r.condensate) };
+    // one name for each condensate, whatever the number of its records
+    const one = new Map(rows(tb, c.members).map((r) => [r.condensate || names[r.condensate]?.name, r]));
+    return { analysis: c.analysis, names: [...one.values()].map((r) => names[r.condensate]?.name || r.condensate) };
   };
   K.pcards = BUILD; // the cards' builders: (protein, record, tables) -> { html, sum }
   K.proteinFolds ||= [];
