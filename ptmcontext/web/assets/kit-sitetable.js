@@ -45,14 +45,19 @@
   // the site's writers as the site card's summary names them; '' when it has none, null while its tables are not read
   // a mark row of the selection's data (attribute values as codes) read as the card reads one (the values as text)
   const attrOf = (m) => (name) => K.tables.attrStr(m, name);
-  const writerAt = (acc, pos, vtb, m) => {
+  // the card's writer item [label, html, text]; null while the cards wait for UniProt's names
+  const writerItemAt = (acc, pos, vtb, m) => {
     if (!K.prot.summaryAt) return null;
     const other = m && vtb ? { m, tb: vtb, attr: attrOf(m) } : null;
     if (other && !K.prot.uniLoaded(acc)) {
       K.prot.loadUni(acc).then(() => asked && again()); // the cards wait for UniProt's names, as the table's cells do
       return null;
     }
-    return K.prot.summaryAt(acc, pos, other)?.writer?.[1] ?? (vtb ? '' : null);
+    return K.prot.summaryAt(acc, pos, other)?.writer || [];
+  };
+  const writerAt = (acc, pos, vtb, m) => {
+    const w = writerItemAt(acc, pos, vtb, m);
+    return w === null ? null : (w[1] ?? (vtb ? '' : null));
   };
   // the writers of a mark row of the selection's data, as the table's column names them, for the Sites download: the records' writers,
   // then those of UniProt's entry where it is read (K.siteWriterLoad reads it); '' when the site has none
@@ -60,8 +65,7 @@
     const acc = D.proteins[m[0]][0],
       tb = K.card?.peek(acc);
     if (!tb || !K.prot.summaryAt) return '';
-    const w = K.prot.summaryAt(acc, m[1], { m, tb, attr: attrOf(m), noLoad: true })?.writer?.[1];
-    return w ? w.replace(/<[^>]*>/g, '') : '';
+    return K.prot.summaryAt(acc, m[1], { m, tb, attr: attrOf(m), noLoad: true })?.writer?.[2] || '';
   };
   K.siteWriterLoad = (acc) => K.prot?.loadUni?.(acc) || Promise.resolve();
   // the chip that leads the sites with a writer, for the table and for a small selection's cards
@@ -118,6 +122,7 @@
       .sort((x, y) => x[0] - y[0])
       .map((m) => {
         const pos = m[0],
+          wi = writerItemAt(acc, pos, vtb),
           src = {};
         if (loaded) SRC.forEach((s) => (src[s.id] = sourceCells(acc, pos, s)));
         const names = NM.map((n) =>
@@ -135,7 +140,8 @@
           src,
           vars: vtb ? K.card.vc.siteVariants(vtb, pos) : null, // the site card's counts
           names,
-          writer: writerAt(acc, pos, vtb),
+          writer: wi === null ? null : (wi[1] ?? (vtb ? '' : null)),
+          writerText: wi?.[2] || '',
           hot: loaded ? SRC.filter((s) => src[s.id]?.hot).map((s) => ({ s, tip: src[s.id].hot })) : null,
           dis: inDisorder(rec, pos),
           am: K.prot.am?.(acc, pos),
@@ -193,7 +199,7 @@
         help: 'Enzymes that write the mark at the site: the records’ writers, then those UniProt names for the residue; (indirect): suggested by perturbation data',
         cell: (r) => (r.writer == null ? '…' : r.writer || '<span class="muted">–</span>'),
         val: (r) => (r.writer ? r.writer.replace(/<[^>]*>/g, '') : null),
-        tsv: (r) => (r.writer ? r.writer.replace(/<[^>]*>/g, '') : ''),
+        tsv: (r) => r.writerText || '',
       });
     for (const s of SRC) {
       const unit = (s.unit || ['sample', 'samples'])[1],

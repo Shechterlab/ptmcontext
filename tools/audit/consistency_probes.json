@@ -6,6 +6,9 @@
         "writer": ["writer"],
         "tcga_changes": ["tcga_changes"],
         "depmap_changes": ["depmap_changes"],
+        "tcga_change_tumours": ["tcga_change_tumours"],
+        "depmap_change_lines": ["depmap_change_lines"],
+        "disease_families": ["disease_families_by_enriched_terms"],
         "position": ["position"],
         "sites_total": ["methyl_r_sites_total"],
         "condensate_names": ["condensate_names"],
@@ -18,7 +21,9 @@
         {"gene": "H4", "acc": "P62805", "site": "R3"},
         {"gene": "FUS", "acc": "P35637", "site": "R216"},
         {"gene": "TP53", "acc": "P04637", "site": "R337"},
-        {"gene": "HNRNPA1", "acc": "P09651", "site": "R194"}
+        {"gene": "HNRNPA1", "acc": "P09651", "site": "R194"},
+        {"gene": "H4", "acc": "P62805", "site": "R19"},
+        {"gene": "TP53", "acc": "P04637", "site": "R110"}
       ]
     },
     "phospho": {
@@ -30,7 +35,8 @@
       "probes": [
         {"gene": "AKT1", "acc": "P31749", "site": "S473"},
         {"gene": "H4", "acc": "P62805", "site": "S1"},
-        {"gene": "H3C1", "acc": "P68431", "site": "S11"}
+        {"gene": "H3C1", "acc": "P68431", "site": "S11"},
+        {"gene": "H3C1", "acc": "P68431", "site": "S10"}
       ]
     },
     "methyllysine": {

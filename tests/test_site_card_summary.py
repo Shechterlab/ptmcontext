@@ -4,6 +4,7 @@ the card's lines, each present only with content."""
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -190,3 +191,80 @@ console.log(JSON.stringify(K.card.cardSummary(c, {{}})));""",
     )
     assert 'No human binder' in out and '1 in other species ▸' in out
     assert 'hrp1' in out and '(M. musculus)' in out
+
+
+def _writer_text(rows, uni='[]'):
+    cols = ['position', 'group', 'partner_kind', 'partner', 'partner_accession', 'species']
+    view = {
+        'card': {
+            'records': {
+                'table': 'rec',
+                'species': 'Homo sapiens',
+                'summary': [{'label': 'Writes', 'groups': ['writes'], 'role': 'writer'}],
+            }
+        }
+    }
+    return _run(
+        f"""
+D.tables.rec = {{ columns: {json.dumps(cols)} }};
+const c = {{ acc: 'P1', pos: 15, label: 'R3', tb: {{ rec: {json.dumps(rows)}, _s: [] }}, gene: 'H4', isListed: () => false }};
+console.log(JSON.stringify(K.card.summaryItems(c, {{ uni: {uni} }}).writer));""",
+        view,
+    )
+
+
+@pytest.mark.skipif(not shutil.which('node'), reason='needs Node')
+def test_the_writer_text_for_a_download_is_built_from_the_records_with_the_cards_separators():
+    """The Sites and site-table downloads take the writer cell from the item's text, not from the card's markup: parts
+    joined by " · ", no control glyph, nothing run together after "other species"."""
+    r = lambda n, sp='': [15, 'writes', 'protein', n, '', sp]  # noqa: E731
+    # a human writer and two others, then UniProt's names (PRMT7 is already named by the records)
+    w = _writer_text(
+        [r('PRMT1'), r('PRMT7', 'Trypanosoma brucei'), r('prmt-5', 'Caenorhabditis elegans')],
+        "[{ type: 'Modified residue', description: 'Omega-N-methylarginine; by PRMT5 and PRMT7' }]",
+    )
+    assert w[2] == 'PRMT1 +2 in other species · PRMT7 (T. brucei), prmt-5 (C. elegans) · PRMT5 (UniProt)'
+    # only other species: the card's "No human writer · 2 in other species ▸" with the names after it
+    w = _writer_text([r('PRMT11', 'Arabidopsis thaliana'), r('PRMT12', 'Arabidopsis thaliana')])
+    assert w[2] == 'No human writer · 2 in other species · PRMT11 (A. thaliana), PRMT12 (A. thaliana)'
+    assert 'No human writer' in w[1] and '2 in other species ▸' in w[1]  # the card's own markup is unchanged
+    for text in (w[2], _writer_text([r('PRMT1')])[2]):
+        assert not any(g in text for g in '▸▾▶…<>') and not re.search(r'species[A-Za-z]', text)
+    assert _writer_text([r('PRMT1'), r('PRMT3')])[2] == 'PRMT1, PRMT3'
+
+
+def test_the_downloads_read_the_writer_text_not_the_markup():
+    sitetable = (ASSETS / 'kit-sitetable.js').read_text()
+    assert '.writer?.[2]' in sitetable and 'tsv: (r) => r.writerText' in sitetable
+    assert "replace(/<[^>]*>/g, '') : ''" not in sitetable.split('K.siteWriter')[1].split('K.siteWriterLoad')[0]
+
+
+@pytest.mark.skipif(not shutil.which('node'), reason='needs Node')
+def test_the_records_line_names_the_writers_where_the_site_file_has_no_writer_group():
+    """Phospho: kinases come from UniProt and the records summary names only readers; the Interactions line (K.card.summary,
+    given the card's writer) still opens with the writer line, as the card and the site table have it."""
+    cols = ['position', 'group', 'partner_kind', 'partner', 'partner_accession', 'species']
+    rows = [[11, 'binds_modified', 'protein', 'YWHAB', 'P31946', '']]
+    view = {
+        'card': {
+            'role_labels': {'writer': 'Kinase'},
+            'records': {
+                'table': 'rec',
+                'species': 'Homo sapiens',
+                'summary': [{'label': 'binds phosphorylated', 'groups': ['binds_modified'], 'role': 'reader'}],
+            },
+        }
+    }
+    out = _run(
+        f"""
+D.tables.rec = {{ columns: {json.dumps(cols)} }};
+const tb = {{ rec: {json.dumps(rows)}, _s: [] }};
+const writer = '<b>AURKB</b>, <b>AURKC</b> <span class="muted">(UniProt)</span>';
+console.log(JSON.stringify({{
+  with: K.card.summary('P68431', 11, 'records', {{ tb, label: 'S10', writer }}),
+  without: K.card.summary('P68431', 11, 'records', {{ tb, label: 'S10' }}),
+}}));""",
+        view,
+    )
+    assert out['with'].startswith('Kinase: <b>AURKB</b>, <b>AURKC</b>') and 'binds phosphorylated' in out['with']
+    assert 'Kinase' not in out['without']

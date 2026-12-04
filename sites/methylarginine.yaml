@@ -2356,7 +2356,9 @@ website:                  # the look and words of the website (ptmc web); layout
       - {name: shared_with_paralogs, table: site, column: shared_with_paralogs}
       - {name: flags, attribute: flags}
       - {name: tcga_changes, attribute: tcga}
+      - {name: tcga_change_tumours, table: site, column: tcga_change_tumours}
       - {name: depmap_changes, attribute: depmap}
+      - {name: depmap_change_lines, table: site, column: depmap_change_lines}
       - {name: neutral_loss, attribute: neutral_loss}
   tables:                  # tables the protein pages show (no test reads them), each in a format of CONTRACTS.md ("Tables
                            # the protein pages show"); here the release's own tables, their columns mapped to the format's
