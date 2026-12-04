@@ -237,3 +237,49 @@ def test_the_mutations_block_is_read_the_same_from_the_card_and_the_mutations_pa
 def test_the_audit_opens_the_mutations_page_at_the_probe_site():
     src = SCRIPT.read_text()
     assert 'mut: `#mutations?q=${acc}:${site}`' in src and 'mutFacts(mp.block)' in src
+
+
+@needs_node
+def test_a_p_in_a_download_is_read_to_the_digits_the_page_prints_and_a_blank_is_a_mismatch(tmp_path):
+    tsv = (
+        '# Exported\nrank\tgene\taccession\tsite\tp_more\tq_more\n1\tH4\tP62805\tR3\t0.017\t1\n'
+        '3\tH4\tP62805\tR35\t0.6397\t1\n4\tH4\tP62805\tR67\t\t1\n'
+    )
+    code = (
+        'const {tsvP}=require(%r);console.log(JSON.stringify([tsvP(%s,"H4","R35"),tsvP(%s,"H4","R67"),tsvP(%s,"H4","R9")]))'
+        % (str(SCRIPT), json.dumps(tsv), json.dumps(tsv), json.dumps(tsv))
+    )
+    out = json.loads(subprocess.run(['node', '-e', code], capture_output=True, text=True, check=True).stdout)
+    assert out == ['0.6397', '', None]
+    same = [ob('p_tcga', 'card rows', '0.64', 'p', key='H4 R35'), ob('p_tcga', 'TSV', '0.6397', 'p', key='H4 R35')]
+    assert _run(tmp_path, same).returncode == 0
+    blank = [ob('p_tcga', 'card rows', '0.64', 'p', key='H4 R35'), ob('p_tcga', 'TSV', '', 'p', key='H4 R35')]
+    run = _run(tmp_path, blank)
+    assert run.returncode == 1 and 'p_tcga | card rows: 0.64 vs TSV: ' in run.stderr
+
+
+@needs_node
+def test_the_partners_of_a_site_are_read_from_the_card_summary_and_the_interactions_chip(tmp_path):
+    code = (
+        'const {cardPartners,chipPartners}=require(%r);console.log(JSON.stringify([cardPartners("28 partners, 26 papers · methylates the site (enzyme): 3"),'
+        'cardPartners("1 partner, 1 paper"),cardPartners("nothing"),chipPartners(["whole protein","23 partners","21 solved structures"]),chipPartners(["1 partner"]),chipPartners([])]))'
+        % str(SCRIPT)
+    )
+    out = json.loads(subprocess.run(['node', '-e', code], capture_output=True, text=True, check=True).stdout)
+    assert out == [28, 1, None, 23, 1, None]
+    run = _run(
+        tmp_path,
+        [
+            ob('site_partners', 'site card records summary', 28, key='H4 R3'),
+            ob('site_partners', 'Interactions tab chip', 23, key='H4 R3'),
+        ],
+    )
+    assert (
+        run.returncode == 1
+        and 'site_partners | site card records summary: 28 vs Interactions tab chip: 23' in run.stderr
+    )
+
+
+def test_the_audit_compares_the_overview_tiles_more_with_the_classes_the_page_outlines():
+    src = SCRIPT.read_text()
+    assert "'tile_more'" in src and 'more-mark' in src and 'tmore' in src
