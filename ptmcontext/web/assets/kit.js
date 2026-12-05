@@ -911,10 +911,9 @@
         ? `${at[0]}:${/^\d+$/.test(at[1]) ? K.prot?.siteLabel?.(at[0], +at[1]) || at[1] : at[1]}`
         : at[0]
       : '';
-    const tabHref = (v) =>
-      tabQ && v !== 'method' && v !== 'help' && v !== 'overview' && v !== 'protein'
-        ? link(v, '', { q: tabQ })
-        : link(v);
+    // a tab that carries the protein or site opens a page that counts that selection, so it shows no whole-dataset count
+    const carries = (v) => !!tabQ && v !== 'method' && v !== 'help' && v !== 'overview' && v !== 'protein';
+    const tabHref = (v) => (carries(v) ? link(v, '', { q: tabQ }) : link(v));
     const on = (v) =>
       (here ? v === 'protein' : S.view === v || K.views[S.view]?.tab === v) ||
       (v === 'protein' && S.view === 'protein');
@@ -928,7 +927,7 @@
             : `<a class="tab" href="${esc(v === 'protein' ? location.hash : tabHref(v))}"${
                 tabHint(v) ? ` title="${esc(tabHint(v))}"` : ''
               }${on(v) ? ' aria-current="page"' : ''}>${K.tabIcons?.[v] || ''}${esc(name)}` +
-              (n != null && n !== 'selection'
+              (n != null && n !== 'selection' && !carries(v)
                 ? ` <span class="count"${
                     K.tabCountHint?.[v]?.() ? ` title="${esc(K.tabCountHint[v]())}"` : ''
                   }>${typeof n === 'number' ? int(n) : esc(n)}</span>`

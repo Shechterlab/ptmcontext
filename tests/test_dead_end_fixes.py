@@ -20,6 +20,8 @@ def test_the_tabs_of_a_protein_or_site_page_carry_it_when_nothing_is_selected():
     assert (
         "v !== 'method' && v !== 'help' && v !== 'overview'" in kit
     )  # the Overview, Methods and Help are not lists of it
+    # the dataset total is not shown on a tab that opens with the protein or site selected
+    assert "n !== 'selection' && !carries(v)" in kit
 
 
 def test_the_header_counts_are_the_whole_datasets_and_their_links_say_so():
