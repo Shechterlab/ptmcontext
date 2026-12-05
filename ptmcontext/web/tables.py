@@ -22,7 +22,7 @@ FORMATS: dict[str, dict] = {
     'site_evidence': {
         'key': 'site',
         'required': ['kind'],
-        'optional': ['partner', 'partner_accession', 'ids', 'score', 'detail'],
+        'optional': ['partner', 'partner_accession', 'ids', 'score', 'detail', 'source'],
     },
     'bound_windows': {
         'key': 'site',
@@ -260,6 +260,9 @@ def pack(specs: dict, paths: dict, proteins: set, everyone: set, log=print) -> t
         t = read(spec, path)
         if fmt['key'] == 'key':
             lookups[name] = {r['key']: {c: r[c] for c in t.columns if c != 'key'} for r in t.to_dict('records')}
+            for key, vals in (spec.get('override') or {}).items():
+                if key in lookups[name]:
+                    lookups[name][key].update(vals)
             header[name] = {'format': spec['format'], 'columns': [c for c in t.columns if c != 'key']}
             log(f'  table {name}: {len(lookups[name]):,} rows (lookup)')
             continue
