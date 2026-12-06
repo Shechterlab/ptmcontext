@@ -34,7 +34,7 @@ VOTE = {
         'Enzymes and readers': (['perturbations', 'reader_classes'], []),
         'Other modifications': (['near_phospho', 'near_methyllysine'], ['near_phospho_high']),
         'Position in the protein': (
-            ['domain_class', 'structure_context', 'motif', 'idr_charge'],
+            ['domain_class', 'structure_context', 'disorder', 'idr_charge', 'motif'],
             [
                 'sticker_context_3',
                 'sticker_context_5',
@@ -44,7 +44,7 @@ VOTE = {
             ],
         ),
         'More questions': (
-            ['disorder', 'hpa_location', 'cell_hcm_compartment', 'domain_context', 'condensate'],
+            ['hpa_location', 'cell_hcm_compartment', 'domain_context', 'condensate'],
             [
                 'panther_class',
                 'reactome_pathway',
@@ -88,7 +88,7 @@ VOTE = {
             ],
         ),
         'Position in the protein': (
-            ['structure_context', 'disorder', 'domain_class', 'idr_charge', 'motif'],
+            ['domain_class', 'structure_context', 'disorder', 'idr_charge', 'motif'],
             ['disorder_me1', 'disorder_me2', 'disorder_me3', 'which_factor'],
         ),
         'More questions': (
@@ -146,3 +146,12 @@ def test_old_overview_links_still_open_the_hidden_tiles():
     js = (ASSETS / 'kit.js').read_text()
     # an opened question draws all its section's tiles, not only those in front of More
     assert 'cardHas(c, S.arg)' in js
+
+
+def test_position_tiles_share_one_order_on_every_explorer():
+    order = ['domain_class', 'structure_context', 'disorder', 'idr_charge', 'motif']
+    for site in VOTE:
+        cards = [_name(c) for c in _sections(site)['Position in the protein']['cards']]
+        mine = [c for c in cards if c in order]
+        assert mine == [c for c in order if c in mine], site
+        assert 'disorder' not in [_name(c) for c in _sections(site)['More questions']['cards']], site

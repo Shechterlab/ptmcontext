@@ -1726,7 +1726,7 @@
         `<div class="pc" ` + `data-pc="${key}"></div>`,
         false
       );
-      return key === 'experiments' ? html.replace('<details ', '<details hidden ') : html;
+      return key === 'experiments' ? html.replace('><summary>', ' hidden><summary>') : html; // hidden after the id, so the page's grouping still finds the fold
     });
   }
   K.proteinFolds.push((p, rec) => {

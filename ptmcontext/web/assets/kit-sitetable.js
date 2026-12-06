@@ -16,7 +16,7 @@
     TITLE = CFG.title || 'Sites and mutations',
     RING = K.prop.ring;
   const SRC = PR.sources.filter((s) => !K.prop.desc(s.id)); // sources with a test: k, observed/expected and q
-  const OPEN_MAX = 40; // up to this many sites the table is open
+  const OPEN_MAX = 40; // above this many sites the summary reads "Show N sites"
   const TOP = SRC.find((s) => s.kind === 'somatic') || SRC[0]; // the source the summary reads
   if (!SRC.length) return;
   const ST = { key: 'site', dir: 1, writerFirst: false }; // writerFirst: the sites with a writer lead, then the sort
@@ -467,15 +467,15 @@
     if (K.prop.peek(acc) === undefined) K.prop.load(acc).then(() => refresh());
   }
   (K.afterUni ||= []).push(() => cur() && refresh());
-  // drawn by the protein page right after the summary tiles (not by the page's groups): open when the protein has up to OPEN_MAX
-  // sites, else closed with "Show N sites" in its one-line summary
+  // drawn by the protein page right after the summary tiles (not by the page's groups): closed until the reader opens it (or a
+  // link does: ?open=p-sitetab); with more than OPEN_MAX sites the one-line summary reads "Show N sites"
   K.siteTable = {
     refresh: () => refresh(),
     fold: (p, rec, fold) => {
       if (!rec.marks?.length) return '';
       load(p.acc);
       const M = model(p, rec);
-      return fold('p-sitetab', esc(TITLE), summary(M), body(M), rec.marks.length <= OPEN_MAX, true);
+      return fold('p-sitetab', esc(TITLE), summary(M), body(M), false, true);
     },
   };
   K.card?.vc.onDetail?.(() => cur() && refresh());

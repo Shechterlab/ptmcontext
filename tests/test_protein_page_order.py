@@ -24,13 +24,13 @@ THEME = [
     'p-ix',
     'p-cc',
     'p-na',
+    'p-pert',
     'p-ptm',
     'p-regions',
     'p-cluster',
     'p-seq',
     'p-struct',
     'p-cons',
-    'p-pert',
     'p-exp',
 ]
 
@@ -50,9 +50,9 @@ def test_sections_follow_the_theme_order_on_every_human_explorer():
         assert 'p-score' not in order and all('p-score' not in g['folds'] for g in p['groups']), site
         at = [order.index(x) for x in THEME]
         assert at == sorted(at), site
-        # the where-in-the-cell fold comes with the location; the map, the sites table and the cell fold start open
+        # the where-in-the-cell fold comes with the location; the map and the cell fold start open; the sites table starts closed
         assert order.index('p-cell') < order.index('p-cond'), site
-        assert p['open'] == ['p-map', 'p-sitetab', 'p-cell'], site
+        assert p['open'] == ['p-map', 'p-cell'], site
         folds = [f for g in p['groups'] for f in g['folds']]
         assert folds == [x for x in order if x in folds] and sorted(folds) == sorted(order), site
         assert all(set(g) <= {'id', 'title', 'folds', 'switch'} for g in p['groups']), site
@@ -60,9 +60,9 @@ def test_sections_follow_the_theme_order_on_every_human_explorer():
 
 def test_fold_order_within_the_groups_follows_the_vote():
     want = {
-        'g-binding': ['p-ix', 'p-cc', 'p-na'],
+        'g-binding': ['p-ix', 'p-cc', 'p-na', 'p-pert'],  # the inhibitors with the enzymes
         'g-disease': ['p-dis', 'p-mutations', 'p-germline', 'p-dependency'],
-        'g-evidence': ['p-struct', 'p-cons', 'p-pert', 'p-exp'],
+        'g-evidence': ['p-struct', 'p-cons', 'p-exp'],
         'g-position': ['p-regions', 'p-cluster', 'p-seq'],
     }
     for site in HUMAN:
@@ -160,3 +160,28 @@ def test_js_files_parse():
     ):
         subprocess.run(['node', '--check', str(ASSETS / name)], check=True)
     json.dumps(protein('methylarginine')['order'])
+
+
+def test_the_sites_table_starts_closed_and_a_link_or_the_reader_opens_it():
+    js = read('kit-sitetable.js')
+    assert "fold('p-sitetab', esc(TITLE), summary(M), body(M), false, true)" in js
+    assert 'PV.open[id] ?? open' in read('kit-proteins.js')  # a pinned fold: an explicit open (?open=, a link) wins
+    for site in HUMAN:
+        assert 'p-sitetab' not in protein(site)['open'], site
+
+
+def test_the_site_card_shows_the_inhibitors_row_in_interactions_not_experiments():
+    js = read('kit-proteins.js')
+    assert 'expRows = (CC.states || []).length' in js and 'callsRow' in js
+    exp = js.split('expRows = ')[1].split('callsRow')[0]
+    assert 'CC.calls' not in exp
+    assert '${wr}${callsRow ?' in js and js.index('${wr}${callsRow ?') < js.index('${recs}${ev}')
+
+
+def test_the_hidden_experiments_fold_keeps_its_id_where_the_grouping_reads_it():
+    js = read('kit-pcards.js')
+    assert "html.replace('><summary>', ' hidden><summary>')" in js and "'<details hidden '" not in js
+
+
+def test_a_tile_that_names_an_old_section_opens_the_section_it_became():
+    assert 'getElementById(SECTION[el.dataset.hlOpen] || el.dataset.hlOpen)' in read('kit-proteins.js')
