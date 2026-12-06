@@ -44,3 +44,14 @@ def test_the_selected_site_chips_read_tcga_depmap_clinvar_gnomad_once():
     table, card = read('kit-sitetable.js'), read('kit-sitecard.js')
     assert "x.kind !== 'somatic'" in table and 'K.card.vc.line(vtb, acc, pos, false, own)' in table
     assert '.filter(({ x }) => !skip?.has(x.id))' in card and 'variantParts(tb, acc, pos, changes, skip)' in card
+
+
+def test_the_methylation_state_filters_follow_the_enzymes_and_interaction_groups():
+    # the Overview puts an explorer's own groups after Enzymes and readers; a filter group with no Overview tile keeps the
+    # slot of the group before it, so Methylation state is listed after the interaction groups
+    import yaml
+
+    root = ASSETS.parents[2] / 'sites'
+    for site, before in (('methyllysine', 'RNA and DNA'), ('methylarginine', 'Interaction evidence')):
+        names = [g['name'] for g in yaml.safe_load((root / f'{site}.yaml').read_text())['website']['filters']]
+        assert names.index('Methylation state') == names.index(before) + 1, site
