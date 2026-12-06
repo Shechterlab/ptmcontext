@@ -1467,11 +1467,16 @@
     return first.length ? [...first.map((x) => ({ ...x, cell: true })), ...out.filter((x) => !first.includes(x))] : out;
   }
   // the questions in the Overview's order (its sections, then the cards in them), the controls of a question last: the order
-  // Methods lists them in
-  const methodOrder = () => {
-    const rank = new Map();
+  // Methods lists them in. withCounts: the count questions (a tile with no test) stand in the order of their Overview tile
+  const methodOrder = (withCounts) => {
+    const rank = new Map(),
+      grp = new Map(); // a question's Overview group (its tile's section)
+    let at = '';
     const add = (id) => {
-      if (id && !rank.has(id)) rank.set(id, rank.size);
+      if (id && !rank.has(id)) {
+        rank.set(id, rank.size);
+        grp.set(id, at);
+      }
     };
     // a question no card of the first sections holds goes after the first one of its Filters group that has one
     let placed = false;
@@ -1494,10 +1499,18 @@
       secs = ovSections();
     [...secs.filter((x) => !closing.has(x.name)), ...secs.filter((x) => closing.has(x.name))].forEach((x) => {
       if (closing.has(x.name)) place();
+      at = x.name;
       x.cards.forEach((c) => {
         add(c.analysis);
         (c.views || []).forEach((v) => add(v.analysis)); // the other vocabularies of one tile
         (c.rows_from || []).forEach(add);
+        // a question a tile reads inside its own (the terms behind its families, the additional rows): the tile's group
+        const sub = (o) => {
+          if (!o || typeof o !== 'object') return;
+          if (typeof o.analysis === 'string' && A[o.analysis]) add(o.analysis);
+          Object.values(o).forEach(sub);
+        };
+        (c.views || []).forEach(sub);
         // the drawing of the cell stands for its maps' questions, map by map
         if (c.drawing === true && c.analysis === D.cell?.id)
           (D.cell.maps || []).forEach((m) => [m.analysis, m.regions].forEach(add));
@@ -1513,12 +1526,27 @@
     const key = (a) =>
       (a.control_of ? 2e6 : 0) +
       (rank.has(a.id) ? rank.get(a.id) : rank.has(base(a).id) ? rank.get(base(a).id) + 0.5 : 1e6);
-    return D.analyses
+    const list = [...D.analyses, ...(withCounts ? Object.keys(D.count_questions || {}).map((id) => A[id]) : [])]
       .map((a, i) => [a, i])
       .sort((u, v) => key(u[0]) - key(v[0]) || u[1] - v[1])
       .map((u) => u[0]);
+    // a question not on a tile is in the group of the one it follows; the controls and the questions of other pages, last, have none
+    let g = '';
+    methodGroups = new Map(
+      list.map((a) => [a.id, key(a) >= 1e6 ? '' : (g = grp.get(a.id) || grp.get(base(a).id) || g)])
+    );
+    return list;
   };
-  K.questionOrder = methodOrder;
+  let methodGroups = new Map(); // question id -> its Overview group, from the last methodOrder()
+  K.questionOrder = () => methodOrder();
+  // the Overview's groups in their order, each with the questions its tiles show: the Filters panel's groups follow it
+  K.overviewGroups = () =>
+    ovSections().map((x) => ({
+      name: x.name,
+      ids: new Set(
+        x.cards.flatMap((c) => [c.analysis, ...(c.views || []).map((v) => v.analysis), ...(c.rows_from || [])])
+      ),
+    }));
   // a cell map's grouped-regions question is the same question as the map's own: lists name it once, by the regions' title
   // (K.regionsOf: the map's analysis id -> its regions question's id)
   K.regionsOf = Object.fromEntries(
@@ -1528,6 +1556,21 @@
   K.listHides = (a) => Object.values(K.regionsOf).includes(a.id);
   // against other marks the attributes are questions too: about the sites, and (last, as a caveat) how they were found
   const wholeTile = (c) => A[c.analysis]?.anySize || !(A[c.analysis]?.tile || K.questions[c.analysis]?.tile); // a tile that reads the whole dataset: for a selection too small to test
+  // A tile with no result to show (none differs: tileState has no row; a count that has no value) is a one-line note at the end
+  // of its section on the Overview (and of the part behind "More"); the sidebar and Previous/Next list it there too
+  const tileNone = (c) => {
+    if (selOn() || c.rows_from || !A[c.analysis]) return false;
+    if (A[c.analysis].tile) return /<p class="muted tnone">/.test(A[c.analysis].tile(c));
+    return !K.questions[c.analysis]?.tile && !tileState(c).shown.length && !tileState(c).made;
+  };
+  const emptyLast = (x) => {
+    const k = x.show > 0 && x.cards.length > x.show ? x.show : x.cards.length,
+      seq = (l) => {
+        const e = l.filter(tileNone);
+        return e.length ? [...l.filter((c) => !e.includes(c)), ...e] : l;
+      };
+    return { ...x, cards: [...seq(x.cards.slice(0, k)), ...seq(x.cards.slice(k))] };
+  };
   const secList = () =>
     smallSel()
       ? ovSections()
@@ -1544,7 +1587,7 @@
               }))
               .filter((x) => x.cards.length),
           ]
-        : ovSections();
+        : ovSections().map(emptyLast);
   const allCards = () => secList().flatMap((x) => x.cards.map((c) => ({ ...c, section: x.name })));
   const selOn = () => !!K.sel?.active();
   // the rows of a question: the selection's, tested again, or the site's own
@@ -3638,7 +3681,7 @@
       ['m-questions', 'How each question was made', 1],
       ['m-parity', 'Checked against the release', 1],
       ['m-gq', 'Each question', 0],
-      ...methodOrder()
+      ...methodOrder(true)
         .filter((a) => !K.listHides(a))
         .map((a) => [`m-q-${a.id}`, K.listTitle(a), 1]),
       ...K.methods.map((x) => [`m-q-${x.id}`, x.title, 1]),
@@ -3990,7 +4033,20 @@
         .join('') +
       `</tbody></table></div></section>` +
       controlsMethod() +
-      methodOrder().map(questionMethod).join('') +
+      (() => {
+        let g = null;
+        return methodOrder(true)
+          .map((a) => {
+            const name = methodGroups.get(a.id),
+              head =
+                name && name !== g
+                  ? `<h3 class="sec-label" id="m-sec-${esc(name.replace(/\W+/g, '-').toLowerCase())}">${esc(name)}</h3>`
+                  : '';
+            g = name || g;
+            return head + (a.kind === 'count' ? K.countMethod(a.id) : questionMethod(a));
+          })
+          .join('');
+      })() +
       (K.methodParts || []).map((f) => f()).join('') +
       K.methods.map((x) => x.html()).join('') +
       par +

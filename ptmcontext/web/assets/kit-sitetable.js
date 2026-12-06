@@ -512,7 +512,13 @@
             to: 'changes',
           })
         );
-      if (vtb && K.card.vc.entries.length) facts.push({ text: K.card.vc.line(vtb, acc, pos) });
+      // the order everywhere: TCGA, DepMap, then ClinVar's variants, then gnomAD (its observed/expected, which carries its variants)
+      if (vtb && K.card.vc.entries.length) {
+        const tested = mode !== 'variants' && src,
+          own = new Set(tested ? SRC.filter((x) => x.kind !== 'somatic').map((x) => x.id) : []),
+          at = tested ? src.findIndex(({ x }) => x.kind !== 'somatic') : -1;
+        facts.splice(at < 0 ? facts.length : at, 0, { text: K.card.vc.line(vtb, acc, pos, false, own) });
+      }
       if (mode !== 'variants' && hot.length) facts.push({ text: 'hotspot', to: 'changes' });
       // the site card's own mutations rows (changes, inherited variants, observed/expected), from the card's function
       const mut =

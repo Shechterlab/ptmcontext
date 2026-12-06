@@ -874,8 +874,10 @@
       unit = x.unit || ['', ''];
     return `${n ? int(n) : 'no'} ${n === 1 ? unit[0] : unit[1]}`;
   };
-  const variantParts = (tb, acc, pos, changes) =>
+  // skip: ids of variant sources the caller states itself (the Sites chips give gnomAD's observed/expected), so none is said twice
+  const variantParts = (tb, acc, pos, changes, skip) =>
     siteVariants(tb, pos)
+      .filter(({ x }) => !skip?.has(x.id))
       .map(({ x, n, hot }) => `<b>${esc(x.label)}</b> ${esc(variantWords(x, n, hot))}`)
       .concat(
         changes
@@ -885,15 +887,15 @@
           : []
       )
       .join(' · ');
-  function variantLine(tb, acc, pos, changes) {
+  function variantLine(tb, acc, pos, changes, skip) {
     const id = `${acc}:${pos}`;
     if (changes && CCN.length && K.prop && K.prop.peek(acc) === undefined)
       K.prop.load(acc).then(() => {
         document.querySelectorAll(`[data-vl="${CSS.escape(id)}"]`).forEach((el) => {
-          el.innerHTML = variantParts(tb, acc, pos, true);
+          el.innerHTML = variantParts(tb, acc, pos, true, skip);
         });
       });
-    return `<a class="sc-vline" data-vl="${esc(id)}" href="${esc(K.link('protein', `${acc}/${pos}`, { open: 'sc-variants' }))}" title="Open the site card at its variants">${variantParts(tb, acc, pos, changes)}</a>`;
+    return `<a class="sc-vline" data-vl="${esc(id)}" href="${esc(K.link('protein', `${acc}/${pos}`, { open: 'sc-variants' }))}" title="Open the site card at its variants">${variantParts(tb, acc, pos, changes, skip)}</a>`;
   }
   // the condition names the table carries for a site's highlighted (P/LP) variants, each once, in table order. The rows are the
   // protein's variant lists (a file of their own for a lazy source), read on the first ask: null until they arrive, then
