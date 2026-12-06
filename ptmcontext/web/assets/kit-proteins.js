@@ -896,9 +896,8 @@
           ? kv(`Nearest other ${esc(W.mark)}`, `${esc(siteOf(p, near))}, ${int(Math.abs(near - m[0]))} aa away`)
           : '') +
         qrows.join(''),
-      expRows =
-        ((CC.states || []).length ? kv(esc(CL_WORDS.states), ready ? K.card.states(c) : wait) : '') +
-        (CC.calls ? kv(esc(CL_WORDS.calls), ready ? K.card.calls(c) : wait) : '');
+      expRows = (CC.states || []).length ? kv(esc(CL_WORDS.states), ready ? K.card.states(c) : wait) : '',
+      callsRow = CC.calls ? kv(esc(CL_WORDS.calls), ready ? K.card.calls(c) : wait) : ''; // with the writers, in Interactions
     const uniRow = kv(
       `UniProt at ${esc(siteOf(p, m[0]))}`,
       PV.uniJson
@@ -942,8 +941,8 @@
       : '';
     // interactions: the records of proteins that write, read or bind the site, then the evidence (RNA and DNA contacts with it)
     const ixBlock =
-      wr || recs || ev
-        ? `<details class="sc-vars" id="sc-interactions" data-sc-group="interactions"${scOpen('interactions') ? ' open' : ''} aria-label="Interactions at ${esc(siteOf(p, m[0]))}"><summary><h4>Interactions</h4></summary><div class="sc-grid one">${wr}${recs}${ev}</div></details>`
+      wr || recs || ev || callsRow
+        ? `<details class="sc-vars" id="sc-interactions" data-sc-group="interactions"${scOpen('interactions') ? ' open' : ''} aria-label="Interactions at ${esc(siteOf(p, m[0]))}"><summary><h4>Interactions</h4></summary><div class="sc-grid one">${wr}${callsRow ? `<dl class="sc-kv">${callsRow}</dl>` : ''}${recs}${ev}</div></details>`
         : '';
     const sec = (cls, html) => (html ? `<section class="${cls}">${html}</section>` : '');
     const blocks = {
@@ -2954,7 +2953,7 @@
     [
       '[data-hl-open]',
       (el) => {
-        const d = document.getElementById(el.dataset.hlOpen);
+        const d = document.getElementById(SECTION[el.dataset.hlOpen] || el.dataset.hlOpen); // an old name (p-score) reaches its section
         if (d) {
           d.open = true;
           PV.open[d.id] = true;

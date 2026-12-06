@@ -3,6 +3,7 @@ of lysine, the site card and Help."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import yaml
@@ -67,11 +68,13 @@ def test_the_interactions_page_lists_partners_then_structures_then_rna_and_dna()
     assert last['name'] == 'RNA and DNA' and 'ix-nac' in [s['id'] for s in last['sections']]
 
 
-def test_lysine_overview_puts_its_modification_sections_next_to_other_modifications():
-    order = site('lysine')['website']['overview']['group_order']
-    i = order.index('Other modifications')
-    assert order[i + 1 : i + 3] == ['Same lysine, different modifications', 'Modification type']
-    assert order.index('Enzymes and readers') < i < order.index('Position in the protein')
+def test_lysine_overview_puts_its_modification_sections_in_the_explorers_own_slot():
+    site_ = site('lysine')['website']['overview']
+    assert 'group_order' not in site_  # the shared order, with "*" after Enzymes and readers, applies
+    shared = json.loads((ROOT / 'ptmcontext/config/overview_groups.json').read_text())['shared']
+    assert shared.index('Enzymes and readers') + 1 == shared.index('*') == shared.index('Other modifications') - 1
+    names = [s['name'] for s in site_['sections']]
+    assert names.index('Same lysine, different modifications') < names.index('Modification type')
 
 
 def test_methyllysine_classes_show_the_all_states_tiles_and_fold_the_per_state_ones():
@@ -98,7 +101,7 @@ def test_the_site_card_has_a_mutations_block_then_an_interactions_block():
     assert '<h4>Mutations at ${esc(siteOf(p, m[0]))}</h4>' in src and 'id="sc-variants"' in src
     assert 'Variants at' not in src
     assert (
-        src.index('id="sc-variants"') < src.index('id="sc-interactions"') < src.index('${wr}${recs}${ev}')
+        src.index('id="sc-variants"') < src.index('id="sc-interactions"') < src.index('${wr}${callsRow ?')
     )  # the code; the card's order is website.protein.card.blocks
     assert "group('records', 'Sources'" in src and 'UniProt and sources' not in src
     assert '<summary>Key</summary>' not in card

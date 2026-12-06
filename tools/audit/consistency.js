@@ -416,6 +416,12 @@ async function main() {
     try {
       /* ---- the protein page ---- */
       await open(routes.page);
+      // the Sites and mutations table starts folded: open it, and let the page draw it, before reading its rows
+      await page.evaluate(() => {
+        const d = document.getElementById('p-sitetab');
+        if (d && !d.open) d.open = true;
+      });
+      await page.waitForTimeout(400);
       const pg = await page.evaluate(() => {
         const txt = (sel) => (document.querySelector(sel) || {}).innerText || '';
         const out = {};
