@@ -394,17 +394,51 @@
   };
   setRailWidth();
   // the groups: from the site file, or one per section of residue questions, protein-set questions and attributes
+  // The site file's groups in the Overview's order. A group sits at the Overview group of its own name or heading, else of
+  // the first tile that holds one of its questions (or of the count that reads one of its attributes); one with no tile
+  // stays after the groups that precede it in the file.
+  function overviewOrder(gs) {
+    const OG = K.overviewGroups?.() || [],
+      at = (f) => OG.findIndex(f),
+      counts = Object.values(D.count_questions || {});
+    let run = -1;
+    return gs
+      .map((g, i) => {
+        let k = at((o) => o.name === g.name);
+        if (k < 0) k = Math.min(...(g.analyses || []).map((id) => at((o) => o.ids.has(id))).filter((j) => j >= 0), 1e9);
+        if (k >= 1e9) {
+          const ids = counts
+            .filter((c) =>
+              [c.attribute, c.number, ...(c.rows || []).map((r) => r.attribute)].some(
+                (n) => n && (g.attributes || []).includes(n)
+              )
+            )
+            .map((c) => Object.keys(D.count_questions).find((x) => D.count_questions[x] === c));
+          k = Math.min(...ids.map((id) => at((o) => o.ids.has(id))).filter((j) => j >= 0), 1e9);
+        }
+        if (k >= 1e9 && g.heading) k = at((o) => o.name === g.heading);
+        if (k < 0) k = 1e9; // (no Overview group of that name)
+        const own = k < 1e9;
+        if (!own) k = run;
+        run = Math.max(run, k);
+        return [g, k, i, own ? 0 : 1];
+      })
+      .sort((u, v) => u[1] - v[1] || u[3] - v[3] || u[2] - v[2])
+      .map((u) => u[0]);
+  }
   function groups() {
     if (D.filters && D.filters.length)
-      return D.filters
-        .map((g) => ({
-          ...g,
-          analyses: (g.analyses || []).filter((a) => A[a]),
-          attributes: (g.attributes || []).filter((k) => SPECS[k]),
-          proteins: (g.proteins || []).filter((k) => RSPEC(k)),
-          keys: (g.keys || []).filter((k) => validKey(k)),
-        }))
-        .filter((g) => keysOf(g).length); // a group a site holds a place for, with no filters, is not shown
+      return overviewOrder(
+        D.filters
+          .map((g) => ({
+            ...g,
+            analyses: (g.analyses || []).filter((a) => A[a]),
+            attributes: (g.attributes || []).filter((k) => SPECS[k]),
+            proteins: (g.proteins || []).filter((k) => RSPEC(k)),
+            keys: (g.keys || []).filter((k) => validKey(k)),
+          }))
+          .filter((g) => keysOf(g).length)
+      ); // a group a site holds a place for, with no filters, is not shown
     const out = [],
       seen = {};
     D.analyses.forEach((a) => {
@@ -681,7 +715,10 @@
           const keys = keysOf(g),
             n = keys.filter((k) => S.f[k]?.length || termValues(k).length).length;
           return (
-            (g.heading && gs[gi - 1]?.heading !== g.heading ? `<p class="fheading">${esc(g.heading)}</p>` : '') +
+            (gs[gi - 1]?.heading && gs[gi - 1].heading !== g.heading ? '</div>' : '') +
+            (g.heading && gs[gi - 1]?.heading !== g.heading
+              ? `<p class="fheading">${esc(g.heading)}</p><div class="fcover">`
+              : '') +
             `<details class="fgroup${n ? ' active' : ''}" data-g="${gi}"${R.openGroups?.has(gi) ? ' open' : ''}><summary><span>${esc(g.name)}</span><span ` +
             `class="gcount muted" title="${keys.length} filter${keys.length === 1 ? '' : 's'} in this group${n ? `, ${n} in use` : ''}">${n ? `${n} of ` : ''}${keys.length}</span>${
               n
@@ -690,7 +727,8 @@
                 : ''
             }</summary>` +
             keys.map(control).join('') +
-            '</details>'
+            '</details>' +
+            (g.heading && !gs[gi + 1] ? '</div>' : '')
           );
         })
         .join('') +

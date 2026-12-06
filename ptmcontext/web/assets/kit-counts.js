@@ -733,8 +733,8 @@
           .join(', ')} of ${int(c.total)} ${esc(W.marks)}.</p>`
       : '';
   // ---- Method: each count's own section, after the questions' --------------------------------------------------------
-  (K.methodParts ||= []).push(() =>
-    IDS.map((id) => {
+  K.countMethod = (id) =>
+    ((id) => {
       const c = C[id],
         IN = D.inputs || {},
         a = SPECS[c.attribute] || {};
@@ -776,13 +776,6 @@
         (`<p>Reads:</p><ul class="qm-reads">${reads.join('')}</ul><p class="qm-links"><a href="${esc(K.link('overview', id))}">Its figure</a>` +
           `</p></section>`)
       );
-    }).join('')
-  );
-  const baseMethod = K.sections.method;
-  K.sections.method = () => {
-    const s = baseMethod(),
-      at = s.map((x) => /^m-q-/.test(x[0])).lastIndexOf(true);
-    s.splice(at + 1, 0, ...IDS.map((id) => [`m-q-${id}`, C[id].title, 1]));
-    return s;
-  };
+    })(id);
+  // Methods prints it among the questions, where the Overview has its tile (K.sections.method lists it there too)
 });

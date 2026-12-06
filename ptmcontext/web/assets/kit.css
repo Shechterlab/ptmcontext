@@ -1629,8 +1629,14 @@ body.rail-open .rail-scrim {
   text-transform: uppercase;
   color: var(--ink);
 }
-.fheading + .fgroup {
+.fheading + .fgroup,
+.fcover > .fgroup:first-child {
   border-top: 0;
+}
+.fcover {
+  margin-left: 0.3rem;
+  padding-left: 0.5rem;
+  border-left: 2px solid var(--line-strong);
 }
 .fgroup > summary {
   list-style: none;
@@ -7214,6 +7220,9 @@ a[href^='http']:hover::after {
 }
 .sec-more {
   margin: -0.6rem 0 1.2rem;
+}
+.ov-empty + .sec-more {
+  margin-top: 0.8rem;
 }
 .sec-more > summary {
   cursor: pointer;
