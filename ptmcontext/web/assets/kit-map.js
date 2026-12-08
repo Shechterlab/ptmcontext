@@ -746,11 +746,11 @@
   }
 
   // the site's domains, those with the same name merged where they overlap (InterPro lists one domain per member hit)
-  function mergedDomains(rec) {
+  function mergedDomains(rec, any) {
     const out = [];
     const kinds = kindsOf('domains');
     rec.units
-      .filter((u) => kinds.has(u[0]) && isOn('bb:' + u[0]))
+      .filter((u) => kinds.has(u[0]) && (any || isOn('bb:' + u[0])))
       .sort((x, y) => x[1] - y[1])
       .forEach((u) => {
         const prev = out.find((o) => o[0] === u[0] && o[3] === u[3] && u[1] <= o[2] && u[2] >= o[1]);
@@ -3854,7 +3854,25 @@
     closeChooser();
     hideMapTip();
   });
+  // the protein's domains and disordered regions as the map draws them, for a figure of its own (the interaction evidence at the
+  // sites): [kind, start, end, label, source index, , reference] rows, the map's titles and colors, whether or not the map's rows are on
+  const regionsOf = (rec, ex) => {
+    const P = pal(ex),
+      disK = kindsOf('disorder'),
+      domT = [...kindsOf('domains')].map((k) => trackOf(k).title)[0],
+      disT = [...disK].map((k) => trackOf(k).title)[0];
+    return {
+      dom: mergedDomains(rec, true),
+      dis: rec.units.filter((u) => disK.has(u[0])),
+      domTitle: domT || '',
+      disTitle: disT || '',
+      colours: { dom: P.dom, domEdge: P.domEdge, domInk: P.domInk, wave: P.muted },
+      from: (u) => (D.unit_sources || [])[u[4]] || tracksVersion(trackOf(u[0])),
+      title: (u) => trackOf(u[0]).title,
+    };
+  };
   K.map = {
+    regions: regionsOf,
     render,
     exportOpts,
     optsButton,

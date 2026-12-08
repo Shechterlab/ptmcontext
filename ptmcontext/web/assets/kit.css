@@ -6950,25 +6950,55 @@ a[href^='http']:hover::after {
 .pn-cc-lane {
   stroke: var(--line-strong);
 }
-.pn-cc-mark {
-  fill: var(--accent);
+.pn-cc-n {
+  fill: var(--muted);
+  font-size: 9px;
+  text-anchor: middle;
 }
-.pn-cc-obs {
-  fill: var(--accent);
+.pn-cc-mark {
+  fill: var(--cc, var(--accent));
   stroke: var(--ink-2);
   stroke-width: 1;
   cursor: pointer;
 }
-.pn-cc-pred {
+.pn-cc-obs {
+  fill: var(--cc, var(--accent));
+  stroke: var(--ink-2);
+  stroke-width: 1;
+  cursor: pointer;
+}
+.pn-cc-pred,
+.pn-cc-mark.pn-cc-pred {
   fill: var(--surface-2);
-  stroke: var(--accent);
+  stroke: var(--cc, var(--accent));
   stroke-width: 1.8;
   cursor: pointer;
 }
 .pn-cc-obs:hover,
 .pn-cc-pred:hover,
+.pn-cc-mark:hover,
 .lk-hover.pn-cc-mark {
   stroke-width: 3;
+}
+.pn-cc [data-cc-pos]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.pn-cc-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pn-cc-kg {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.pn-cc-kg svg {
+  display: block;
 }
 @media (max-width: 640px) {
   .pn-opt {
