@@ -48,11 +48,11 @@ def test_sidebar_and_methods_use_the_card_title_from_the_site_file():
 
 def test_dots_use_the_networks_colors_and_words():
     pn, nc, nw = read('kit-pnet.js'), read('kit-netcore.js'), read('kit-network.js')
-    # the slots and hex values are the network's own
-    assert 'const BIND_SLOT = [0, 1, 6];' in nw and 'const NW_BIND_SLOT = [0, 1, 6];' in nc
-    cat = re.search(r'light: (\[[^\]]+\])', nw).group(1)
-    assert f'const NW_CAT_LIGHT = {cat};' in nc
-    assert "OTHER = { light: '#9aa3a8'" in nw and "NW_OTHER_LIGHT = '#9aa3a8'" in nc
+    # the slots and hex values have one source, kit-netcore.js, which the network reads
+    assert 'const NW_BIND_SLOT = [0, 1, 6];' in nc and 'const BIND_SLOT = K.netcore.NW_BIND_SLOT;' in nw
+    assert re.search(r"const NW_CAT_LIGHT = \['#0072b2'", nc) and 'light: K.netcore.NW_CAT_LIGHT,' in nw
+    assert "NW_OTHER_LIGHT = '#9aa3a8'" in nc and 'OTHER = { light: K.netcore.NW_OTHER_LIGHT,' in nw
+    assert not re.search(r'#(0072b2|eb6834|9aa3a8)', nw, re.I)
     assert 'K.netcore.NW_CAT_LIGHT[k]' in pn and '`var(--nw-${k + 1})`' in pn
     assert "kind === 'binding'" in pn and 'BD?.labels?.both' in pn
     part = pn.split('const BD = ')[1].split('// ---- hooks into the protein page')[0]
