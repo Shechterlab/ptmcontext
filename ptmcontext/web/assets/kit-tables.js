@@ -936,6 +936,7 @@
   // the Method page's section on these pages
   K.methods.push({
     id: 'tables',
+    tab: 'proteins',
     title: 'Proteins and Sites pages',
     html: () =>
       `<section id="m-q-tables" ` +
