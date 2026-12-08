@@ -41,13 +41,13 @@
   // small clusters included; the Okabe-Ito blue and sky and the Okabe-Ito hues in dark mode); clusters are also named on the figure
   // and in the table, which is the non-visual equivalent) and the grey of the small clusters
   const CAT = {
-    light: ['#0072b2', '#eb6834', '#882255', '#56b4e9', '#332288', '#8c564b', '#5b6b8c', '#1baf7a'],
+    light: K.netcore.NW_CAT_LIGHT, // kit-netcore.js holds them, for the figures that borrow them
     dark: ['#3987e5', '#e69f00', '#d55e00', '#f0e442', '#009e73', '#56b4e9', '#e0a3c4', '#b87a3d'],
   };
   // a label of a cluster or a gene that is not in focus is dimmed to this, so its text keeps at least 3:1 against the page
   // (the nodes and hulls are dimmed further; the ink and the muted gray of the counts at this opacity on white are above 3:1)
   const LABEL_DIM = '0.8';
-  const OTHER = { light: '#9aa3a8', dark: '#7d8c97' };
+  const OTHER = { light: K.netcore.NW_OTHER_LIGHT, dark: '#7d8c97' };
   const EX = { light: { edge: '#52606a', bundle: 0.16, wash: 0.085, intra: 0.32, ink: '#111827', muted: '#5f6f78' } };
   // the figure style guide's sequential ramp (one hue, five steps): a share is drawn in the step it falls in, 0 to 20% and so on
   const RAMP = {
@@ -64,7 +64,7 @@
   const catVar = (k) => `var(--nw-${k + 1})`;
   // RNA, DNA and both take slots 1, 2 and 7 (blue, orange, violet): the three slots furthest apart for every vision (checked
   // with the style guide's palette validator, both modes)
-  const BIND_SLOT = [0, 1, 6];
+  const BIND_SLOT = K.netcore.NW_BIND_SLOT;
   const slotOf = (kind, v) => (kind === 'binding' ? BIND_SLOT[v] : v);
   // ---- link types: one per source, drawn by the source's style (dashed or not, width, opacity, tint; the site file sets them) ----
   const ST = SRC.map((s) => ({ dash: false, width: 1, opacity: 1, tint: false, rank: 0, ...(s.style || {}) }));
@@ -3053,7 +3053,7 @@
     const href = esc(K.net.link(p.acc));
     return (
       `<a class="btn small" href="${href}" title="Open the network with ${esc(p.gene || p.acc)} shown, its cluster lit">See in network</a>` +
-      // the small drawing sits in the protein network's section (pn-net, kit-pnet.js) where the page has one
+      // the small drawing sits in the Network section of the Protein interactions fold (kit-pnet.js)
       (K.pix ? '' : previewSlot(p))
     );
   });

@@ -2380,6 +2380,9 @@ website:                  # the look and words of the website (ptmc web); layout
                    capri_xl_peptide: inside CAPRI RNA-crosslinked peptide,
                    capri_adj_peptide: inside CAPRI RNA-bound peptide (ADJ), rbrid_residue: under an RNA-contact peptide (RBR-ID), rbrid_region: inside an RBR-ID region,
                    dna_binding_region: inside a UniProt DNA-binding region}
+      writer:
+        partners:                            # a protein_partners table: the Protein interactions section lists its partners
+          table: string
       records:             # a site_records table: who binds it, and how it was found
         title: Binding proteins and evidence
         table: records
@@ -2440,6 +2443,7 @@ website:                  # the look and words of the website (ptmc web); layout
         contacts.distance: {label: Closest (Å)}
         contacts.entry: {label: PDB, type: pdb}
       highlights:
+        - {share: {table: string, of: partner_accession, flag: partner_marked}, label: of their partners are methylated, tag: Protein partners, section: ixs-partners, glyph: protein}
         - {rows: [{analysis: pdb_interface, category: protein}], label: at protein interfaces in PDB structures, tag: Protein · experimental structures, section: ixs-pdb, glyph: protein}
         - {rows: [{analysis: pdb_interface_na, category: rna}, {analysis: pdb_interface_na, category: dna}], label: at RNA or DNA interfaces in PDB structures, tag: RNA and DNA · experimental structures, section: ixs-pdb, glyph: structure}
         - {rows: [{analysis: predicted_interface, category: pdockq_0.23}, {analysis: predicted_interface, category: pdockq_0.5}], label: at predicted protein interfaces, tag: Protein · predicted models, section: ixs-predicted, glyph: protein}

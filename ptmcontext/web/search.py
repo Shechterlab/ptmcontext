@@ -377,6 +377,38 @@ def partners(
     }
 
 
+def fill_partners(t, pt: dict, run: dict | None, paths: dict | None, root: Path | None, marked: set):
+    """A protein_partners table with the columns the protein page reads when the input has none: `partner_marked` (the
+    partner has marks in this dataset) and `classes` (the partner's classes of website.search.partners, by the members the
+    site file names, as data/partners.json reads them)."""
+    t = t.copy()
+    if 'partner_marked' not in t.columns:
+        t['partner_marked'] = t['partner_accession'].isin(marked).map({True: 'true', False: 'false'})
+    defs = {c: v for c, v in (pt.get('classes') or {}).items() if isinstance(v, dict)}
+    if 'classes' not in t.columns and defs:
+        accs = set(t['partner_accession'])
+        genes = {
+            a: g
+            for a, g in zip(t['partner_accession'], t['partner'] if 'partner' in t.columns else t['partner_accession'])
+        }
+        by_ipr = _members(pt, run or {}, paths or {}, accs)
+        have: dict[str, set] = {}
+        for code, c in defs.items():
+            names = {str(g).upper() for g in c.get('genes') or []} | members_file(root, c)
+            for a in accs:
+                if a.upper() in names or str(genes.get(a, '')).upper() in names or a in by_ipr.get(code, ()):
+                    have.setdefault(a, set()).add(code)
+        for code, c in defs.items():
+            gone = set(c.get('except') or [])
+            if gone:
+                for a, cs in have.items():
+                    if cs & gone:
+                        cs.discard(code)
+        order = list(defs)
+        t['classes'] = ['; '.join(c for c in order if c in have.get(a, ())) for a in t['partner_accession']]
+    return t
+
+
 def class_set_pairs(site: dict, inputs: dict, root: Path | None = None, role: str | None = None):
     """(pairs, names, annotated) for a protein-set test of the partner classes (sets.partner_classes: the id of a
     website.tables protein_partners table): a protein is in a class's set when one of its partners is in the class

@@ -53,8 +53,15 @@ def test_a_tile_about_one_proteins_own_facts_opens_its_section_for_a_one_protein
 
 def test_partner_lists_say_protein_and_name_the_protein_by_gene_and_accession():
     pix, card, pnet = _src('kit-pix.js'), _src('kit-sitecard.js'), _src('kit-pnet.js')
-    assert 'Protein partners (STRING)' in pix and 'Proteins at the sites' in pix and 'Protein network' in pnet
+    assert (
+        'Protein partners (STRING)' in pix
+        and 'Proteins at the sites' in pix
+        and 'Protein partners (STRING)</summary>' in pnet
+        and 'Protein network' not in pnet
+    )
     assert 'K.card.protRef' in pix and 'protRef,' in card  # one drawing of a partner, here and in the site card
     assert 'https://www.uniprot.org/uniprotkb/${encodeURIComponent(acc)}' in card  # not in the dataset: UniProt
-    assert 'data-jump="${id}"' in pix and "go('pn-net'" in pix and 'id="pn-net"' in pnet and 'id="pix-string"' in pix
+    assert (
+        'data-jump="${id}"' in pix and "go('pix-network'" in pix and 'id="pn-net"' in pnet and 'id="pix-string"' in pix
+    )
     assert '(K.protActions ||= []).push' in pix  # a header button on the protein page

@@ -1469,6 +1469,18 @@ def unit_value_data(folder: Path, listing: list, tracks: list[dict]) -> dict:
     return out
 
 
+def partner_fill(web: dict) -> dict:
+    """{table: website.search.partners} of the protein_partners tables the protein page reads (that and
+    website.protein.card.writer.partners): protein_tables adds `partner_marked` and `classes` where the input has none."""
+    spt = (web.get('search') or {}).get('partners') or {}
+    wpt = (((web.get('protein') or {}).get('card') or {}).get('writer') or {}).get('partners') or {}
+    return {
+        tn: (spt if tn == spt.get('table') else {})
+        for tn in {spt.get('table'), wpt.get('table')} - {None}
+        if (web.get('tables') or {}).get(tn, {}).get('format') == 'protein_partners'
+    }
+
+
 def protein_tables(
     specs: dict,
     run: dict,
@@ -1480,6 +1492,8 @@ def protein_tables(
     records: dict | None = None,
     detail: dict | None = None,
     multi: dict | None = None,
+    fill: dict | None = None,
+    site_root: str | None = None,
 ) -> tuple[dict, int]:
     """Pack the site's website.tables (tables.py) for the protein pages: each protein's rows into data/e/NN.json (D.e_shards files, by accession,
     like data/p but fewer, larger), the rows that name a protein without marks into its light page's record in data/u/NN.json (D.u_shards files; with its
@@ -1513,7 +1527,13 @@ def protein_tables(
     for a, g in (multi or {}).items():  # a protein several genes encode: its short name (website.protein.genes)
         if a in head:
             head[a] = {**head[a], 'gene': g['short']}
-    header, rows, partner, lookups = T.pack(specs, paths, marked, set(seqs) | marked, log=log)
+    from . import search as SE
+
+    root = Path(site_root) if site_root else None
+    fills = {
+        tn: (lambda t, pt=pt: SE.fill_partners(t, pt, run, paths, root, marked)) for tn, pt in (fill or {}).items()
+    }
+    header, rows, partner, lookups = T.pack(specs, paths, marked, set(seqs) | marked, log=log, fill=fills)
     # a partner several genes encode is named by its short name in every partner list, as its own page is
     for name, h in header.items():
         cols = h['columns']
@@ -1831,6 +1851,8 @@ def build(site_path: str | Path, out_root: str | Path | None = None, log=print, 
             {a: r for sh in shards.values() for a, r in sh.items()},
             g_files,
             multi,
+            partner_fill(web),
+            site.get('__root__'),
         )
         if listing
         else ({}, 0)
@@ -2164,6 +2186,14 @@ def page_tables(site: dict, specs: dict, run: dict, listing: list, out: Path, lo
             continue
         key = {'site': 'residue', 'accession': 'protein'}.get(T.FORMATS[spec['format']]['key'], 'none')
         t = T.read(spec, f)
+        pfill = partner_fill((site.get('website') or {})).get(name)
+        if (
+            pfill is not None
+        ):  # a partner table whose input lacks partner_marked or classes (protein_tables does the same)
+            from . import search as SE
+
+            files = {n: Path(r['file']) for n, r in (run.get('inputs') or {}).items() if r.get('file')}
+            t = SE.fill_partners(t, pfill, run, files, Path(site.get('__root__', '.')), {r[0] for r in listing})
         # only what the page's blocks read: the rows their where conditions keep (all, if one block has none) and the
         # columns they name (all, for a checker, which shows a mark's every row)
         blocks = [

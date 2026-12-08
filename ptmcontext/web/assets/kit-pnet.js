@@ -690,17 +690,16 @@
   // a line to the Network view with this protein as the selection (kit-network.js; absent when the site has no network)
   const netLine = (p) => {
     const href = K.netHref?.(p);
-    return href ? `<p class="small pn-cross"><a href="${esc(href)}">See this protein in the Network view</a></p>` : '';
+    return href ? `<p class="small pn-cross"><a href="${esc(href)}">See in network</a></p>` : '';
   };
   function ixFold(p, rec, fold) {
     if (!IXP) return '';
     if (K.pix) {
-      // site first: who binds each mark, partners and complexes, writer and reader paths; then the interfaces and the network, folded
-      // when no mark sits at an interface (the network is the protein's associations, not its sites')
-      const net =
-        (K.net?.previewSlot?.(p) || '') + // the protein in its cluster, drawn small (kit-network.js)
-        `<div class="card-head">` +
-        `${K.expBar(['svg', 'png', 'tsv'], 'pnexp', 'the network').replace(
+      // site first: who binds each mark, the protein partners (STRING) as a table and drawn small, writer and reader paths;
+      // then the interfaces, then the Network (this protein in its cluster, kit-network.js), when the site has one
+      const graph =
+        `<details class="pn-fold" id="pn-net"><summary>Protein partners (STRING)</summary>` +
+        `<div class="card-head">${K.expBar(['svg', 'png', 'tsv'], 'pnexp', 'protein partners (STRING)').replace(
           /<\/div>$/,
           '<button type="button" class="btn small" data-pn-cyto title="The network as ' +
             'Cytoscape tables: edges (File, Import, Network from File) and nodes (Import ' +
@@ -709,25 +708,26 @@
         (`<div class="pn-box" id="pn-box" data-acc="${esc(p.acc)}"><p class="muted pn-msg">Asking STRING…</p></div>` +
           `<div class="pn-legend" id="pn-legend"></div><p class="src pn-src" id="pn-src"></p>`) +
         (`<details class="pn-optd"><summary>Network options <span class="muted">· confidence, partners, color, ` +
-          `layout, evidence channels, second ring of writers and readers</span></summary>${optionsHtml()}</details>`);
+          `layout, evidence channels, second ring of writers and readers</span></summary>${optionsHtml()}</details>`) +
+        `</details>`;
+      const prev = K.net?.previewSlot?.(p) || '', // the protein in its cluster, drawn small
+        line = netLine(p);
       return fold(
         'p-ix',
         'Protein interactions',
-        'proteins at the sites, protein partners (STRING), complexes and the protein network',
-        K.pix.html(p, rec, K.prot.tables(p.acc)) +
-          ifaceFold(p, rec) +
-          netLine(p) +
-          `<details class="pn-fold" id="pn-net"><summary>Protein network <span class="muted">(STRING partners)</span></summary>${net}</details>`,
+        'proteins at the sites, protein partners (STRING), complexes and the network',
+        K.pix.html(p, rec, K.prot.tables(p.acc), graph, ifaceFold(p, rec)) +
+          (prev || line ? `<section class="pix-sec"><h4 id="pix-network">Network</h4>${prev}${line}</section>` : ''),
         true
       );
     }
     return fold(
       'p-ix',
       'Protein interactions',
-      'protein network (STRING)',
+      'protein partners (STRING)',
       netLine(p) +
         `<div class="card-head">` +
-        (`${K.expBar(['svg', 'png', 'tsv'], 'pnexp', 'the network')}</div>${optionsHtml()}<div class="pn-box" ` +
+        (`${K.expBar(['svg', 'png', 'tsv'], 'pnexp', 'protein partners (STRING)')}</div>${optionsHtml()}<div class="pn-box" ` +
           `id="pn-box" data-acc="${esc(p.acc)}"><p class="muted pn-msg">Asking STRING…</p></div>`) +
         `<div class="pn-legend" id="pn-legend"></div><p class="src pn-src" id="pn-src"></p>` +
         // the cards front end draws the network first and folds its options below it (the graph is what the reader came for)
@@ -1144,7 +1144,7 @@
     });
     const body = `<rect width="${VW}" height="${VH}" fill="#ffffff" stroke="#e3e8ea"/>${s.lines}${s.nodes}`;
     return K.figureFrame({
-      title: `${g}: STRING ${OPT.net} partners`,
+      title: `${g}: Protein partners (STRING, ${OPT.net})`,
       sub: `${CUR.acc} · score ${(OPT.conf / 1000).toFixed(1)} or more · ${L.shown} of ${L.total} partners`,
       legend,
       body,
@@ -1455,7 +1455,7 @@
       '[data-pnexp]',
       (btn) => {
         if (!CUR?.L || CUR.st?.phase !== 'ok') return;
-        K.exportFigure(btn.dataset.pnexp, figure, `${D.site.id}_${CUR.acc}_${OPT.net}_network`, btn, tsv);
+        K.exportFigure(btn.dataset.pnexp, figure, `${D.site.id}_${CUR.acc}_${OPT.net}_partners`, btn, tsv);
       },
     ],
     [
@@ -1464,7 +1464,7 @@
         if (!CUR?.L || CUR.st?.phase !== 'ok') return;
         const L = CUR.L,
           g = CUR.self.gene || CUR.acc,
-          base = `${D.site.id}_${CUR.acc}_${OPT.net}_network_cytoscape`,
+          base = `${D.site.id}_${CUR.acc}_${OPT.net}_partners_cytoscape`,
           tsvOf = (rows) => rows.map((r) => r.join('\t')).join('\n') + '\n';
         const nm = (i) => L.nodes[i]?.name || '';
         K.download(
@@ -1790,12 +1790,20 @@
             tip = `<b>${esc(name || R.title(u))}</b>${ref ? ` (${esc(ref)})` : ''}<br>${esc(range(s, e))}<br>${esc(R.title(u))}: ${esc(R.from(u))}`;
           g += `<rect x="${r1(a)}" y="46" width="${r1(w)}" height="14" rx="4" fill="${C.dom}" stroke="${C.domEdge}"${
             ex ? '' : ` data-pn-tip="${esc(tip)}"`
-          }/>`;
-          const tw = nmx ? K.tw(nmx, 9, 600) * 1.15 : 0,
+          }>${ex ? `<title>${esc(plain(tip))}</title>` : ''}</rect>`;
+          // the name inside the box when it fits, else cut with an ellipsis to the width left; the hover gives it whole
+          const room = w - 8,
+            wid = (t) => K.tw(t, 9, 600) * 1.15;
+          let t = nmx;
+          if (t && wid(t) > room) {
+            while (t.length > 1 && wid(t.trimEnd() + '…') > room) t = t.slice(0, -1);
+            t = t.length > 1 ? t.trimEnd() + '…' : '';
+          }
+          const tw = t ? wid(t) : 0,
             mid = (a + b) / 2;
-          if (nmx && tw + 8 < w && !named.some(([n0, n1]) => mid - tw / 2 < n1 + 4 && mid + tw / 2 > n0 - 4)) {
+          if (t && !named.some(([n0, n1]) => mid - tw / 2 < n1 + 4 && mid + tw / 2 > n0 - 4)) {
             named.push([mid - tw / 2, mid + tw / 2]);
-            g += `<text x="${r1(mid)}" y="56" font-size="9" font-weight="600" text-anchor="middle" fill="${C.domInk}" pointer-events="none">${esc(nmx)}</text>`;
+            g += `<text x="${r1(mid)}" y="56" font-size="9" font-weight="600" text-anchor="middle" fill="${C.domInk}" pointer-events="none">${esc(t)}</text>`;
           }
         });
       }
