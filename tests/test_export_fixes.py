@@ -128,7 +128,12 @@ def test_triangles_missing_from_the_pdf_font_are_drawn_as_shapes():
 
 def test_network_clusters_use_a_color_blind_safe_order_and_keep_their_labels_readable():
     net = (ASSETS / 'kit-network.js').read_text()
-    assert "light: ['#0072b2', '#eb6834', '#882255', '#56b4e9', '#332288', '#8c564b', '#5b6b8c', '#1baf7a']" in net
+    core = (ASSETS / 'kit-netcore.js').read_text()  # the one place the light colors are written
+    assert (
+        "const NW_CAT_LIGHT = ['#0072b2', '#eb6834', '#882255', '#56b4e9', '#332288', '#8c564b', '#5b6b8c', '#1baf7a']"
+        in core
+    )
+    assert 'light: K.netcore.NW_CAT_LIGHT,' in net
     assert "const LABEL_DIM = '0.8';" in net and 'opacity="0.35"' not in net[net.index('L.glabels.forEach') :][:900]
 
 

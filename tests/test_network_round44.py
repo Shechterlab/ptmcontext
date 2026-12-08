@@ -43,7 +43,7 @@ def test_experiments_table_is_not_the_download_row():
 
 
 def test_cluster_table_header_matches_cells():
-    assert '<th>Cluster</th><th class="num">Proteins</th><th>Members with the term</th><th>Top genes' in NET
+    assert '<th>Cluster</th><th class="num">Proteins</th><th>Members with the term</th><th>Top proteins' in NET
     assert 'class="nw-cn"' in NET
     assert re.search(r'\.nw-table th,\n\.nw-table td \{\n  text-align: left;', CSS)
     assert re.search(r'\.nw-table th\.num,\n\.nw-table td\.num \{\n  text-align: right;', CSS)
