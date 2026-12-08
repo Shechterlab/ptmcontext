@@ -10021,6 +10021,7 @@ html[data-density] .sites-tbl .cv {
   color: var(--muted);
 }
 .nw-f select,
+.nw-f textarea,
 .nw-f input {
   min-width: 0;
   font: inherit;
@@ -10031,6 +10032,13 @@ html[data-density] .sites-tbl .cv {
   border-radius: 6px;
   padding: 5px 8px;
   max-width: 100%;
+}
+.nw-f textarea {
+  resize: none;
+  line-height: 1.3;
+  field-sizing: content;
+  min-height: 2.1rem;
+  max-height: 8rem;
 }
 .nw-btns {
   display: flex;
@@ -10054,6 +10062,8 @@ html[data-density] .sites-tbl .cv {
   min-width: 16rem;
 }
 .nw-fig {
+  position: relative;
+  scroll-margin-top: calc(var(--sticky-h, var(--toolbar-h, 0px)) + 0.75rem);
   min-width: 0;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -10064,9 +10074,24 @@ html[data-density] .sites-tbl .cv {
   touch-action: none;
   cursor: grab;
 }
-.nw-zb {
-  display: inline-flex;
+.nw-zoom {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
   gap: 4px;
+}
+.nw-zoom .btn {
+  min-width: 2rem;
+  background: var(--surface);
+}
+/* a line's width in the figure is --sw divided by the zoom (--nw-inv), so that it keeps its width on screen */
+.nw-sw {
+  stroke-width: calc(var(--sw, 1) * 1px * var(--nw-inv, 1));
+}
+.nw-n {
+  touch-action: none;
 }
 .nw-xf select {
   font: inherit;
@@ -10092,7 +10117,7 @@ html[data-density] .sites-tbl .cv {
 }
 .nw-n:focus-visible .nw-dot {
   stroke: var(--ink);
-  stroke-width: 2.5;
+  stroke-width: calc(2.5px * var(--nw-inv, 1));
 }
 .nw-cl {
   cursor: pointer;
@@ -12570,7 +12595,7 @@ details.controls[open] > summary::before {
     padding-block: 0.4rem;
   }
   .nw-btns .btn,
-  .nw-zb .btn,
+  .nw-zoom .btn,
   .nw-bar .btn,
   .nw-more > summary {
     min-height: 44px;
