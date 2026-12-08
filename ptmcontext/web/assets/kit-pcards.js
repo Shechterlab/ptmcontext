@@ -1309,7 +1309,7 @@
             ? 'no change'
             : '—';
     const html =
-      `<div class="tbl-wrap"><table class="pc-tbl exp"><thead><tr><th>Site</th><th>Experiment</th><th>` +
+      `<div class="tbl-wrap"><table class="pc-tbl pc-exp"><thead><tr><th>Site</th><th>Experiment</th><th>` +
       `Readout</th><th>Change</th><th>Finding</th><th>Paper</th></tr></thead><tbody>` +
       rs
         .map(
@@ -1829,7 +1829,7 @@
       'td{text-align:left;padding:.3rem .7rem .3rem 0;border-bottom:1px solid ' +
       'var(--line);vertical-align:top}.pc-tbl.pert td,.pc-tbl.pert ' +
       'th{padding-right:.6rem}.pc-tbl th{font-weight:600}',
-    '.pc-tbl.exp td{min-width:7rem}.pc-key{display:flex;flex-wrap:wrap;gap:.2rem ' +
+    '.pc-tbl.pc-exp td{min-width:7rem}.pc-key{display:flex;flex-wrap:wrap;gap:.2rem ' +
       '1rem;font-size:.82rem;color:var(--muted)}',
     '.pc-dl{display:grid;grid-template-columns:minmax(10rem,18rem) 1fr;gap:.4rem ' +
       '1.2rem;margin:.4rem 0}.pc-dl dt{font-weight:600}.pc-dl dd{margin:0}',

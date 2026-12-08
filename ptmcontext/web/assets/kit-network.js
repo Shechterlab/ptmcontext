@@ -123,6 +123,7 @@
     find: '',
     term: -1, // the term to highlight (an index in the full file's terms), -1 for none
     vz: null, // the window on the drawing: { k, fx, fy } (zoom, centre as shares of the width and height), null for all of it
+    vzK: '', // the layout the window was made in (d desktop, p phone, '' for a link that does not say); set only by a link
     xf: 'fit', // what an export frames: fit (the pinned proteins), view (what is on screen), whole
     pins: [], // the accessions pinned (the address's p=, up to five)
     mv: {}, // proteins the reader moved: accession -> [dx, dy] from the layout's place, in units of the figure's scale (move=)
@@ -190,6 +191,7 @@
     !UI.add.length &&
     UI.src.join() === DEF.src.join();
   const phoneNow = () => matchMedia('(max-width: 760px)').matches;
+  const layoutKind = () => (phoneNow() ? 'p' : 'd');
   // ---- the files, read when the view first needs them ---------------------------------------------------------------------
   const FILE = { view: null, full: null };
   const wait = {};
@@ -1648,7 +1650,7 @@
             .slice(0, 5)
             .map((i) => `<a href="${esc(K.link('protein', M.nodes[i].acc))}">${esc(M.nodes[i].gene)}</a>`);
         return (
-          `<tr><th scope="row"><span class="nw-bdg" style="background:${catVar(x.slot)};color:var(--nw-on-${x.slot + 1})">${x.rank + 1}</span> ${esc(x.name)}</th><td class="num">${int(x.n)}</td>` +
+          `<tr><th scope="row"><span class="nw-cn"><span class="nw-bdg" style="background:${catVar(x.slot)};color:var(--nw-on-${x.slot + 1})">${x.rank + 1}</span><span>${esc(x.name)}</span></span></th><td class="num">${int(x.n)}</td>` +
           `<td>${x.l.q != null ? `${int(x.l.k)} of ${int(x.n)} carry ${x.term ? 'this term' : 'its best term'}` : '–'}</td><td>${top.join(', ')}</td></tr>`
         );
       })
@@ -2537,7 +2539,28 @@
         );
     });
   }
+  // a window from a link: the selected and pinned proteins must be on the screen. On a layout other than the one the window was
+  // made in (the phone's differs from the desktop's), and on a link that does not say, when none of them is in the window, the
+  // window keeps its zoom and centres on them
+  function fixView() {
+    if (!UI.vzFix || !UI.vz || !curL || !cache.M || cache.M.wait) return;
+    UI.vzFix = false;
+    const pts = [...PIN].map((i) => curL.pos[i]).filter(Boolean);
+    if (!pts.length) return;
+    const b = boxOfVz(curL, UI.vz),
+      m = Math.min(b[2], b[3]) * 0.04,
+      inside = (c) => c[0] >= b[0] + m && c[0] <= b[0] + b[2] - m && c[1] >= b[1] + m && c[1] <= b[1] + b[3] - m;
+    if (UI.vzK ? UI.vzK === layoutKind() : pts.some(inside)) return;
+    const xs = pts.map((c) => c[0]),
+      ys = pts.map((c) => c[1]);
+    UI.vz = {
+      k: UI.vz.k,
+      fx: +((Math.min(...xs) + Math.max(...xs)) / 2 / curL.w).toFixed(4),
+      fy: +((Math.min(...ys) + Math.max(...ys)) / 2 / curL.h).toFixed(4),
+    };
+  }
   function applyView() {
+    fixView();
     const svg = svgEl();
     if (!svg || !curL) return;
     svg.setAttribute(
@@ -2552,6 +2575,7 @@
   let vzTimer = 0;
   // set the window (live while a gesture runs; the address follows when it settles)
   function setVz(vz, settle = true) {
+    UI.vzFix = false;
     UI.vz = vz && vz.k > 1.001 ? { k: +vz.k.toFixed(3), fx: +vz.fx.toFixed(4), fy: +vz.fy.toFixed(4) } : null;
     applyView();
     clearTimeout(vzTimer);
@@ -2778,6 +2802,7 @@
         })
         .join('');
     }
+    UI.vzFix = false;
     UI.vz = vzOfBox(curL, target);
     const from = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number);
     const set = (v) => {
@@ -2825,11 +2850,15 @@
       UI.fapply = pins.length === 1;
     }
     // the window on the drawing: zoom, then the centre as shares of the width and height (they hold on any screen)
-    const nz = (p.get('zoom') || '').split(',').map(Number);
+    // a fourth field names the layout it was made in (d or p): the phone's drawing is laid out differently from the desktop's
+    const nzs = (p.get('zoom') || '').split(','),
+      nz = nzs.slice(0, 3).map(Number);
     UI.vz =
-      nz.length === 3 && nz.every(Number.isFinite) && nz[0] > 1 && nz[0] <= MAXZ
+      nzs.length >= 3 && nz.every(Number.isFinite) && nz[0] > 1 && nz[0] <= MAXZ
         ? { k: nz[0], fx: clampN(nz[1], 0, 1), fy: clampN(nz[2], 0, 1) }
         : null;
+    UI.vzK = UI.vz && /^[dp]$/.test(nzs[3] || '') ? nzs[3] : '';
+    UI.vzFix = !!UI.vz; // the window is checked against the layout once it is drawn
     // edits: add= proteins added to the drawing, move= ACC:dx:dy for each moved protein, lshow= and lhide= names always or never
     // drawn, lsize= the size of names
     const accs = (k) => (p.get(k) || '').split(',').filter(accOk).slice(0, 60),
@@ -2906,7 +2935,8 @@
     if (UI.label !== DEF.label) p.set('names', UI.label);
     if (UI.minc !== DEF.minc) p.set('minsize', UI.minc);
     if (UI.mode === 'table') p.set('view', 'table');
-    if (UI.vz) p.set('zoom', `${UI.vz.k},${UI.vz.fx},${UI.vz.fy}`);
+    if (UI.vz)
+      p.set('zoom', [UI.vz.k, UI.vz.fx, UI.vz.fy, UI.vzFix ? UI.vzK : layoutKind()].filter((v) => v !== '').join());
     if (UI.add.length) p.set('add', UI.add.join());
     const mv = Object.entries(UI.mv);
     if (mv.length) p.set('move', mv.map(([a, [x, y]]) => `${a}:${x}:${y}`).join());
@@ -2968,6 +2998,7 @@
       c = L.pos[FOC],
       x = Math.max(0, Math.min(L.w - w, c[0] - w / 2)),
       y = Math.max(0, Math.min(L.h - h, c[1] - h / 2));
+    UI.vzFix = false;
     UI.vz = vzOfBox(L, [x, y, w, h]);
     UI.fz = false;
     applyView();
