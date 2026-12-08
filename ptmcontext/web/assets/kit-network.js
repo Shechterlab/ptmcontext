@@ -1127,7 +1127,7 @@
       })
       .join('');
     return (
-      `<div class="table-wrap"><table class="nw-table"><caption class="sr-only">Clusters of the network, each with its term and its proteins (the number after a gene is its ${esc(W.marks)})</caption>` +
+      `<div class="table-wrap"><table class="nw-table"><caption class="sr-only">Clusters of the network, each with its term and its proteins (the number after a protein is its ${esc(W.marks)})</caption>` +
       `<thead><tr><th>Cluster (term)</th><th class="num">Proteins</th><th class="num">q</th><th>Terms from</th><th>Proteins (${esc(W.marks)})</th></tr></thead><tbody>${rows}</tbody></table></div>`
     );
   }
@@ -1657,7 +1657,7 @@
       .join('');
     return (
       `<div class="table-wrap nw-ctable"><table class="nw-table"><caption class="sr-only">The clusters of the network</caption>` +
-      `<thead><tr><th>Cluster</th><th class="num">Proteins</th><th>Members with the term</th><th>Top genes (most ${esc(W.marks)})</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+      `<thead><tr><th>Cluster</th><th class="num">Proteins</th><th>Members with the term</th><th>Top proteins (most ${esc(W.marks)})</th></tr></thead><tbody>${rows}</tbody></table></div>` +
       (CL.nOther
         ? `<p class="muted small">${int(CL.nOther)} smaller ${plural(CL.nOther, 'cluster', 'clusters')} (${int(CL.protsOther)} proteins) are listed in the table view.</p>`
         : '')

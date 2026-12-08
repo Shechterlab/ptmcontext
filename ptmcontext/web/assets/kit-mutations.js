@@ -678,7 +678,7 @@
         n = (k, one, many) => `${int(k)} ${k === 1 ? one : many}`,
         none = [...gs.accs].filter((a) => !gh.by.has(a)).map((a) => byAcc[a]?.[1] || a),
         bits = [
-          `${n(gh.genes, 'gene', 'genes')}, ${n(gh.sites, 'site', 'sites')}: ${int(gh.up)} above 0, ${int(gh.down)} below 0`,
+          `${n(gh.genes, 'protein', 'proteins')}, ${n(gh.sites, 'site', 'sites')}: ${int(gh.up)} above 0, ${int(gh.down)} below 0`,
         ];
       if (none.length) bits.push(`no ${esc(W.mark)} in this waterfall: ${none.map(esc).join(', ')}`);
       sum =
@@ -1164,7 +1164,7 @@
     if (!P || LT.pk !== M.listText) return 'Reading the list…';
     const nf = P.notFound.length ? `; not found: ${P.notFound.map(esc).join(', ')}` : '';
     const parts = [
-      `${int(P.nGenes)} ${P.nGenes === 1 ? 'gene' : 'genes'}, ${int(P.sites.length)} ${P.sites.length === 1 ? 'site' : 'sites'}${nf}.`,
+      `${int(P.nGenes)} ${P.nGenes === 1 ? 'protein' : 'proteins'}, ${int(P.sites.length)} ${P.sites.length === 1 ? 'site' : 'sites'}${nf}.`,
     ];
     if (P.noMarks) parts.push(`${int(P.noMarks)} of them ${P.noMarks === 1 ? 'has' : 'have'} no ${esc(W.mark)} here.`);
     if (P.notMarked)

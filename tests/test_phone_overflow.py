@@ -29,7 +29,7 @@ BODY = f"""
 </div></div></section>
 <ul class="sc-na"><li><span class="muted small">{LONG}</span></li></ul>
 <details open><summary>Classes</summary><dl class="qm-classes"><dt>actin cytoskeleton, cytosol, cytoplasmic ribonucleoprotein granule</dt><dd>12 of 40</dd></dl></details>
-<div class="table-wrap nw-ctable"><table class="nw-table"><thead><tr><th>Cluster</th><th class="num">Proteins</th><th>Members with the term</th><th>Top genes</th></tr></thead>
+<div class="table-wrap nw-ctable"><table class="nw-table"><thead><tr><th>Cluster</th><th class="num">Proteins</th><th>Members with the term</th><th>Top proteins</th></tr></thead>
 <tbody><tr><th scope="row">1 mRNA splicing, via spliceosome</th><td class="num">120</td><td>80 of 120 carry this term</td><td>THRAP3, ALYREF, YBX1, SNRPB, FMR1</td></tr></tbody></table></div>
 <dl class="sc-kv"><div><dt>Tested</dt><dd><button type="button" class="btn small">Add to my tested sites</button></dd></div></dl>
 </main>"""

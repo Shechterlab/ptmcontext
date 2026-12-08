@@ -1343,7 +1343,7 @@
     if (w === 'named' || (!w && sets && K.sel?.namesProteins() && !K.sel.madeWith(a.id)))
       return (
         'Your selection names its proteins, so it is shown against the sets, not tested: ' +
-        'the test would be of the choice of genes.'
+        'the test would be of the choice of proteins.'
       );
     if (w === 'own') return 'Your selection holds classes of this question, so it is shown, not tested.';
     if (w === 'small') return 'Your selection is too small to test, so it is shown, not tested.';
