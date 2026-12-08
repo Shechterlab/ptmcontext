@@ -48,7 +48,8 @@ def test_methods_lists_the_questions_in_the_overview_order_with_controls_last():
     assert 'const methodOrder = (withCounts) =>' in js
     assert (
         "a.kind === 'count' ? K.countMethod(a.id) : questionMethod(a)" in js
-        and '...methodOrder(true)\n        .filter((a) => !K.listHides(a))\n        .map((a) => [`m-q-${a.id}`' in js
+        and 'const all = methodOrder(true)' in js
+        and 'qs = (as) => as.filter((a) => !K.listHides(a)).map((a) => [`m-q-${a.id}`' in js
     )
     assert 'D.analyses.map(questionMethod)' not in js
     assert 'a.control_of ? 2e6 : 0' in js

@@ -1535,9 +1535,78 @@
     methodGroups = new Map(
       list.map((a) => [a.id, key(a) >= 1e6 ? '' : (g = grp.get(a.id) || grp.get(base(a).id) || g)])
     );
+    // a question with no tile (itself or the one it is made from) whose home is a tab of the bar: that tab's
+    const tabIds = new Set(barTabs().map((e) => e[0])),
+      home = (a) => {
+        const m = /^#([^/?]+)/.exec(K.questionHome?.(a.id) || (D.legacy_links || {})[a.id] || '');
+        return m ? m[1] : pageHolds(a.id);
+      };
+    methodTabs = new Map(
+      list.flatMap((a) => {
+        if (grp.has(a.id) || grp.has(base(a).id)) return [];
+        const v = home(a) || home(base(a));
+        return tabIds.has(v) ? [[a.id, v]] : [];
+      })
+    );
     return list;
   };
   let methodGroups = new Map(); // question id -> its Overview group, from the last methodOrder()
+  let methodTabs = new Map(); // question id -> the tab it belongs to (no Overview tile), from the last methodOrder()
+  // the tab of a page's own question: the page (website.pages) that holds it in a block
+  const pageHolds = (() => {
+    let m = null;
+    return (id) => {
+      if (!m) {
+        m = new Map();
+        const walk = (o, pg) => {
+          if (typeof o === 'string') {
+            if (A[o] && !m.has(o)) m.set(o, pg);
+          } else if (o && typeof o === 'object') Object.values(o).forEach((x) => walk(x, pg));
+        };
+        (D.pages || []).forEach((pg) => walk(pg.groups, pg.id));
+      }
+      return m.get(id) || '';
+    };
+  })();
+  // the tabs after the Overview in the bar's order, with the names it shows (the heading of a tab's Methods sections)
+  const barTabs = () => {
+    const have = new Map(
+        K.tabs
+          .map((f) => f())
+          .filter(Boolean)
+          .map((e) => [e[0], e])
+      ),
+      upTo = TAB_ORDER.indexOf('method');
+    return [...TAB_ORDER.slice(1, upTo), ...[...have.keys()].filter((v) => !TAB_ORDER.includes(v))]
+      .filter((v) => have.has(v) || TAB_NAME[v])
+      .map((v) => [v, tabName(v, have.get(v)?.[1] || TAB_NAME[v])]);
+  };
+  // Methods' sections in the order they are printed: the Overview's groups (then the questions and sections that belong to no
+  // tab), then one group for each tab of the bar with the questions and sections that belong to it
+  const methodPlan = () => {
+    const all = methodOrder(true),
+      tabs = barTabs(),
+      ids = new Set(tabs.map((e) => e[0])),
+      mine = (x) => {
+        const v = x.tab ?? String(x.id).replace(/^page-/, '');
+        return ids.has(v) ? v : '';
+      };
+    return {
+      main: all.filter((a) => !methodTabs.has(a.id)),
+      parts: (K.methodParts || []).filter((f) => !mine(f)),
+      methods: (K.methods || []).filter((x) => !mine(x)),
+      tabs: tabs
+        .map(([v, name]) => ({
+          name,
+          qs: all.filter((a) => methodTabs.get(a.id) === v),
+          parts: (K.methodParts || []).filter((f) => mine(f) === v),
+          methods: (K.methods || []).filter((x) => mine(x) === v),
+        }))
+        .filter((t) => t.qs.length || t.parts.length || t.methods.length),
+    };
+  };
+  const methodHead = (name) =>
+    `<h3 class="sec-label" id="m-sec-${esc(name.replace(/\W+/g, '-').toLowerCase())}">${esc(name)}</h3>`;
   K.questionOrder = () => methodOrder();
   // the Overview's groups in their order, each with the questions its tiles show: the Filters panel's groups follow it
   K.overviewGroups = () =>
@@ -3681,10 +3750,12 @@
       ['m-questions', 'How each question was made', 1],
       ['m-parity', 'Checked against the release', 1],
       ['m-gq', 'Each question', 0],
-      ...methodOrder(true)
-        .filter((a) => !K.listHides(a))
-        .map((a) => [`m-q-${a.id}`, K.listTitle(a), 1]),
-      ...K.methods.map((x) => [`m-q-${x.id}`, x.title, 1]),
+      ...(() => {
+        const P = methodPlan(),
+          qs = (as) => as.filter((a) => !K.listHides(a)).map((a) => [`m-q-${a.id}`, K.listTitle(a), 1]),
+          ms = (xs) => xs.map((x) => [`m-q-${x.id}`, x.title, 1]);
+        return [...qs(P.main), ...ms(P.methods), ...P.tabs.flatMap((t) => [...qs(t.qs), ...ms(t.methods)])];
+      })(),
       ['m-g2', 'The data', 0],
       ['m-controls', 'Controls', 1],
       ['m-data', 'Data', 1],
@@ -4035,20 +4106,30 @@
       controlsMethod() +
       (() => {
         let g = null;
-        return methodOrder(true)
-          .map((a) => {
-            const name = methodGroups.get(a.id),
-              head =
-                name && name !== g
-                  ? `<h3 class="sec-label" id="m-sec-${esc(name.replace(/\W+/g, '-').toLowerCase())}">${esc(name)}</h3>`
-                  : '';
-            g = name || g;
-            return head + (a.kind === 'count' ? K.countMethod(a.id) : questionMethod(a));
-          })
-          .join('');
+        const P = methodPlan(),
+          one = (a) => (a.kind === 'count' ? K.countMethod(a.id) : questionMethod(a));
+        return (
+          P.main
+            .map((a) => {
+              const name = methodGroups.get(a.id),
+                head = name && name !== g ? methodHead(name) : '';
+              g = name || g;
+              return head + one(a);
+            })
+            .join('') +
+          P.parts.map((f) => f()).join('') +
+          P.methods.map((x) => x.html()).join('') +
+          P.tabs
+            .map(
+              (t) =>
+                methodHead(t.name) +
+                t.qs.map(one).join('') +
+                t.parts.map((f) => f()).join('') +
+                t.methods.map((x) => x.html()).join('')
+            )
+            .join('')
+        );
       })() +
-      (K.methodParts || []).map((f) => f()).join('') +
-      K.methods.map((x) => x.html()).join('') +
       par +
       '<span id="m-g3"></span>' +
       citeSection() +

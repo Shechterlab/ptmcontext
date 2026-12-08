@@ -2455,7 +2455,7 @@
     const n = (res) => r.filter((x) => x.result === res).reduce((a, x) => a + x.n, 0);
     return { pass: n('pass'), fail: n('fail'), nt: n('not_tested'), all: r.reduce((a, x) => a + x.n, 0) };
   };
-  (K.methodParts ||= []).push(() => {
+  const methodPart = () => {
     const ctl = ['oncohistone', 'recurrent hotspot']
       .map((kind) =>
         ['tcga_mc3', 'depmap_24q4']
@@ -2505,7 +2505,9 @@
         : '') +
       `</section>`
     );
-  });
+  };
+  methodPart.tab = 'mutations'; // Methods groups it under the tab's name
+  (K.methodParts ||= []).push(methodPart);
   const st = document.createElement('style');
   st.id = 'kit-mutations-css';
   st.textContent = [
