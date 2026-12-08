@@ -17,11 +17,22 @@
   const isListed = (a) => IDX.has(a);
   // a protein in a list: gene and accession, linked to its page here or to UniProt (the sitecard's one drawing)
   const link = (acc, name, show) => K.card.protRef(acc, name, { listed: isListed(acc), show });
+  // the class names: the card's own, else those of the partner filter (website.search.partners); a partner may have several
+  const LABELS = Object.keys(PT.classes || {}).length ? PT.classes : D.search?.partners?.classes || {};
+  const codesOf = (c) =>
+    String(c || '')
+      .split(/\s*;\s*/)
+      .filter(Boolean);
+  const firstClass = (r) => codesOf(r.classes).find((c) => LABELS[c]);
   const classWord = (c) =>
-    String((PT.classes || {})[c] || c)
-      .replace(/^an? /, '')
-      .replace(/\s+associated with \{gene\}$/, '')
-      .replace(/\{gene\}/g, '');
+    codesOf(c)
+      .map((x) =>
+        String(LABELS[x] || x)
+          .replace(/^an? /, '')
+          .replace(/\s+associated with \{gene\}$/, '')
+          .replace(/\{gene\}/g, '')
+      )
+      .join(', ');
   // the class as one partner's label: a plural acronym loses its s, and a trailing "proteins" is dropped
   const classOne = (c) =>
     classWord(c)
@@ -67,19 +78,17 @@
   function askPaths(acc, parts) {
     if (acc in PATHS) return;
     PATHS[acc] = undefined;
-    const cls = parts.filter((r) => r.classes && (PT.classes || {})[r.classes]).slice(0, 8),
+    const cls = parts.filter(firstClass).slice(0, 8),
       mine = new Map(parts.map((r) => [r.partner_accession, r.partner]));
     Promise.all(cls.map((r) => K.card.load(r.partner_accession).then((tb) => ({ r, tb })))).then((xs) => {
       PATHS[acc] = xs.map(({ r, tb }) => ({
         acc: r.partner_accession,
         name: r.partner,
-        cls: r.classes,
+        cls: firstClass(r),
         also: tb
           ? K.card
               .rows(tb, PT.table)
-              .filter(
-                (q) => mine.has(q.partner_accession) && q.partner_accession !== acc && !(PT.classes || {})[q.classes]
-              )
+              .filter((q) => mine.has(q.partner_accession) && q.partner_accession !== acc && !firstClass(q))
               .map((q) => [q.partner_accession, q.partner])
           : [],
       }));
@@ -118,8 +127,9 @@
         : '';
     });
   // ---- the view ---------------------------------------------------------------------------------------------------------
-  function html(p, rec, tb) {
-    if (!tb) return K.loading('Loading the interaction tables…');
+  // graph: the small STRING graph (kit-pnet.js), drawn under the partner table; after: what follows the lists (the interfaces)
+  function html(p, rec, tb, graph = '', after = '') {
+    if (!tb) return K.loading('Loading the interaction tables…') + graph + after;
     const gene = p.gene || p.acc,
       parts = partnersOf(tb).sort((a, b) => (num(b.score) || 0) - (num(a.score) || 0));
     const who = K.card.proteinRecords?.(
@@ -130,13 +140,14 @@
       (pos) => K.prot.summaryAt?.(p.acc, pos)?.writer?.[1]
     );
     let out = '';
-    // a one-line guide to the three lists below (the network is drawn by kit-pnet.js, folded under them)
-    if (parts.length || who?.n) {
-      const go = (id, t) => `<a href="${esc(location.hash)}" data-jump="${id}">${t}</a>`;
-      out +=
-        `<p class="small pix-guide muted">In this section: ${who?.n ? go('pix-sites', 'Proteins at the sites') + ' · ' : ''}` +
-        `${parts.length ? go('pix-string', 'Protein partners (STRING)') + ' · ' : ''}${go('pn-net', 'Protein network')}</p>`;
-    }
+    // a one-line guide to the lists below (the STRING graph and the Network are drawn by kit-pnet.js)
+    const go = (id, t) => `<a href="${esc(location.hash)}" data-jump="${id}">${t}</a>`,
+      guide = [
+        who?.n && go('pix-sites', 'Proteins at the sites'),
+        parts.length && go('pix-string', 'Protein partners (STRING)'),
+        K.netHref?.(p) && go('pix-network', 'Network'),
+      ].filter(Boolean);
+    if (parts.length || who?.n) out += `<p class="small pix-guide muted">In this section: ${guide.join(' · ')}</p>`;
     // 1. who binds each mark
     if (who)
       out +=
@@ -225,24 +236,24 @@
               : '')
           : `<p class="muted small">No complex of the sets used here holds ${esc(gene)} with another protein that ` +
             `has ${esc(W.marks)}.</p>`;
-      out += '</section>';
+      out += '</section>' + graph;
       // 3. writers and readers
-      if (Object.keys(PT.classes || {}).length) {
+      if (Object.keys(LABELS).length) {
         askPaths(p.acc, parts);
         out +=
           `<section class="pix-sec"><h4>` +
           `Writer and reader proteins</h4><div data-pix-paths="${esc(p.acc)}"><p class="muted small">Looking up their ` +
           `partners…</p></div></section>`;
       }
-    }
-    return out;
+    } else out += graph;
+    return out + after;
   }
   // the protein page's header: a button to the STRING protein partners, the one home of that table (this section)
   (K.protActions ||= []).push(
     (p, light) =>
       (!light &&
         `<a class="btn small" href="${esc(K.link('protein', p.acc + '/interactions', { open: 'pix-string,g-binding,p-ix' }))}" ` +
-          `title="STRING protein partners of ${esc(p.gene || p.acc)}, the proteins at its ${esc(W.marks)} and its protein network">` +
+          `title="STRING protein partners of ${esc(p.gene || p.acc)}, the proteins at its ${esc(W.marks)} and its network">` +
           `Protein partners (STRING)</a>`) ||
       ''
   );

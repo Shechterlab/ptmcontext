@@ -1373,6 +1373,8 @@ def page_problems(site: dict) -> list[str]:
             | set(tables[name].get('values') or [])
             | {'accession', 'position'}
         )
+        if tables[name].get('format') == 'protein_partners':  # the page adds these when the input has none
+            have |= {'partner_marked', 'classes'}
         out.extend(f'{where}: table {name!r} has no column {c!r}' for c in cols if c and c not in have)
 
     for pg in web.get('pages') or []:
