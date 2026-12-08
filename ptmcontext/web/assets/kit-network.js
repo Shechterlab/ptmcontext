@@ -125,6 +125,11 @@
     vz: null, // the window on the drawing: { k, fx, fy } (zoom, centre as shares of the width and height), null for all of it
     xf: 'fit', // what an export frames: fit (the pinned proteins), view (what is on screen), whole
     pins: [], // the accessions pinned (the address's p=, up to five)
+    mv: {}, // proteins the reader moved: accession -> [dx, dy] from the layout's place, in units of the figure's scale (move=)
+    add: [], // accessions added to the drawing from the whole network (add=)
+    lon: [], // accessions whose name is always drawn (lshow=)
+    loff: [], // accessions whose name is never drawn (lhide=)
+    lsz: 'm', // the size of names: s, m or l (lsize=)
     nbWhy: '',
     refocus: '', // a selector to give focus back to after the page is drawn again
     preset: 'screen', // set at each export from the Download menu's size (K.exp), or by exportFrame's opts.preset
@@ -182,7 +187,7 @@
     UI.clusters === DEF.clusters &&
     UI.size === DEF.size &&
     !UI.nb &&
-    !UI.nb &&
+    !UI.add.length &&
     UI.src.join() === DEF.src.join();
   const phoneNow = () => matchMedia('(max-width: 760px)').matches;
   // ---- the files, read when the view first needs them ---------------------------------------------------------------------
@@ -252,6 +257,7 @@
       UI.colour === 'cluster' ? 0 : 1,
       UI.size,
       UI.nb ? UI.pins.join() : '',
+      UI.add.join(),
       // what the selection holds now, not only its text: a filter's own file can arrive after the marks and change it
       sel ? [K.sel.describe(), K.sel.key?.(), K.sel.nProteins()] : '',
     ]);
@@ -277,6 +283,8 @@
         edges: v.edges,
         labels: v.labels,
         layout: v.layout,
+        nBase: v.nodes.length,
+        adds: [],
       };
     } else {
       const f = load('full');
@@ -319,6 +327,7 @@
         seeds,
         seedIdx: seedSet ? new Set(v.nodes.map((g, i) => (seedSet.has(g) ? i : -1)).filter((i) => i >= 0)) : null,
       };
+      addProteins(M, f, v);
     }
     M.deg = M.nodes.map(() => 0);
     M.adj = M.nodes.map(() => []);
@@ -330,6 +339,39 @@
     });
     cache = { key, M, lay: {}, pend: {} };
     return M;
+  }
+  // proteins added to the drawing (Find genes): each joins the cluster of its strongest neighbor among the proteins drawn and
+  // brings its links to them (the same sources, score and weights as the other links); M.nBase proteins are the layout's,
+  // M.adds lists [node, neighbor] for the layout to place them
+  function addProteins(M, f, v) {
+    M.nBase = M.nodes.length;
+    M.adds = [];
+    if (!UI.add.length) return;
+    const at = new Map(v.nodes.map((g, i) => [g, i]));
+    UI.add.forEach((acc) => {
+      const g = f.byAcc.get(acc);
+      if (g == null || at.has(g)) return;
+      const links = K.netcore.linksTo(f, optNow(), UI.src, g, at);
+      if (!links.length) return;
+      const i = M.nodes.length,
+        dsp = (f.color || []).find((c) => c.kind === 'decile'),
+        bsp = (f.color || []).find((c) => c.kind === 'binding');
+      M.nodes.push({
+        acc,
+        gene: f.gene[g],
+        sites: f.sites[g],
+        cand: f.cand ? f.cand[g] : 0,
+        sz: sizeUnits(f.sites[g], f.cand ? f.cand[g] : 0),
+        dec: dsp ? dsp.v[g] : null,
+        bd: bsp ? bsp.v[g] : null,
+        rl: f.outline ? f.outline.v[g] : -1,
+        c: M.nodes[at.get(links[0][0])].c,
+        g,
+      });
+      links.forEach(([j, fl, sc]) => M.edges.push([at.get(j), i, fl, sc]));
+      M.adds.push([i, at.get(links[0][0])]);
+      at.set(g, i);
+    });
   }
   // clusters as drawn: the colour slot of the shown ones (the communities with the minimum number of proteins or more, in
   // order, as many as the layout takes), or grey on the shelf of small ones
@@ -411,19 +453,23 @@
     { dash: '3 2', w: 1.3 },
     { dash: '0.1 2.6', w: 1.7, round: true },
   ];
-  const ringStyle = (v, ink, w = 1) => {
+  // a width on the page is a number the figure's zoom divides (the style's --sw, see .nw-sw), so that lines keep their width on
+  // screen when the drawing is zoomed; an export writes it as an attribute
+  const swOf = (w, ex) => (ex ? ` stroke-width="${w}"` : ` style="--sw:${w}"`);
+  const ringStyle = (v, ink, w = 1, ex = false) => {
     const s = RING[Math.min(v, RING.length - 1)];
-    return ` fill="none" stroke="${ink}" stroke-width="${(s.w * w).toFixed(2)}"${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}${s.round ? ' stroke-linecap="round"' : ''}`;
+    return ` fill="none" stroke="${ink}"${swOf((s.w * w).toFixed(2), ex)}${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}${s.round ? ' stroke-linecap="round"' : ''}`;
   };
   // how far outside a node the pin and hover rings lie: clear of its role ring
   const pinGap = (nd) => (!UI.outline || !OUT || nd.rl == null || nd.rl < 0 ? 2.5 : nd.rl >= RING.length ? 7 : 5.3);
   // v: the role's number in the outline's categories (-1: none); a value past the three styles is "more than one"
-  function roleRing(v, x, y, r, ink) {
+  function roleRing(v, x, y, r, ink, ex = false) {
     if (!UI.outline || !OUT || v == null || v < 0) return '';
-    const c = `cx="${x.toFixed(1)}" cy="${y.toFixed(1)}"`;
+    const c = `cx="${x.toFixed(1)}" cy="${y.toFixed(1)}"`,
+      cl = ex ? 'nw-ring' : 'nw-ring nw-sw';
     return v >= RING.length
-      ? `<circle class="nw-ring" ${c} r="${(r + 2.2).toFixed(1)}"${ringStyle(0, ink, 0.7)}/><circle class="nw-ring" ${c} r="${(r + 4.4).toFixed(1)}"${ringStyle(0, ink, 0.7)}/>`
-      : `<circle class="nw-ring" ${c} r="${(r + 2.6).toFixed(1)}"${ringStyle(v, ink)}/>`;
+      ? `<circle class="${cl}" ${c} r="${(r + 2.2).toFixed(1)}"${ringStyle(0, ink, 0.7, ex)}/><circle class="${cl}" ${c} r="${(r + 4.4).toFixed(1)}"${ringStyle(0, ink, 0.7, ex)}/>`
+      : `<circle class="${cl}" ${c} r="${(r + 2.6).toFixed(1)}"${ringStyle(v, ink, 1, ex)}/>`;
   }
   // ---- the layout of the model: precomputed for the default view, else made here (in a worker when large) ---------------
   const viewOf = (M) => ({
@@ -435,9 +481,24 @@
   });
   let lastFig = '';
   let FOC = -1; // the node of the protein the address names, when it is drawn
+  // moved and added proteins and the size of names, as the layout takes them (null when the layout is the plain one)
+  const LSZ = { s: 0.85, m: 1, l: 1.3 };
+  function editOf(M, variant) {
+    const k = K.netlayout.settings(variant).k,
+      moves = [];
+    M.nodes.forEach((nd, i) => {
+      const m = UI.mv[nd.acc];
+      if (m) moves.push([i, m[0], m[1]]);
+    });
+    const f = LSZ[UI.lsz] || 1;
+    return M.adds?.length || moves.length || f !== 1
+      ? { nb: M.nBase ?? M.nodes.length, adds: M.adds || [], moves, f: f !== 1 ? f : 0, k }
+      : null;
+  }
   function layoutFor(M, variant) {
-    if (M.layout && UI.minc === OPT.min_cluster) return M.layout[variant];
-    const key = variant + '|' + UI.minc,
+    const ed = editOf(M, variant);
+    if (!ed && M.layout && UI.minc === OPT.min_cluster) return M.layout[variant];
+    const key = variant + '|' + UI.minc + (ed ? '|' + JSON.stringify(ed) : ''),
       hold = cache.lay,
       pend = cache.pend;
     if (hold[key]) return hold[key];
@@ -445,7 +506,7 @@
     const view = viewOf(M);
     if (M.nodes.length > 150 && K.netlayout.inWorker) {
       pend[key] = 1;
-      K.netlayout.inWorker(view, variant, UI.minc, maxShown()).then((L) => {
+      K.netlayout.inWorker(view, variant, UI.minc, maxShown(), ed).then((L) => {
         hold[key] = L;
         delete pend[key];
         if (S.view === 'network' && cache.lay === hold) {
@@ -455,7 +516,7 @@
       });
       return null;
     }
-    return (hold[key] = K.netlayout.layout(view, variant, UI.minc, maxShown()));
+    return (hold[key] = K.netlayout.layout(view, variant, UI.minc, maxShown(), ed));
   }
   // ---- the figure ---------------------------------------------------------------------------------------------------------------
   // the genes to find, with the main search's other names (aliases, entry names) read as the proteins they name
@@ -519,14 +580,15 @@
       if (!(pinSet.has(a) || pinSet.has(b))) return;
       if (M.nodes[a].c === M.nodes[b].c) return;
       const w = k < 1 ? 0.7 : 1,
-        line = (xy) => `<line ${xy} stroke="${ink}" stroke-opacity="0.55" stroke-width="${w}"${dashOf(fl)}/>`;
+        line = (xy) =>
+          `<line${ex ? '' : ' class="nw-sw"'} ${xy} stroke="${ink}" stroke-opacity="0.55"${swOf(w, ex)}${dashOf(fl)}/>`;
       x.push(line(`x1="${f1(L.pos[a][0])}" y1="${f1(L.pos[a][1])}" x2="${f1(L.pos[b][0])}" y2="${f1(L.pos[b][1])}"`));
       cuts.push([L.pos[a], L.pos[b], w, line]);
     });
     pinSet.forEach((i) => {
       const rr = K.netlayout.radius(M.nodes[i].sz, k * rs);
       top.push(
-        `<circle cx="${f1(L.pos[i][0])}" cy="${f1(L.pos[i][1])}" r="${f1(rr + pinGap(M.nodes[i]))}" fill="none" stroke="${ink}" stroke-width="1.5"/>`
+        `<circle${ex ? '' : ' class="nw-sw"'} cx="${f1(L.pos[i][0])}" cy="${f1(L.pos[i][1])}" r="${f1(rr + pinGap(M.nodes[i]))}" fill="none" stroke="${ink}"${swOf(1.5, ex)}/>`
       );
     });
     return { x: x.join(''), cuts, top: top.join('') };
@@ -658,9 +720,9 @@
       const [pa, q, pb] = b.p,
         w = Math.min(9, 1.2 + 0.95 * Math.sqrt(b.n)) * (phone ? 0.6 : 1);
       const path = () =>
-        `<path class="nw-bd" data-ba="${b.a}" data-bb="${b.b}" d="${bundleD(pa, q, pb, w)}" fill="none" stroke="${edgeX}" ` +
-        `stroke-width="${w.toFixed(1)}" stroke-linecap="round" ` +
-        (ex ? `stroke-opacity="${EX.light.bundle}"` : 'style="stroke-opacity:var(--nw-bundle)"') +
+        `<path class="${ex ? 'nw-bd' : 'nw-bd nw-sw'}" data-ba="${b.a}" data-bb="${b.b}" d="${bundleD(pa, q, pb, w)}" fill="none" stroke="${edgeX}" ` +
+        `${ex ? `stroke-width="${w.toFixed(1)}" ` : ''}stroke-linecap="round" ` +
+        (ex ? `stroke-opacity="${EX.light.bundle}"` : `style="--sw:${w.toFixed(1)};stroke-opacity:var(--nw-bundle)"`) +
         `${lit ? ' opacity="0.15"' : ''}/>`;
       if (ex) bundleSlots.push([out.push('') - 1, path]);
       else out.push(path());
@@ -690,11 +752,13 @@
       // on the page a link says why it exists (its types and scores, the complex) in a tooltip; a wider, invisible line takes the pointer
       if (!ex && !mini)
         out.push(
-          `<line class="nw-ieh" data-nwc="${ca}" ${xy} stroke="transparent" stroke-width="${phone ? 8 : 6}" pointer-events="stroke"><title>${esc(whyText(M, a, b, fl, sc))}</title></line>`
+          `<line class="nw-ieh nw-sw" data-a="${a}" data-b="${b}" data-nwc="${ca}" ${xy} stroke="transparent" style="--sw:${phone ? 8 : 6}" pointer-events="stroke"><title>${esc(whyText(M, a, b, fl, sc))}</title></line>`
         );
       const line = (xy) =>
-        `<line class="nw-ie" data-a="${a}" data-b="${b}" ${xy} stroke="${pt.stroke}" stroke-width="${pt.width}"${pt.dash} ` +
-        (ex ? `stroke-opacity="${pt.op}"` : `style="stroke-opacity:${pt.op}${o ? ';opacity:0.1' : ''}"`) +
+        `<line class="${ex ? 'nw-ie' : 'nw-ie nw-sw'}" data-a="${a}" data-b="${b}" ${xy} stroke="${pt.stroke}"${ex ? ` stroke-width="${pt.width}"` : ''}${pt.dash} ` +
+        (ex
+          ? `stroke-opacity="${pt.op}"`
+          : `style="--sw:${pt.width};stroke-opacity:${pt.op}${o ? ';opacity:0.1' : ''}"`) +
         (ex && o ? ' opacity="0.1"' : '') +
         '/>';
       // in an export a link is cut where it passes under a name (see the bundles)
@@ -712,11 +776,11 @@
       const nd = M.nodes[i],
         ring =
           found.has(i) || pinSet.has(i)
-            ? ` stroke="${ink}" stroke-width="2.4"`
-            : ` stroke="${bg}" stroke-width="${phone ? 1 : 1.4}"`,
+            ? ` stroke="${ink}"${swOf(2.4, ex)}`
+            : ` stroke="${bg}"${swOf(phone ? 1 : 1.4, ex)}`,
         dot =
-          `<circle class="nw-dot" cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r(i).toFixed(1)}" fill="${fillOf(M, CL, i, ex)}"${ring}/>` +
-          roleRing(nd.rl, p[0], p[1], r(i), ink);
+          `<circle class="${ex ? 'nw-dot' : 'nw-dot nw-sw'}" cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r(i).toFixed(1)}" fill="${fillOf(M, CL, i, ex)}"${ring}/>` +
+          roleRing(nd.rl, p[0], p[1], r(i), ink, ex);
       if (ex || mini) out.push(`<g${dim(i) ? ' opacity="0.18"' : ''}>${dot}</g>`);
       else
         out.push(
@@ -735,6 +799,12 @@
         : `<text x="${f1(x)}" y="${f1(y)}" font-size="${size}" font-weight="${wt}" fill="${fill}" ${halo(w)} ${extra}>${esc(s)}</text>`;
     const inCrop = (b) =>
       !crop || (b[0] >= crop.x && b[1] >= crop.y && b[2] <= crop.x + crop.w && b[3] <= crop.y + crop.h);
+    // on the page a name keeps its size on screen when the drawing is zoomed: it is drawn in a group that the zoom shrinks about
+    // the point (ox, oy) where the name meets the drawing (applyView); an export and the small drawing keep the plain text
+    const lg = (ox, oy, inner) => (ex || mini ? inner : `<g class="nw-ls" data-o="${f1(ox)} ${f1(oy)}">${inner}</g>`);
+    const nameIdx = (accs) => new Set(M.nodes.map((n, i) => (accs.includes(n.acc) ? i : -1)).filter((i) => i >= 0)),
+      hid = mini ? new Set() : nameIdx(UI.loff),
+      shw = mini ? new Set() : nameIdx(UI.lon);
     L.clabels.forEach((l) => {
       if (!inCrop(l.box) || !vis(l.c)) return;
       const x = CL.list[l.c],
@@ -747,37 +817,51 @@
           cy = (y0 + y1) / 2,
           on = ex ? '#ffffff' : 'var(--nw-on-' + (x.slot + 1) + ')';
         out.push(
-          `<g ${attrs}><circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1((x1 - x0) / 2)}" fill="${clusterFill(x, ex)}" stroke="${bg}" stroke-width="1.2"/>` +
-            `<text x="${f1(cx)}" y="${f1(cy + fs * 0.36)}" font-size="${fs}" font-weight="700" fill="${on}" text-anchor="middle">${esc(l.lines[0])}</text></g>`
+          `<g ${attrs}>${lg(
+            cx,
+            cy,
+            `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1((x1 - x0) / 2)}" fill="${clusterFill(x, ex)}" stroke="${bg}" stroke-width="1.2"/>` +
+              `<text x="${f1(cx)}" y="${f1(cy + fs * 0.36)}" font-size="${fs}" font-weight="700" fill="${on}" text-anchor="middle">${esc(l.lines[0])}</text>`
+          )}</g>`
         );
         return;
       }
       out.push(
         `<g ${attrs}${lit && lit.clusters.has(l.c) === false ? ` opacity="${LABEL_DIM}"` : ''}>` +
           (Math.hypot(bx - ax, by - ay) > 14
-            ? `<line x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(bx)}" y2="${f1(by)}" stroke="${muted}" stroke-width="0.8"/>`
+            ? `<line${ex ? '' : ' class="nw-sw"'} x1="${f1(ax)}" y1="${f1(ay)}" x2="${f1(bx)}" y2="${f1(by)}" stroke="${muted}"${swOf(0.8, ex)}/>`
             : '') +
-          `<rect x="${f1(x0)}" y="${f1(y0)}" width="${f1(x1 - x0)}" height="${f1(y1 - y0)}" fill="transparent"/>` +
-          `<circle cx="${f1(x0 + 4)}" cy="${f1(y0 + fs * 0.62)}" r="4" fill="${clusterFill(x, ex)}"/>` +
-          l.lines.map((s, n) => text(x0 + 12, y0 + fs * (1 + 1.32 * n) - 2, fs, 650, ink, s)).join('') +
-          text(x0 + 12, y0 + fs * (1 + 1.32 * l.lines.length) + 0.5, fs - 1.5, 450, muted, l.count, '', 3) +
+          lg(
+            bx,
+            by,
+            `<rect x="${f1(x0)}" y="${f1(y0)}" width="${f1(x1 - x0)}" height="${f1(y1 - y0)}" fill="transparent"/>` +
+              `<circle cx="${f1(x0 + 4)}" cy="${f1(y0 + fs * 0.62)}" r="4" fill="${clusterFill(x, ex)}"/>` +
+              l.lines.map((s, n) => text(x0 + 12, y0 + fs * (1 + 1.32 * n) - 2, fs, 650, ink, s)).join('') +
+              text(x0 + 12, y0 + fs * (1 + 1.32 * l.lines.length) + 0.5, fs - 1.5, 450, muted, l.count, '', 3)
+          ) +
           '</g>'
       );
     });
     const named = new Set(L.glabels.map((g) => g.i));
     L.glabels.forEach((g) => {
-      if (!inCrop(g.box) || !vis(M.nodes[g.i].c)) return;
-      const [x0, , x1, y1] = g.box;
+      if (!inCrop(g.box) || !vis(M.nodes[g.i].c) || hid.has(g.i)) return;
+      const [x0, , x1, y1] = g.box,
+        gx = g.align === 'end' ? x1 : g.align === 'start' ? x0 : (x0 + x1) / 2,
+        gy = y1 - L.gfs * 0.25;
       out.push(
-        text(
-          g.align === 'end' ? x1 : g.align === 'start' ? x0 : (x0 + x1) / 2,
-          y1 - L.gfs * 0.25,
-          L.gfs,
-          550,
-          ex ? '#3b4a53' : 'var(--ink-2)',
-          g.t,
-          `class="nw-gl" data-gi="${g.i}" text-anchor="${g.align}"${dim(g.i) ? ` opacity="${LABEL_DIM}"` : ''}`,
-          3
+        lg(
+          gx,
+          gy,
+          text(
+            gx,
+            gy,
+            L.gfs,
+            550,
+            ex ? '#3b4a53' : 'var(--ink-2)',
+            g.t,
+            `class="nw-gl" data-gi="${g.i}" text-anchor="${g.align}"${dim(g.i) ? ` opacity="${LABEL_DIM}"` : ''}`,
+            3
+          )
         )
       );
     });
@@ -792,8 +876,8 @@
         g.box[3],
       ]),
     ];
-    [...new Set([...found, ...pinSet])]
-      .filter((i) => !named.has(i))
+    [...new Set([...found, ...pinSet, ...shw])]
+      .filter((i) => !named.has(i) && !hid.has(i))
       .forEach((i) => {
         const gfs = L.gfs + 1,
           w = M.nodes[i].gene.length * gfs * 0.7 + 3,
@@ -843,11 +927,12 @@
             ny = Math.min(Math.max(cy, ok[1]), ok[1] + h),
             d = Math.hypot(nx - cx, ny - cy) || 1;
           out.push(
-            `<line x1="${f1(cx + ((nx - cx) / d) * (rr - 2))}" y1="${f1(cy + ((ny - cy) / d) * (rr - 2))}" x2="${f1(nx)}" y2="${f1(ny)}" stroke="${muted}" stroke-width="0.8"/>`
+            `<line${ex ? '' : ' class="nw-sw"'} x1="${f1(cx + ((nx - cx) / d) * (rr - 2))}" y1="${f1(cy + ((ny - cy) / d) * (rr - 2))}" x2="${f1(nx)}" y2="${f1(ny)}" stroke="${muted}"${swOf(0.8, ex)}/>`
           );
         }
-        const ax = ok[2] === 'end' ? ok[0] + w : ok[2] === 'start' ? ok[0] : ok[0] + w / 2;
-        out.push(text(ax, ok[1] + h - gfs * 0.25, gfs, 650, ink, M.nodes[i].gene, `text-anchor="${ok[2]}"`, 3));
+        const ax = ok[2] === 'end' ? ok[0] + w : ok[2] === 'start' ? ok[0] : ok[0] + w / 2,
+          ay = ok[1] + h - gfs * 0.25;
+        out.push(lg(ax, ay, text(ax, ay, gfs, 650, ink, M.nodes[i].gene, `text-anchor="${ok[2]}"`, 3)));
       });
     if (ex) {
       nameBoxes.push(...taken.filter((bx) => bx.every((v) => isFinite(v))));
@@ -865,17 +950,21 @@
     }
     if (L.shelf && !crop)
       out.push(
-        text(
+        lg(
           L.shelf[0],
           L.shelf[1],
-          phone ? L.fs : L.fs - 1.5,
-          600,
-          muted,
-          phone
-            ? `Smaller clusters (${int(CL.protsOther)} proteins)`
-            : `Smaller clusters (${int(CL.nOther)}, ${int(CL.protsOther)} proteins, gray)`,
-          '',
-          3
+          text(
+            L.shelf[0],
+            L.shelf[1],
+            phone ? L.fs : L.fs - 1.5,
+            600,
+            muted,
+            phone
+              ? `Smaller clusters (${int(CL.protsOther)} proteins)`
+              : `Smaller clusters (${int(CL.nOther)}, ${int(CL.protsOther)} proteins, gray)`,
+            '',
+            3
+          )
         )
       );
     out.push(`</g><g class="nw-top">${ovl.top}</g>`);
@@ -908,13 +997,16 @@
       .join('')}</svg>`;
   };
   // the number of proteins drawn, beside the line that says how many are: the cause and its remedy together
+  // (a selection of one to three proteins, or a pinned protein, draws them with their partners whatever the number: no select then)
   const topSelect = () =>
-    `<label class="nw-inl"><span>Proteins: top</span><select data-nw="top" aria-label="Number of proteins drawn, those with most ${esc(W.marks)} first">${[
-      ...new Set([100, 150, 200, 300, 500, OPT.top, UI.top]),
-    ]
-      .sort((a, b) => a - b)
-      .map((v) => `<option value="${v}"${v === UI.top ? ' selected' : ''}>${int(v)}</option>`)
-      .join('')}</select></label>`;
+    cache.M && (cache.M.seeds || UI.nb)
+      ? ''
+      : `<label class="nw-inl"><span>Proteins: top</span><select data-nw="top" aria-label="Number of proteins drawn, those with most ${esc(W.marks)} first">${[
+          ...new Set([100, 150, 200, 300, 500, OPT.top, UI.top]),
+        ]
+          .sort((a, b) => a - b)
+          .map((v) => `<option value="${v}"${v === UI.top ? ' selected' : ''}>${int(v)}</option>`)
+          .join('')}</select></label>`;
   // the link types, each with a checkbox (the same switch as Links from) and a sample drawn as the links are; a link inside a cluster
   // is in the cluster's colour, the sample in the first one's
   function linkKeyHtml() {
@@ -1068,6 +1160,21 @@
     `<label class="nw-f"><span>${esc(label)}</span><select data-nw="${id}">${opts
       .map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(t)}</option>`)
       .join('')}</select></label>`;
+  // the drawn proteins (the pinned ones when any are pinned) opened on STRING's own site, where any human protein can be added
+  // and the score lowered: https://string-db.org/cgi/network?identifiers=ACC%0dACC&species=9606 (string-db.org/help/api/,
+  // "Linking to the search results page"); the help states no limit, but a long address may be refused, so at most STRING_MAX
+  const STRING_MAX = 300;
+  function stringLink() {
+    const M = cache.M;
+    if (UI.mode !== 'network' || !M || M.wait || !M.nodes) return '';
+    const pinned = [...pinNodes(M)],
+      all = pinned.length ? pinned : M.nodes.map((n, i) => i).sort((a, b) => M.nodes[b].sites - M.nodes[a].sites),
+      ids = [...new Set(all.slice(0, STRING_MAX).map((i) => String(M.nodes[i].acc).split('-')[0]))];
+    if (!ids.length) return '';
+    const href = `https://string-db.org/cgi/network?identifiers=${ids.join('%0d')}&species=${encodeURIComponent(String(D.partners?.species || 9606))}`,
+      what = pinned.length ? 'the pinned proteins' : 'the drawn proteins';
+    return `<a class="btn small" href="${esc(href)}" target="_blank" rel="noopener" title="Open ${what}${all.length > STRING_MAX ? ` (the ${STRING_MAX} with most ${esc(W.marks)}; STRING takes a limited list)` : ''} on string-db.org, where other proteins can be added and the score lowered">Open in STRING ↗</a>`;
+  }
   const claimOf = (n) => (NC.claim ? String(NC.claim).replace('{n}', n) : TITLE);
   // every control by id; the site file's `controls` lists the ones in the main row, the rest are under "More options"
   const CONTROL_ORDER = [
@@ -1169,13 +1276,22 @@
       main = phone ? [] : CONTROL_ORDER.filter((id) => want.has(id) && !LESS_USED.has(id)),
       rest = CONTROL_ORDER.filter((id) => !main.includes(id));
     const html = (ids) => ids.map((id) => built[id]()).join('');
-    // zoom, fit and the download: under "More options" with the other less-used controls
+    // the size of names and the download: under "More options" with the other less-used controls (zoom is on the figure)
     const extra =
       (UI.mode === 'network'
-        ? `<span class="nw-zb" role="group" aria-label="Zoom"><button type="button" class="btn small" data-nw-zoom="-1" aria-label="Zoom out" title="Zoom out (Ctrl or Cmd and the wheel; pinch on a touch screen; drag to move)">−</button><button type="button" class="btn small" data-nw-zoom="1" aria-label="Zoom in" title="Zoom in (Ctrl or Cmd and the wheel; pinch on a touch screen; drag to move)">+</button>` +
-          `<button type="button" class="btn small" data-nw-fitpin title="Zoom to the pinned proteins and the clusters they touch">Fit pinned</button></span>`
+        ? sel(
+            'lsz',
+            'Name size',
+            [
+              ['s', 'Small'],
+              ['m', 'Medium'],
+              ['l', 'Large'],
+            ],
+            UI.lsz
+          )
         : '') +
       `<label class="nw-inl nw-xf"><span>Export</span><select data-nw="xf" aria-label="What the download frames"><option value="fit"${UI.xf === 'fit' ? ' selected' : ''}>Fit pinned</option><option value="view"${UI.xf === 'view' ? ' selected' : ''}>What you see</option><option value="whole"${UI.xf === 'whole' ? ' selected' : ''}>Whole network</option></select></label>` +
+      stringLink() +
       K.expBar(['svg', 'png', 'pdf', 'tsv'], 'nwexp', 'the network').replace(
         '<div class="xm-items" role="menu">',
         '$&<button type="button" class="exp-btn xm-item" role="menuitem" data-nw-copy title="Copy a link that opens this network with these settings">Copy link</button>'
@@ -1190,6 +1306,11 @@
       `<details class="nw-more"${UI.more ? ' open' : ''}><summary>More options</summary><div class="nw-bar" role="group" aria-label="More network options">${html(rest)}${extra}<button type="button" class="btn small" data-nw-reset>Reset all settings</button></div></details>`
     );
   };
+  // zoom in, zoom out and fit, on the figure itself (a corner overlay; the keys and labels are those of any button)
+  const zoomButtons = () =>
+    `<div class="nw-zoom" role="group" aria-label="Zoom"><button type="button" class="btn small" data-nw-zoom="1" aria-label="Zoom in" title="Zoom in (Ctrl or Cmd and the wheel; pinch on a touch screen; drag to move)">+</button>` +
+    `<button type="button" class="btn small" data-nw-zoom="-1" aria-label="Zoom out" title="Zoom out (Ctrl or Cmd and the wheel; pinch on a touch screen; drag to move)">−</button>` +
+    `<button type="button" class="btn small" data-nw-fitpin aria-label="${UI.pins.length ? 'Fit the pinned proteins' : 'Fit the whole drawing'}" title="${UI.pins.length ? 'Zoom to the pinned proteins and the clusters they touch' : 'Show the whole drawing'}">Fit</button></div>`;
   let curL = null;
   function figureBox(M, CL) {
     const variant = phoneNow() ? 'phone' : 'desktop',
@@ -1209,7 +1330,7 @@
       `<div class="nw-fig${UI.vz ? ' nw-zoomed' : ''}" tabindex="0" role="group" aria-label="Network figure: arrow keys move between proteins and clusters, Enter pins a protein or lights a cluster, Escape clears">` +
       `<svg class="nw-svg" data-w="${L.w}" data-h="${L.h}" viewBox="${boxOfVz(L, UI.vz)
         .map((v) => +v.toFixed(2))
-        .join(' ')}" role="group" aria-label="${esc(finding)}">${s.svg}</svg></div>`
+        .join(' ')}" role="group" aria-label="${esc(finding)}">${s.svg}</svg>${zoomButtons()}</div>`
     );
   }
   const leadOf = () => NC.lead || String(NC.about || '').split(/(?<=[.!?])\s/)[0];
@@ -1349,6 +1470,12 @@
       st = q?.sites?.length === 1 ? q.sites[0] : null;
     return st && D.proteins[st[0]]?.[0] === acc ? `${acc}/${st[1]}` : acc;
   };
+  // a pinned protein's name is drawn unless hidden: the button turns it the other way
+  function nameButton(M, i, one) {
+    const nd = M.nodes[i],
+      shownNow = !UI.loff.includes(nd.acc);
+    return `<button type="button" class="btn small" data-nw-name="${esc(nd.acc)}" data-nw-show="${shownNow ? 0 : 1}">${shownNow ? 'Hide' : 'Show'} name${one ? '' : ' ' + esc(nd.gene)}</button>`;
+  }
   // the pinned proteins' panel under the figure: a card each, the link to the page, Unpin
   function pinHtml(M, CL) {
     const set = [...pinNodes(M)];
@@ -1361,7 +1488,9 @@
           shown = one ? lines : lines.filter((l, k) => k < 3 || /^Cluster term/.test(l.t || '') === false).slice(0, 5);
         return (
           `<div class="nw-pc">${linesHtml(shown)}<div class="nw-pbtn"><a class="btn small" href="${esc(K.link('protein', pageArg(nd.acc)))}">Open protein page</a>` +
-          `<button type="button" class="btn small" data-nw-unpin="${esc(nd.acc)}">Unpin${one ? '' : ' ' + esc(nd.gene)}</button></div></div>`
+          `<button type="button" class="btn small" data-nw-unpin="${esc(nd.acc)}">Unpin${one ? '' : ' ' + esc(nd.gene)}</button>` +
+          nameButton(M, i, one) +
+          `</div></div>`
         );
       })
       .join('');
@@ -1414,16 +1543,43 @@
     if (g.tokens.length < 2 && !g.missing.length) return '';
     const f = M.full || FILE.full || (g.missing.length ? load('full') : null),
       fullNodes = f && !f.error ? f.acc.map((a, i) => ({ acc: a, gene: f.gene[i] })) : null,
-      out = fullNodes ? g.missing.filter((t) => findIn(t, fullNodes).hits.size) : [],
-      none = g.missing.filter((t) => !out.includes(t)),
+      // the proteins the network holds but the drawing does not, named as the data names them
+      out = fullNodes
+        ? g.missing.map((t) => [t, [...findIn(t, fullNodes).hits][0]]).filter(([, gi]) => gi != null)
+        : [],
+      none = g.missing.filter((t) => !out.some(([u]) => u === t)),
       names = (l) => l.slice(0, 30).map(esc).join(', ') + (l.length > 30 ? ` and ${l.length - 30} more` : '');
-    const why = [
-      out.length
-        ? `in the network but not among the ${int(M.nodes.length)} drawn (raise the number of proteins): ${names(out)}`
-        : '',
-      none.length ? `not in this network: ${names(none)}` : '',
-    ].filter(Boolean);
-    return `<b>${int(g.n)} of ${int(g.m)}</b> ${plural(g.m, 'protein', 'proteins')} found${why.length ? '; ' + why.join('; ') : ''}. <button type="button" class="btn small" data-nw-mksel>Make these the selection</button> <button type="button" class="btn small" data-nw-findclear>Clear</button>`;
+    // those with a link to the drawn proteins can be added to the drawing
+    const at = new Map(M.nodes.map((n, i) => [f && !f.error ? f.byAcc?.get(n.acc) : -1, i])),
+      linked = f && !f.error ? out.filter(([, gi]) => K.netcore.linksTo(f, optNow(), UI.src, gi, at).length) : [],
+      unlinked = out.filter((o) => !linked.includes(o)),
+      who = (l) => l.map(([, gi]) => f.gene[gi]);
+    // why it is not drawn: a selection or a pinned protein limits the drawing to partners, so more proteins would not help
+    const reason = M.seeds
+        ? `not among the partners of ${M.seeds === 1 ? 'the selected protein' : 'the selected proteins'}`
+        : UI.nb
+          ? 'not among the partners of the pinned protein'
+          : K.sel?.active() && M.picked != null
+            ? 'not among the selected proteins'
+            : `not among the ${int(M.nodes.length)} drawn (raise the number of proteins)`,
+      why = [
+        linked.length ? `in the network but ${reason}: ${names(who(linked))}` : '',
+        unlinked.length
+          ? `in the network, with no link to the drawn proteins in these sources: ${names(who(unlinked))}`
+          : '',
+        none.length ? `not in this network: ${names(none)}` : '',
+      ].filter(Boolean);
+    return `<b>${int(g.n)} of ${int(g.m)}</b> ${plural(g.m, 'protein', 'proteins')} found${why.length ? '; ' + why.join('; ') : ''}. ${linked.length ? `<button type="button" class="btn small" data-nw-add="${esc(linked.map(([, gi]) => f.acc[gi]).join(','))}">Add to the drawing</button> ` : ''}<button type="button" class="btn small" data-nw-mksel>Make these the selection</button> <button type="button" class="btn small" data-nw-findclear>Clear</button>`;
+  }
+  // the proteins added to the drawing, each with a way to take it out
+  function addedNote(M) {
+    if (!M.adds?.length) return '';
+    return `Added to the drawing: ${M.adds
+      .map(
+        ([i]) =>
+          `<b>${esc(M.nodes[i].gene)}</b> <button type="button" class="btn small" data-nw-unadd="${esc(M.nodes[i].acc)}">Remove</button>`
+      )
+      .join(' ')}`;
   }
   // the one line that says what is drawn: proteins, links, the clusters that are named and the small grey ones, and a number
   // of clusters that could not be reached
@@ -1571,7 +1727,9 @@
         `Your selection: ${int(M.picked)} of its proteins have a link in these sources; ${int(M.nodes.length)} are drawn.`
       );
     const fn = findNote(M),
-      tn = termNote(M);
+      tn = termNote(M),
+      an = addedNote(M);
+    if (an) slot.push(an);
     if (tn) slot.push(tn);
     if (fn) slot.push(fn);
     // one slot above the figure for every note, so that the figure moves only when a note first appears
@@ -1731,11 +1889,12 @@
       WSL = 1.18,
       FF = K.FF,
       view = viewOf(M);
-    const pos = K.netlayout.positions(view, 'desktop', UI.minc, maxShown());
+    const pos = K.netlayout.editedPositions(view, 'desktop', UI.minc, maxShown(), editOf(M, 'desktop')),
+      fz = LSZ[UI.lsz] || 1;
     let L = K.netlayout.finish(view, pos, 'desktop');
     for (let n = 0; n < 3; n++) {
       const s = drawW / L.w;
-      L = K.netlayout.finish(view, pos, 'desktop', Math.max(Z.direct / s, Z.gene / s + 1.5), Z.gene / s);
+      L = K.netlayout.finish(view, pos, 'desktop', Math.max(Z.direct / s, Z.gene / s + 1.5) * fz, (Z.gene / s) * fz);
     }
     const s = drawW / L.w,
       fig = svgOf(M, CL, L, true),
@@ -1833,7 +1992,8 @@
       gap = panelW ? 14 : 0,
       Fw = Wd - 2 * P - panelW - gap,
       maxH = paper ? 520 : 580;
-    const pos = K.netlayout.positions(view, 'desktop', UI.minc, maxShown());
+    const pos = K.netlayout.editedPositions(view, 'desktop', UI.minc, maxShown(), editOf(M, 'desktop')),
+      fz = LSZ[UI.lsz] || 1;
     const comm = M.nodes.map((n) => n.c),
       sites = M.nodes.map((n) => n.sz);
     const cropOf = (L, s) => {
@@ -1855,7 +2015,7 @@
       s = 1;
     for (let n = 0; n < 4; n++) {
       s = Math.min(Fw / crop.w, maxH / crop.h, 2.6);
-      L = K.netlayout.finish(view, pos, 'desktop', Math.max(Z.direct / s, Z.gene / s + 1.5), Z.gene / s);
+      L = K.netlayout.finish(view, pos, 'desktop', Math.max(Z.direct / s, Z.gene / s + 1.5) * fz, (Z.gene / s) * fz);
       crop = cropOf(L, s);
     }
     s = Math.min(Fw / crop.w, maxH / crop.h, 2.6);
@@ -2266,7 +2426,11 @@
       return again();
     } else if (k === 'label') UI.label = +t.value;
     else if (k === 'clusters') UI.clusters = t.value === 'auto' ? null : +t.value;
-    else if (k === 'xf') {
+    else if (k === 'lsz') {
+      UI.lsz = t.value === 's' || t.value === 'l' ? t.value : 'm';
+      K.writeHash(false);
+      return K.render();
+    } else if (k === 'xf') {
       UI.xf = t.value;
       return showExportFrame();
     } else if (k === 'minc') {
@@ -2351,6 +2515,22 @@
       ? null
       : { k: clampN(L.w / b[2], 1, MAXZ), fx: (b[0] + b[2] / 2) / L.w, fy: (b[1] + b[3] / 2) / L.h };
   const curBox = () => boxOfVz(curL, UI.vz);
+  // names, cluster titles and line widths keep their size on screen when the window is smaller than the drawing: --nw-inv
+  // (1 over the zoom) scales the widths (.nw-sw) and each name's group shrinks about its anchor
+  function counterScale(svg) {
+    const vb = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number),
+      inv = curL && vb[2] > 0 ? Math.min(1, vb[2] / curL.w) : 1;
+    svg.style.setProperty('--nw-inv', inv.toFixed(4));
+    svg.querySelectorAll('.nw-ls').forEach((g) => {
+      const [ox, oy] = g.dataset.o.split(' ').map(Number);
+      if (inv >= 0.9999) g.removeAttribute('transform');
+      else
+        g.setAttribute(
+          'transform',
+          `matrix(${inv} 0 0 ${inv} ${(ox * (1 - inv)).toFixed(2)} ${(oy * (1 - inv)).toFixed(2)})`
+        );
+    });
+  }
   function applyView() {
     const svg = svgEl();
     if (!svg || !curL) return;
@@ -2361,6 +2541,7 @@
         .join(' ')
     );
     svg.closest('.nw-fig')?.classList.toggle('nw-zoomed', !!UI.vz);
+    counterScale(svg);
   }
   let vzTimer = 0;
   // set the window (live while a gesture runs; the address follows when it settles)
@@ -2385,6 +2566,13 @@
       );
     return windowOf(curL, b.x, b.y, b.w, b.h);
   }
+  // the page's sticky bars cover the top of a figure that was scrolled under them: after Reset view or Fit, bring it clear of them
+  function showFigure() {
+    const fig = document.querySelector('.nw-fig');
+    if (!fig) return;
+    const m = parseFloat(getComputedStyle(fig).scrollMarginTop) || 0;
+    if (fig.getBoundingClientRect().top < m) fig.scrollIntoView({ block: 'start', behavior: K.smooth() });
+  }
   function zoomBy(f, ax = 0.5, ay = 0.5) {
     if (!curL) return;
     const b = curBox(),
@@ -2397,11 +2585,28 @@
   }
   const pointers = new Map();
   let drag = null,
+    ndrag = null, // a protein being moved: { i, x, y, moved, ends: [[line, 1 or 2]] }
     dragged = false;
+  // the node's link ends on the page (the visible link and its wide hit line), to follow the node while it is dragged
+  const endsOf = (svg, i) =>
+    [...svg.querySelectorAll(`.nw-ie[data-a="${i}"],.nw-ieh[data-a="${i}"]`)]
+      .map((l) => [l, 1])
+      .concat([...svg.querySelectorAll(`.nw-ie[data-b="${i}"],.nw-ieh[data-b="${i}"]`)].map((l) => [l, 2]));
+  document.addEventListener('dragstart', (e) => e.target.closest?.('.nw-n') && e.preventDefault());
   document.addEventListener('pointerdown', (e) => {
     const fig = e.target.closest?.('.nw-fig');
-    if (S.view !== 'network' || !fig || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (S.view !== 'network' || !fig || e.target.closest('.nw-zoom') || (e.pointerType === 'mouse' && e.button !== 0))
+      return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    // a press on a protein may move it (after a few pixels); a second finger makes it a pinch
+    const nodeEl = e.target.closest('.nw-n');
+    if (pointers.size > 1) ndrag = null;
+    else if (nodeEl && curL && svgEl()) {
+      ndrag = { i: +nodeEl.dataset.nn, x: e.clientX, y: e.clientY, moved: false, el: nodeEl, ends: null, ux: 0, uy: 0 };
+      drag = null;
+      dragged = false;
+      return;
+    }
     const pts = [...pointers.values()];
     drag = {
       vz: UI.vz,
@@ -2416,6 +2621,25 @@
     dragged = false;
   });
   document.addEventListener('pointermove', (e) => {
+    if (ndrag && pointers.has(e.pointerId) && curL) {
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const svg = svgEl(),
+        rect = svg?.getBoundingClientRect();
+      if (!rect || !rect.width) return;
+      if (!ndrag.moved && Math.hypot(e.clientX - ndrag.x, e.clientY - ndrag.y) <= 4) return;
+      ndrag.moved = dragged = true;
+      const upp = curBox()[2] / rect.width,
+        p0 = curL.pos[ndrag.i];
+      ndrag.ends ||= endsOf(svg, ndrag.i);
+      ndrag.ux = (e.clientX - ndrag.x) * upp;
+      ndrag.uy = (e.clientY - ndrag.y) * upp;
+      ndrag.el.setAttribute('transform', `translate(${ndrag.ux.toFixed(1)} ${ndrag.uy.toFixed(1)})`);
+      ndrag.ends.forEach(([l, n]) => {
+        l.setAttribute(`x${n}`, (p0[0] + ndrag.ux).toFixed(1));
+        l.setAttribute(`y${n}`, (p0[1] + ndrag.uy).toFixed(1));
+      });
+      return;
+    }
     if (!drag || !pointers.has(e.pointerId) || !curL) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const svg = svgEl(),
@@ -2452,6 +2676,23 @@
   });
   const endPointer = (e) => {
     pointers.delete(e.pointerId);
+    if (ndrag) {
+      const nd = ndrag,
+        M = cache.M;
+      ndrag = null;
+      if (nd.moved) setTimeout(() => (dragged = false), 0); // the click that ends a drag comes before this; none may follow
+      if (nd.moved && M && M.nodes[nd.i] && curL && e.type === 'pointerup') {
+        // kept as the shift from the layout's place, in units of the figure's scale
+        const acc = M.nodes[nd.i].acc,
+          cur = UI.mv[acc] || [0, 0];
+        UI.mv[acc] = [Math.round(cur[0] + nd.ux / curL.k), Math.round(cur[1] + nd.uy / curL.k)];
+        if (!UI.mv[acc][0] && !UI.mv[acc][1]) delete UI.mv[acc];
+        UI.refocus = `.nw-n[data-nn="${nd.i}"]`;
+        K.writeHash(false);
+        K.render();
+      } else if (nd.moved) K.render();
+      return;
+    }
     if (!pointers.size && drag) {
       if (drag.moved) setVz(UI.vz, true);
       drag = null;
@@ -2513,7 +2754,7 @@
     const svg = svgEl();
     if (!svg || !curL) return;
     const target = UI.zc >= 0 ? zoomBox(UI.zc) : [0, 0, curL.w, curL.h];
-    svg.querySelectorAll('.nw-zl').forEach((n) => n.remove());
+    svg.querySelectorAll('.nw-zl').forEach((n) => n.parentNode.remove());
     if (UI.zc >= 0 && cache.M) {
       // at this scale the names of the cluster's biggest proteins are drawn
       const M = cache.M,
@@ -2525,13 +2766,18 @@
       svg.querySelector('.nw-top').innerHTML = ids
         .map((i) => {
           const rr = K.netlayout.radius(M.nodes[i].sz, curL.k);
-          return `<text class="nw-zl" x="${(curL.pos[i][0] + rr + 1).toFixed(1)}" y="${(curL.pos[i][1] + 2).toFixed(1)}" font-size="${(curL.gfs * 0.62).toFixed(1)}" font-weight="600" fill="var(--ink)" paint-order="stroke" stroke="var(--surface)" stroke-width="1.6" stroke-linejoin="round">${esc(M.nodes[i].gene)}</text>`;
+          const zx = (curL.pos[i][0] + rr + 1).toFixed(1),
+            zy = (curL.pos[i][1] + 2).toFixed(1);
+          return `<g class="nw-ls" data-o="${zx} ${zy}"><text class="nw-zl" x="${zx}" y="${zy}" font-size="${(curL.gfs * 1.15).toFixed(1)}" font-weight="600" fill="var(--ink)" paint-order="stroke" stroke="var(--surface)" stroke-width="3" stroke-linejoin="round">${esc(M.nodes[i].gene)}</text></g>`;
         })
         .join('');
     }
     UI.vz = vzOfBox(curL, target);
     const from = (svg.getAttribute('viewBox') || '').split(/\s+/).map(Number);
-    const set = (v) => svg.setAttribute('viewBox', v.map((x) => +x.toFixed(2)).join(' '));
+    const set = (v) => {
+      svg.setAttribute('viewBox', v.map((x) => +x.toFixed(2)).join(' '));
+      counterScale(svg);
+    };
     if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches || from.length !== 4) return set(target);
     const t0 = performance.now();
     const tick = (now) => {
@@ -2578,6 +2824,25 @@
       nz.length === 3 && nz.every(Number.isFinite) && nz[0] > 1 && nz[0] <= MAXZ
         ? { k: nz[0], fx: clampN(nz[1], 0, 1), fy: clampN(nz[2], 0, 1) }
         : null;
+    // edits: add= proteins added to the drawing, move= ACC:dx:dy for each moved protein, lshow= and lhide= names always or never
+    // drawn, lsize= the size of names
+    const accs = (k) => (p.get(k) || '').split(',').filter(accOk).slice(0, 60),
+      mv = {};
+    (p.get('move') || '').split(',').forEach((t) => {
+      const [a, x, y] = t.split(':');
+      if (accOk(a) && x !== '' && y !== '' && Number.isFinite(+x) && Number.isFinite(+y))
+        mv[a] = [Math.round(+x), Math.round(+y)];
+    });
+    const add = accs('add');
+    if (add.join() !== UI.add.join()) {
+      UI.add = add;
+      cache = { key: '', M: null };
+      if (add.length) load('full');
+    }
+    UI.mv = mv;
+    UI.lon = accs('lshow');
+    UI.loff = accs('lhide');
+    UI.lsz = ['s', 'l'].includes(p.get('lsize')) ? p.get('lsize') : 'm';
     if (PARAMS.some((k) => p.has(k))) {
       const g = (k) => p.get(k),
         n = (k, d) => (p.has(k) && Number.isFinite(+g(k)) ? +g(k) : d),
@@ -2636,6 +2901,12 @@
     if (UI.minc !== DEF.minc) p.set('minsize', UI.minc);
     if (UI.mode === 'table') p.set('view', 'table');
     if (UI.vz) p.set('zoom', `${UI.vz.k},${UI.vz.fx},${UI.vz.fy}`);
+    if (UI.add.length) p.set('add', UI.add.join());
+    const mv = Object.entries(UI.mv);
+    if (mv.length) p.set('move', mv.map(([a, [x, y]]) => `${a}:${x}:${y}`).join());
+    if (UI.lon.length) p.set('lshow', UI.lon.join());
+    if (UI.loff.length) p.set('lhide', UI.loff.join());
+    if (UI.lsz !== 'm') p.set('lsize', UI.lsz);
   });
   const writeHashOf = K.writeHash;
   K.writeHash = (push) => {
@@ -2904,6 +3175,36 @@
       },
     ],
     [
+      '[data-nw-add]',
+      (el) => {
+        UI.add = [...new Set([...UI.add, ...el.dataset.nwAdd.split(',').filter(accOk)])];
+        K.writeHash(true);
+        K.render();
+      },
+    ],
+    [
+      '[data-nw-unadd]',
+      (el) => {
+        const a = el.dataset.nwUnadd;
+        UI.add = UI.add.filter((x) => x !== a);
+        delete UI.mv[a];
+        K.writeHash(true);
+        K.render();
+      },
+    ],
+    [
+      '[data-nw-name]',
+      (el) => {
+        const a = el.dataset.nwName,
+          on = el.dataset.nwShow === '1';
+        UI.lon = UI.lon.filter((x) => x !== a);
+        UI.loff = UI.loff.filter((x) => x !== a);
+        (on ? UI.lon : UI.loff).push(a);
+        K.writeHash(false);
+        K.render();
+      },
+    ],
+    [
       '[data-nw-termclear]',
       () => {
         UI.term = -1;
@@ -2972,8 +3273,9 @@
       '[data-nw-fitpin]',
       () => {
         if (!curL) return;
-        const b = fitPinnedBox();
-        setVz(vzOfBox(curL, b));
+        UI.zc = -1;
+        setVz(vzOfBox(curL, fitPinnedBox()));
+        showFigure();
       },
     ],
     [
@@ -2981,6 +3283,7 @@
       () => {
         UI.zc = -1;
         setVz(null);
+        showFigure();
       },
     ],
     [
@@ -2993,6 +3296,11 @@
           vz: null,
           xf: 'fit',
           pins: [],
+          mv: {},
+          add: [],
+          lon: [],
+          loff: [],
+          lsz: 'm',
           fz: false,
           zc: -1,
           topWas: null,
@@ -3000,6 +3308,7 @@
           nbSet: null,
           mode: 'network',
         });
+        cache = { key: '', M: null };
         setFind('');
         K.writeHash(false);
         again();
