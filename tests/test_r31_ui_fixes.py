@@ -50,7 +50,7 @@ def test_the_phone_gets_a_wrapping_tab_bar_and_buttons_of_44_px_and_an_ellipsis_
     assert 'flex-wrap: wrap' in block and 'overflow-x: visible' in block and 'mask-image: none' in block
     taps = css[css.rindex('/* ---- Phone: tap targets') :]
     assert '@media (max-width: 700px)' in taps
-    assert re.search(r'\.nw-btns \.btn,\s+\.nw-zb \.btn,[^{]*\{\s+min-height: 44px', taps)
+    assert re.search(r'\.nw-btns \.btn,\s+\.nw-zoom \.btn,[^{]*\{\s+min-height: 44px', taps)
     assert 'footer.site a' in taps and 'padding-block' in taps
     hint = css[css.rindex('.search-field input,\n#dock-q') :]
     assert 'text-overflow: ellipsis' in hint[: hint.index('}')]
