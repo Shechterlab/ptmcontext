@@ -1,5 +1,5 @@
 /* The protein page's context cards (website.protein.cards, CONTRACTS.md "Protein page cards"): Location and condensates,
-   Cancer cell lines and tumors, enzyme inhibitors and the like, Experiments, Clustering, Other PTMs; and the live parts of
+   Cancer cell lines and tumors, enzyme inhibitors and the like, Published findings, Clustering, Other PTMs; and the live parts of
    a protein-set card (website.protein.sets[].live: UniProt's diseases and Open Targets' scores, asked by accession).
    Each card is on when the site file names it and reads tables of website.tables in the formats of CONTRACTS.md; it knows
    no mark, source or organism by name, and a protein without rows in a card's tables says so. The folds are made through
@@ -1295,7 +1295,7 @@
     };
   }
 
-  // ---- Experiments on its methylation ----------------------------------------------------------------------------------
+  // ---- Published findings on its methylation ----------------------------------------------------------------------------------
   function experimentsBuild(p, rec, tb) {
     const cfg = PC.experiments,
       rs = rows(tb, cfg.table);
@@ -1687,7 +1687,7 @@
       `${W.writer ? cap(W.writer) : 'Enzyme'} inhibitors, knockouts and knockdowns`,
       perturbationsBuild,
     ],
-    ['experiments', 'p-exp', 'Experiments', experimentsBuild],
+    ['experiments', 'p-exp', 'Published findings', experimentsBuild],
     ['clustering', 'p-cluster', 'Clustering', clusteringBuild],
     ['other_ptms', 'p-ptm', 'Other modifications', ptmsBuild],
     ['germline', 'p-germline', `${K.srcName('ClinVar')} and ${K.srcName('gnomAD')}`, germlineBuild],

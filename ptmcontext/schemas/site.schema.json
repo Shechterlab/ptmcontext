@@ -5490,7 +5490,7 @@
                   "required": [
                     "table"
                   ],
-                  "description": "Experiments on its methylation: a protein_records table with position, region, perturbation, system, species, readout, direction, finding, figure, reference, doi, read_from; the card is absent for a protein without rows",
+                  "description": "Published findings on its methylation: a protein_records table with position, region, perturbation, system, species, readout, direction, finding, figure, reference, doi, read_from; the card is absent for a protein without rows",
                   "properties": {
                     "title": {
                       "type": "string"
