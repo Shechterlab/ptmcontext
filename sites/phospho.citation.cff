@@ -4,7 +4,7 @@ cff-version: 1.2.0
 message: "Please cite the data sources: there is no paper for this site yet."
 title: "Phosphorylation Site Explorer"
 version: "0.6.0"
-date-released: "2026-11-23"
+date-released: "2026-12-08"
 url: "https://github.com/Shechterlab/PTM_Pipeline/tree/v1.7.0/releases/v1.7.0"
 license: "CC-BY-NC-SA-4.0"
 authors:

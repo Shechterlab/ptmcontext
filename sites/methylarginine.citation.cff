@@ -4,7 +4,7 @@ cff-version: 1.2.0
 message: "Please cite the paper and the original data sources."
 title: "Methylarginine Site Explorer"
 version: "0.6.0"
-date-released: "2026-11-23"
+date-released: "2026-12-08"
 url: "https://shechterlab.github.io/PTM_Pipeline/"
 license: "CC-BY-NC-SA-4.0"
 authors:

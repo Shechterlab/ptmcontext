@@ -1,6 +1,6 @@
 ## Unreleased
 
-## 0.6.0 (2026-11-23)
+## 0.6.0 (2026-12-08)
 
 > A Mutations page: ranked sites, tumors, inherited disease, and a chart of all sites.
 > Paste a list of genes, accessions or sites to test it.
