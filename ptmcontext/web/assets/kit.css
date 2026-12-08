@@ -10292,12 +10292,27 @@ html[data-density] .sites-tbl .cv {
 }
 .nw-ctable .nw-bdg {
   display: inline-grid;
-  vertical-align: middle;
-  margin-right: 6px;
+}
+.nw-table th,
+.nw-table td {
+  text-align: left;
+  vertical-align: top;
+}
+.nw-table th.num,
+.nw-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .nw-table th[scope='row'] {
-  text-align: left;
   font-weight: 600;
+}
+.nw-cn {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.nw-cn .nw-bdg {
+  flex: none;
 }
 .nw-ps {
   line-height: 1.6;
