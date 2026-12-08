@@ -139,3 +139,12 @@ def test_links_to_the_drawn_proteins_follow_the_rule_the_drawing_uses():
     out = _node(prog, {'full': full})
     # C joins A at score 300 (below 500: no link) and B by the complex (weight 700)
     assert [x[0] for x in out] == [1] and out[0][3] == 700
+
+
+def test_a_selected_pinned_or_found_name_sits_beside_its_own_node():
+    # the first places are one step past the node's radius and its rings (scale 1), judged against other names only
+    assert 'rr = r(i) + pinGap(M.nodes[i]) + 2' in NET
+    assert 'const near = cands.filter((c) => c[3] === 1 && clearOfNames(c[0], c[1]))' in NET
+    # a line only when no such place is free: in ink, at the width of the other links, ending at the node's edge
+    assert 'stroke="${ink}"${swOf(phone ? 0.5 : 0.8, ex)}' in NET
+    assert '* r(i))}" y1=' in NET

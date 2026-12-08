@@ -884,7 +884,7 @@
           h = gfs * 1.15,
           cx = P[i][0],
           cy = P[i][1],
-          rr = r(i) + 3,
+          rr = r(i) + pinGap(M.nodes[i]) + 2, // just past the node and its rings
           dirs = [
             [1, 0],
             [-1, 0],
@@ -908,26 +908,32 @@
               ];
             })
           );
-        const free = (bx, by) => {
-          const b = [bx, by, bx + w, by + h];
-          if (taken.some((q) => !(b[2] + 3 < q[0] || q[2] + 3 < b[0] || b[3] + 3 < q[1] || q[3] + 3 < b[1])))
-            return false;
-          return !P.some((p, j) => {
-            if (j === i) return false;
-            const nx = Math.min(Math.max(p[0], b[0]), b[2]),
-              ny = Math.min(Math.max(p[1], b[1]), b[3]);
-            return (p[0] - nx) ** 2 + (p[1] - ny) ** 2 < (r(j) - 1) ** 2;
-          });
-        };
-        // the first free place, else the nearest (above the node)
-        const ok = cands.find(([bx, by]) => free(bx, by)) || cands[2];
+        const clearOfNames = (bx, by) => {
+            const b = [bx, by, bx + w, by + h];
+            return !taken.some((q) => !(b[2] + 3 < q[0] || q[2] + 3 < b[0] || b[3] + 3 < q[1] || q[3] + 3 < b[1]));
+          },
+          // the other nodes a name would lie on (the name has a halo; it may touch a node when no place is bare)
+          onNodes = (bx, by) =>
+            P.reduce((t, p, j) => {
+              if (j === i) return t;
+              const nx = Math.min(Math.max(p[0], bx), bx + w),
+                ny = Math.min(Math.max(p[1], by), by + h);
+              return t + ((p[0] - nx) ** 2 + (p[1] - ny) ** 2 < (r(j) - 1) ** 2 ? 1 : 0);
+            }, 0);
+        // right beside its own node, where no other name is, on the fewest other nodes; only when nothing fits there, further out
+        // with a line to the node
+        const near = cands.filter((c) => c[3] === 1 && clearOfNames(c[0], c[1])),
+          ok =
+            near.length > 0
+              ? near.reduce((a, c) => (onNodes(c[0], c[1]) < onNodes(a[0], a[1]) ? c : a))
+              : cands.find((c) => c[3] > 1 && clearOfNames(c[0], c[1]) && onNodes(c[0], c[1]) === 0) || cands[2];
         taken.push([ok[0], ok[1], ok[0] + w, ok[1] + h]);
         if (ok[3] > 1) {
           const nx = Math.min(Math.max(cx, ok[0]), ok[0] + w),
             ny = Math.min(Math.max(cy, ok[1]), ok[1] + h),
             d = Math.hypot(nx - cx, ny - cy) || 1;
           out.push(
-            `<line${ex ? '' : ' class="nw-sw"'} x1="${f1(cx + ((nx - cx) / d) * (rr - 2))}" y1="${f1(cy + ((ny - cy) / d) * (rr - 2))}" x2="${f1(nx)}" y2="${f1(ny)}" stroke="${muted}"${swOf(0.8, ex)}/>`
+            `<line${ex ? '' : ' class="nw-sw"'} x1="${f1(cx + ((nx - cx) / d) * r(i))}" y1="${f1(cy + ((ny - cy) / d) * r(i))}" x2="${f1(nx)}" y2="${f1(ny)}" stroke="${ink}"${swOf(phone ? 0.5 : 0.8, ex)}/>`
           );
         }
         const ax = ok[2] === 'end' ? ok[0] + w : ok[2] === 'start' ? ok[0] : ok[0] + w / 2,
