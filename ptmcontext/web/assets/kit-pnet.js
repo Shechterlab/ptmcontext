@@ -1532,8 +1532,47 @@
     self: 'Interface with another copy',
   };
   const KINDS = ['rna', 'dna', 'protein', 'self'];
+  // what a row of evidence binds: the network's own words and colors for RNA, DNA and both (its RNA and DNA binding option,
+  // website.network.color_by), the slots of K.netcore, and a slot of its own for a protein partner
+  const BD = (D.network?.color_by || []).find((c) => c.kind === 'binding') || null;
+  const PART_WORD = {
+    rna: BD?.labels?.rna || 'RNA',
+    dna: BD?.labels?.dna || 'DNA',
+    both: BD?.labels?.both || 'RNA and DNA',
+    protein: 'Protein',
+  };
+  const PART_KEYS = ['rna', 'dna', 'protein', 'both'];
+  // the colors a site file names for a class of residues (website.protein.structure.residues) and what each one binds
+  const HINT = {
+    rna: 'rna',
+    rna_pale: 'rna',
+    dna: 'dna',
+    dna_pale: 'dna',
+    ev: 'both',
+    protein: 'protein',
+    self: 'protein',
+  };
+  const slotOf = (cls) => {
+    const nc = K.netcore;
+    if (!nc || !cls) return -1;
+    return cls === 'protein' ? 2 : nc.NW_BIND_SLOT[{ rna: 0, dna: 1, both: 2 }[cls]];
+  };
+  // a class's color: the page's token of that slot (--nw-N, the network's), or its light hex in an export; '' without one
+  const partFill = (cls, ex) => {
+    const k = slotOf(cls);
+    return k < 0 ? '' : ex ? K.netcore.NW_CAT_LIGHT[k] : `var(--nw-${k + 1})`;
+  };
+  const noneFill = (ex) => (ex ? K.netcore.NW_OTHER_LIGHT : 'var(--nw-other)');
+  // a site's color from what it binds: RNA and DNA (or both) is both; a protein partner colors only a site with no RNA or DNA
+  const unionOf = (set) => {
+    const r = set.has('rna') || set.has('both'),
+      d = set.has('dna') || set.has('both');
+    return r && d ? 'both' : r ? 'rna' : d ? 'dna' : set.has('protein') ? 'protein' : '';
+  };
+  const pdb = (e) => `PDB ${String(e).toUpperCase()}`;
   function lanes() {
-    // from the site file's structure evidence (website.protein.structure); the page's rows are rec.s3d
+    // from the site file's structure evidence (website.protein.structure); the page's rows are rec.s3d. A row is
+    // {pos, cls (what it binds), src (its source as the row holds it)}
     const out = [];
     if (SD.contacts)
       KINDS.forEach((k) =>
@@ -1541,7 +1580,10 @@
           id: 'c-' + k,
           label: KIND_WORDS[k],
           pred: false,
-          at: (s3) => (s3.c || []).filter((r) => r[1] === k).map((r) => r[0]),
+          rows: (s3) =>
+            (s3.c || [])
+              .filter((r) => r[1] === k)
+              .map((r) => ({ pos: r[0], cls: k === 'self' ? 'protein' : k, src: (r[2] || []).map(pdb) })),
         })
       );
     if (SD.bound)
@@ -1549,7 +1591,12 @@
         id: 'bound',
         label: (SD.bound.label || 'RNA and DNA bound').replace(/ at the .*$/, ''),
         pred: false,
-        at: (s3) => (s3.b || []).map((r) => r[0]),
+        rows: (s3) =>
+          (s3.b || []).map((r) => ({
+            pos: r[0],
+            cls: r[3] === 'hybrid' ? 'both' : r[3],
+            src: r[1] ? [pdb(r[1])] : [],
+          })),
       });
     (SD.colourings || []).forEach((cg) => {
       if (SD.contacts && (cg.classes || []).every((c) => KINDS.includes(c.id))) return; // the same interfaces as above
@@ -1559,8 +1606,10 @@
             id: cg.id + '-' + c.id,
             label: c.label,
             pred: false,
-            at: (s3, sites) =>
-              sites.filter((s) => ((s3.r || {})[cg.id] || []).some(([ki, a, z]) => ki === k && s >= a && s <= z)),
+            rows: (s3, sites) =>
+              sites
+                .filter((s) => ((s3.r || {})[cg.id] || []).some(([ki, a, z]) => ki === k && s >= a && s <= z))
+                .map((pos) => ({ pos, cls: HINT[c.colour] || '', src: [] })),
           });
       });
     });
@@ -1569,65 +1618,228 @@
         id: 'pred',
         label: (SD.predicted.label || 'Predicted complexes').replace(/ with the .*$/, ''),
         pred: true,
-        at: (s3) => (s3.p || []).map((r) => r[0]),
+        rows: (s3) => (s3.p || []).map((r) => ({ pos: r[0], cls: 'protein', src: r[3] ? [String(r[3])] : [] })),
       });
     return out;
   }
   const LN = lanes();
-  const ccH = () => 54 + LN.length * 22 + 30;
+  const TOP = 86; // the first lane's top: labels, the marks' lane, the domains and the disordered regions come above it
+  const ccH = (M) => (M && !M.regions ? 54 : TOP) + LN.length * 22 + 30;
   function ccModel(acc, rec) {
     const sites = (rec.marks || []).map((m) => m[0]),
       s3 = rec.s3d || {},
       cells = LN.map((l) => {
         const m = new Map();
-        l.at(s3, sites).forEach((pos) => {
-          if (sites.includes(pos)) m.set(pos, (m.get(pos) || 0) + 1);
+        l.rows(s3, sites).forEach((r) => {
+          if (!sites.includes(r.pos)) return;
+          const c = m.get(r.pos) || { n: 0, cls: new Set(), src: [] };
+          c.n++;
+          if (r.cls) c.cls.add(r.cls);
+          r.src.forEach((x) => c.src.includes(x) || c.src.push(x));
+          m.set(r.pos, c);
         });
         return m;
       });
     const len = (rec.seq || '').length || siteProtein(acc)?.len || Math.max(...sites, 1),
       first = K.prot?.first ? K.prot.first(acc) : 1; // the axis starts at residue 1 as the page numbers it
-    return { acc, len, first, sites: sites.filter((s) => s >= first), cells };
+    const regions = rec.units && K.map?.regions ? K.map.regions(rec, false) : null;
+    return {
+      acc,
+      len,
+      first,
+      rec,
+      sites: sites.filter((s) => s >= first),
+      cells,
+      regions: regions && (regions.dom.length || regions.dis.length) ? regions : null,
+    };
+  }
+  const plain = (h) => h.replace(/<br>/g, ', ').replace(/<[^>]+>/g, '');
+  const some = (a) => (a.length > 6 ? `${a.slice(0, 6).join(', ')} and ${a.length - 6} more` : a.join(', '));
+  // the swatch of a key item: a dot (solid, hollow), a box (the map's domain) or a wave (its disordered region)
+  function swatch(it, ex) {
+    const ink = ex ? EXPORT.stroke : 'var(--ink-2)';
+    if (it.box)
+      return `<rect x="1" y="3" width="12" height="8" rx="2.5" fill="${it.box.dom}" stroke="${it.box.domEdge}"/>`;
+    if (it.wave) return `<path d="M1,7 Q3.5,2 6,7 T11,7 T14,7" fill="none" stroke="${it.wave}" stroke-width="1.6"/>`;
+    const c = it.fill || (ex ? EXPORT.muted : 'var(--muted)');
+    return it.hollow
+      ? `<circle cx="7" cy="7" r="4.5" fill="${ex ? '#ffffff' : 'var(--surface-2)'}" stroke="${c}" stroke-width="1.8"/>`
+      : `<circle cx="7" cy="7" r="4.5" fill="${c}" stroke="${ink}"/>`;
+  }
+  // the key: what a dot's color means (the network's words), solid and hollow, no evidence, and the two tracks
+  function ccKey(M, ex) {
+    const R = ex && M.rec && K.map?.regions ? K.map.regions(M.rec, true) : M.regions;
+    const it = PART_KEYS.filter((k) => slotOf(k) >= 0).map((k) => ({ text: PART_WORD[k], fill: partFill(k, ex) }));
+    if (it.length) it.push({ text: 'No evidence', fill: noneFill(ex) });
+    it.push({ text: 'observed' }, { text: 'predicted only', hollow: true });
+    if (R && R.dom.length) it.push({ text: R.domTitle, box: R.colours });
+    if (R && R.dis.length) it.push({ text: R.disTitle, wave: R.colours.wave });
+    return it;
+  }
+  function ccKeyHtml(M) {
+    return ccKey(M, false)
+      .map(
+        (i) =>
+          `<span class="pn-cc-kg"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">${swatch(i, false)}</svg>${esc(i.text)}</span>`
+      )
+      .join('');
+  }
+  function ccKeySvg(M, W0, P) {
+    let x = P,
+      y = 12;
+    const rows = ccKey(M, true).map((i) => {
+      const w = 20 + K.tw(i.text, 10.5) * 1.15 + 12;
+      if (x > P && x + w > W0 - P) {
+        x = P;
+        y += 18;
+      }
+      const g = `<g transform="translate(${r1(x)},${y - 11})">${swatch(i, true)}</g><text x="${r1(x + 18)}" y="${y}" font-size="10.5" fill="${EXPORT.muted}">${esc(i.text)}</text>`;
+      x += w;
+      return g;
+    });
+    return { svg: rows.join(''), H: y + 8 };
+  }
+  // a site's name where it fits: left to right, a name is skipped when it would run into the one before
+  function nameSites(M, X, ex) {
+    let end = -1e9;
+    return M.sites
+      .slice()
+      .sort((a, b) => a - b)
+      .map((s) => {
+        const t = K.prot ? K.prot.siteLabel(M.acc, s) : String(s),
+          w = K.tw(t, 9) * 1.15,
+          x = X(s);
+        if (x - w / 2 < end + 3) return '';
+        end = x + w / 2;
+        return `<text x="${r1(x)}" y="22" text-anchor="middle" ${
+          ex ? `font-size="9" fill="${EXPORT.muted}"` : 'class="pn-cc-t pn-cc-n"'
+        } pointer-events="none">${esc(t)}</text>`;
+      })
+      .join('');
   }
   function ccSvg(M, ex) {
     const W0 = 900,
       x0 = 210,
       x1 = W0 - 24,
-      H = ccH(),
-      X = (pos) => x0 + ((pos - M.first + 0.5) / (M.len - M.first + 1)) * (x1 - x0),
-      ink = ex ? EXPORT.ink : null;
+      H = ccH(M),
+      top = M.regions ? TOP : 54,
+      n = M.len - M.first + 1,
+      X = (pos) => x0 + ((pos - M.first + 0.5) / n) * (x1 - x0),
+      XA = (pos) => x0 + ((Math.max(pos, M.first) - M.first) / n) * (x1 - x0),
+      XB = (pos) => x0 + ((Math.min(pos, M.len) - M.first + 1) / n) * (x1 - x0),
+      ink = ex ? EXPORT.ink : null,
+      nm = (s) => (K.prot ? K.prot.siteLabel(M.acc, s) : String(s));
+    const R = ex && M.rec && M.regions ? K.map.regions(M.rec, true) : M.regions;
+    const fillOf = (cls) => partFill(cls, ex);
+    const dot = (cls, s, y, r, pred, tip) => {
+      const c = fillOf(cls) || (ex ? cssAccent() : '');
+      const at = `cx="${r1(X(s))}" cy="${y}" r="${r}" data-msite="${s}"`;
+      if (ex)
+        return `<circle ${at} ${
+          pred ? `fill="#ffffff" stroke="${c}" stroke-width="1.8"` : `fill="${c}" stroke="${EXPORT.stroke}"`
+        }/>`;
+      return `<circle ${at} class="${pred ? 'pn-cc-pred' : 'pn-cc-obs'}" ${c ? `style="--cc:${c}" ` : ''}data-cc-pos="${s}" tabindex="0" role="button" aria-label="${esc(
+        plain(tip)
+      )}" data-pn-tip="${esc(tip)}"/>`;
+    };
     let g = `<text x="12" y="30" ${
       ex ? `font-size="11" fill="${EXPORT.muted}"` : 'class="pn-cc-t"'
     }>${esc(cap0(W.marks))}</text>`;
     g += `<line x1="${x0}" x2="${x1}" y1="34" y2="34" ${ex ? `stroke="${EXPORT.edge}"` : 'class="pn-cc-axis"'}/>`;
+    g += nameSites(M, X, ex);
     M.sites.forEach((s) => {
-      g += `<circle cx="${r1(X(s))}" cy="34" r="4" data-msite="${s}" ${
-        ex ? `fill="${cssAccent()}"` : 'class="pn-cc-mark"'
-      }/>`;
+      const hit = LN.map((l, k) => [l, M.cells[k].get(s)]).filter((x) => x[1]),
+        set = new Set(hit.flatMap(([, c]) => [...c.cls])),
+        cls = unionOf(set),
+        pred = hit.length > 0 && hit.every(([l]) => l.pred),
+        tip = `<b>${esc(nm(s))}</b>${
+          hit.length
+            ? hit.map(([l]) => `<br>${esc(l.label)}${l.pred ? ' (predicted only)' : ''}`).join('')
+            : '<br>No evidence'
+        }`;
+      if (ex) {
+        g += `<circle cx="${r1(X(s))}" cy="34" r="4.5" data-msite="${s}" ${
+          pred
+            ? `fill="#ffffff" stroke="${fillOf(cls) || cssAccent()}" stroke-width="1.8"`
+            : `fill="${fillOf(cls) ? fillOf(cls) : hit.length ? cssAccent() : noneFill(true)}" stroke="${EXPORT.stroke}"`
+        }/>`;
+      } else {
+        const c = fillOf(cls) || (hit.length ? '' : noneFill(false));
+        g += `<circle cx="${r1(X(s))}" cy="34" r="4.5" data-msite="${s}" class="pn-cc-mark${pred ? ' pn-cc-pred' : ''}" ${
+          c ? `style="--cc:${c}" ` : ''
+        }data-cc-pos="${s}" tabindex="0" role="button" aria-label="${esc(plain(tip))}" data-pn-tip="${esc(tip)}"/>`;
+      }
     });
+    if (M.regions && R) {
+      const lab = (y, t) =>
+        `<text x="12" y="${y}" ${ex ? `font-size="11" fill="${ink}"` : 'class="pn-cc-t"'}>${esc(short(t))}</text>`;
+      const C = R.colours,
+        range = (a, b) => (K.prot ? K.prot.range(M.acc, a, b) : `${a}–${b}`);
+      if (R.dom.length) {
+        g += lab(57, R.domTitle);
+        const named = [];
+        R.dom.forEach((u) => {
+          const [, s, e, name, , , ref] = u;
+          if (e < M.first || s > M.len) return;
+          const a = XA(s),
+            b = XB(e),
+            w = Math.max(2, b - a),
+            nmx = String(name || '')
+              .split(' · ')[0]
+              .replace(/\s*;.*$/, ''),
+            tip = `<b>${esc(name || R.title(u))}</b>${ref ? ` (${esc(ref)})` : ''}<br>${esc(range(s, e))}<br>${esc(R.title(u))}: ${esc(R.from(u))}`;
+          g += `<rect x="${r1(a)}" y="46" width="${r1(w)}" height="14" rx="4" fill="${C.dom}" stroke="${C.domEdge}"${
+            ex ? '' : ` data-pn-tip="${esc(tip)}"`
+          }/>`;
+          const tw = nmx ? K.tw(nmx, 9, 600) * 1.15 : 0,
+            mid = (a + b) / 2;
+          if (nmx && tw + 8 < w && !named.some(([n0, n1]) => mid - tw / 2 < n1 + 4 && mid + tw / 2 > n0 - 4)) {
+            named.push([mid - tw / 2, mid + tw / 2]);
+            g += `<text x="${r1(mid)}" y="56" font-size="9" font-weight="600" text-anchor="middle" fill="${C.domInk}" pointer-events="none">${esc(nmx)}</text>`;
+          }
+        });
+      }
+      if (R.dis.length) {
+        g += lab(76, R.disTitle);
+        R.dis.forEach((u) => {
+          const [, s, e] = u;
+          if (e < M.first || s > M.len) return;
+          const a = XA(s),
+            b = XB(e);
+          if (b - a < 1) return;
+          let d = `M${r1(a)},72`,
+            x = a,
+            up = true;
+          while (x < b) {
+            const nx = Math.min(b, x + 5);
+            d += ` Q${r1((x + nx) / 2)},${up ? 68 : 76} ${r1(nx)},72`;
+            x = nx;
+            up = !up;
+          }
+          const tip = `<b>${esc(R.title(u))}</b><br>${esc(range(s, e))}<br>${esc(R.from(u))}`;
+          g += `<path d="${d}" fill="none" stroke="${C.wave}" stroke-width="1.6"/>`;
+          if (!ex)
+            g += `<rect x="${r1(a)}" y="65" width="${r1(Math.max(2, b - a))}" height="14" fill="transparent" data-pn-tip="${esc(tip)}"/>`;
+        });
+      }
+    }
     LN.forEach((l, k) => {
-      const y = 54 + k * 22;
+      const y = top + k * 22;
       g += `<text x="12" y="${y + 20}" ${
         ex ? `font-size="11" fill="${ink}"` : 'class="pn-cc-t"'
       }>${esc(short(l.label))}</text><line x1="${x0}" x2="${x1}" y1="${y + 16}" y2="${y + 16}" ${
         ex ? `stroke="${EXPORT.edge}" stroke-opacity=".35"` : 'class="pn-cc-lane"'
       }/>`;
       M.sites.forEach((s) => {
-        const n = M.cells[k].get(s);
-        if (!n) return;
-        const tip = `<b>${esc(
-          K.prot ? K.prot.siteLabel(M.acc, s) : s
-        )}</b><br>${esc(l.label)}: ${int(n)} record${n === 1 ? '' : 's'}${l.pred ? ' (predicted only)' : ''}`;
-        g += `<circle cx="${r1(X(s))}" cy="${y + 16}" r="5" data-msite="${s}" ${
-          ex
-            ? l.pred
-              ? `fill="#ffffff" ` + `stroke="${cssAccent()}" stroke-width="1.8"`
-              : `fill="${cssAccent()}" stroke="${EXPORT.stroke}"`
-            : `class="${l.pred ? 'pn-cc-pred' : 'pn-cc-obs'}" data-cc-pos="${s}" data-pn-tip="${esc(tip)}"`
-        }/>`;
+        const c = M.cells[k].get(s);
+        if (!c) return;
+        const tip = `<b>${esc(nm(s))}</b><br>${esc(l.label)}${l.pred ? ' (predicted only)' : ''}<br>${
+          c.src.length ? esc(some(c.src)) : `${int(c.n)} record${c.n === 1 ? '' : 's'}`
+        }`;
+        g += dot(unionOf(c.cls), s, y + 16, 5, l.pred, tip);
       });
     });
-    const ay = ccH() - 14;
+    const ay = H - 14;
     g += `<text x="${x0}" y="${ay}" ${
       ex ? `font-size="10" fill="${EXPORT.muted}"` : 'class="pn-cc-t pn-cc-s"'
     }>${int(shownOf(M.acc, M.first))}</text><text x="${x1}" y="${ay}" text-anchor="end" ${
@@ -1642,14 +1854,13 @@
   };
   const cap0 = (t) => String(t).charAt(0).toUpperCase() + String(t).slice(1);
   function ccFigure(M) {
-    const s = ccSvg(M, true);
+    const s = ccSvg(M, true),
+      key = ccKeySvg(M, s.W, 20);
     return K.figureFrame({
       title: `${CC.gene || M.acc}: interaction evidence`,
       sub: `${M.acc} · each ${W.mark} above the ` + `evidence at the same residue`,
-      legend: [
-        [cssAccent(), EXPORT.stroke, 'observed'],
-        ['#ffffff', cssAccent(), 'predicted only'],
-      ],
+      keySvg: key.svg,
+      keyH: key.H,
       body: s.svg,
       bodyH: s.H,
       W: s.W,
@@ -1669,7 +1880,8 @@
           'ccexp',
           'the evidence summary'
         )}</div><div class="pn-cc" id="pn-cc" data-acc="${esc(p.acc)}" style="aspect-ratio:900/${ccH()}"><p class="muted ` +
-          `pn-msg">Loading…</p></div>`),
+          `pn-msg">Loading…</p></div>`) +
+        '<div class="pn-cc-key" id="pn-cc-key"></div>',
       true
     );
   }
@@ -1680,9 +1892,12 @@
     }
     const acc = el.dataset.acc;
     if (CC.cur?.acc === acc) {
+      el.style.aspectRatio = `900/${ccH(CC.cur)}`;
       el.innerHTML =
-        `<svg class="pn-cc-svg" viewBox="0 0 900 ${ccH()}" role="img" ` +
+        `<svg class="pn-cc-svg" viewBox="0 0 900 ${ccH(CC.cur)}" role="img" ` +
         `aria-label="Interaction evidence at the sites of ${esc(CC.gene || acc)}">${ccSvg(CC.cur).svg}</svg>`;
+      const kd = document.getElementById('pn-cc-key');
+      if (kd) kd.innerHTML = ccKeyHtml(CC.cur);
       return;
     }
     K.loadProtein(acc).then(
@@ -1699,6 +1914,27 @@
       }
     );
   }
+  // a dot or a bar of the figure speaks on focus as it does on hover (the page's one hover box)
+  document.addEventListener('focusin', (e) => {
+    const el = e.target.closest?.('#pn-cc [data-pn-tip]'),
+      tip = document.getElementById('tip');
+    if (!el || !tip) return;
+    tip.innerHTML = K.shortHover(el.dataset.pnTip || '');
+    tip.hidden = false;
+    const r = el.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 + 10, innerWidth - tip.offsetWidth - 8)) + 'px';
+    tip.style.top = Math.min(r.bottom + 8, innerHeight - tip.offsetHeight - 8) + 'px';
+  });
+  document.addEventListener('focusout', (e) => {
+    if (e.target.closest?.('#pn-cc [data-pn-tip]')) document.getElementById('tip')?.setAttribute('hidden', '');
+  });
+  document.addEventListener('keydown', (e) => {
+    const el = e.target.closest?.('#pn-cc [data-cc-pos]');
+    if (el && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }
+  });
 
   // ---- hooks into the protein page ------------------------------------------------------------------------------------
   (K.proteinFolds ||= []).push((p, rec, fold) => ccFold(p, rec, fold) + ixFold(p, rec, fold));

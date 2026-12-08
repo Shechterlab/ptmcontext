@@ -3114,5 +3114,5 @@
     return out.join('<br>');
   }
   K.prot.siteTip = siteTip;
-  K.tips.push(['[data-msite]', (el) => siteTip(+el.dataset.msite)]);
+  K.tips.push(['[data-msite]', (el) => (el.dataset.pnTip ? '' : siteTip(+el.dataset.msite))]); // a dot with its own hover (the evidence figure's) speaks for itself
 });

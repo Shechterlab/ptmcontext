@@ -15,6 +15,7 @@ ASSETS = ROOT / 'ptmcontext' / 'web' / 'assets'
 HUMAN = ('methylarginine', 'methyllysine', 'lysine', 'phospho')
 THEME = [
     'p-sitetab',
+    'p-exp',
     'p-cond',
     'p-dis',
     'p-mutations',
@@ -31,7 +32,6 @@ THEME = [
     'p-seq',
     'p-struct',
     'p-cons',
-    'p-exp',
 ]
 
 
@@ -62,7 +62,7 @@ def test_fold_order_within_the_groups_follows_the_vote():
     want = {
         'g-binding': ['p-ix', 'p-cc', 'p-na', 'p-pert'],  # the inhibitors with the enzymes
         'g-disease': ['p-dis', 'p-mutations', 'p-germline', 'p-dependency'],
-        'g-evidence': ['p-struct', 'p-cons', 'p-exp'],
+        'g-evidence': ['p-struct', 'p-cons'],
         'g-position': ['p-regions', 'p-cluster', 'p-seq'],
     }
     for site in HUMAN:

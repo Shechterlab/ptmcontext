@@ -483,7 +483,16 @@
     for (const [a, b] of view.edges) if (at.has(a) && at.has(b)) edges.push([at.get(a), at.get(b)]);
     return { nodes, edges, partners: seen.size };
   }
+  // the network's category colors, light mode as its exports draw them (--nw-1 to --nw-8 are the page's), and the three slots its
+  // RNA and DNA binding option uses: RNA, DNA, and both. A figure that colors by what a site binds reads these, with its
+  // own slot for a protein partner (the network has none)
+  const NW_CAT_LIGHT = ['#0072b2', '#eb6834', '#882255', '#56b4e9', '#332288', '#8c564b', '#5b6b8c', '#1baf7a'];
+  const NW_BIND_SLOT = [0, 1, 6]; // RNA, DNA, RNA and DNA
+  const NW_OTHER_LIGHT = '#9aa3a8'; // no value
   K.netcore = {
+    NW_CAT_LIGHT,
+    NW_BIND_SLOT,
+    NW_OTHER_LIGHT,
     louvain,
     communities,
     labelClusters,
