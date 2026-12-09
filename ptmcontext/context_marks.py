@@ -49,6 +49,13 @@ def drop(entry: dict) -> list[str]:
     return list(entry['drop_evidence']) if 'drop_evidence' in entry else DEFAULT_DROP
 
 
+def count_column(entry: dict) -> str:
+    """The download's per-protein count column, named for its scope: the sites the page counts, evidence it drops left out
+    ('phospho_sites_without_by_similarity'); a release's own count of the mark may cover another set of sites."""
+    d = drop(entry)
+    return f'{entry["id"]}_sites' + (f'_without_{"_".join(d)}'.replace('-', '_') if d else '')
+
+
 def problems(site: dict) -> list[str]:
     out, seen = [], set()
     for e in entries(site):
@@ -218,6 +225,7 @@ def map_row(entry: dict, after: str) -> dict:
         'after': after,
         'from': {
             'role': role(entry),
+            'keep_empty': True,  # a residue the table lists without a state is still a mark
             'columns': {
                 'accession': cols['accession'],
                 'position': cols['position'],
@@ -284,7 +292,7 @@ def specs(site: dict) -> tuple[dict, dict]:
     if not entries(site):
         return marks, prots
     marks['ctx_near'] = {
-        'label': 'Other marks nearby',
+        'label': 'Other modifications nearby',
         'kind': 'list',
         'separator': '; ',
         'help': f'Other modifications within ±{w} residues of the site, with the distance in residues '
@@ -314,7 +322,10 @@ def specs(site: dict) -> tuple[dict, dict]:
             marks[a['near_subset']] = {
                 'label': f'Has {with_article(e)} ({subset_label(e)}) within ±{w}',
                 'kind': 'category',
-                'values': {'yes': f'{e["label"]} ({subset_label(e)}) within ±{w}', 'no': f'None within ±{w}'},
+                'values': {
+                    'yes': f'{e["label"]} ({subset_label(e)}) within ±{w}',
+                    'no': f'No {noun(e)} ({subset_label(e)}) within ±{w}',
+                },
                 'filter': True,
                 'help': f'A {noun(e)} with {subset_label(e)} (from {e["citation"].get("short", e["label"])}) within {w} '
                 f'residues of the site on either side',
@@ -372,12 +383,14 @@ def expand(site: dict) -> dict:
     marks, prots = specs(site)
     # the Filters panel: one group, only where the site lists groups itself
     if web.get('filters') is not None:
-        web['filters'].append(
-            {
-                'name': web.get('context_group', 'Other marks'),
-                'attributes': [n for n in marks if marks[n].get('filter')],
-            }
-        )
+        gname = web.get('context_group', 'Other modifications')
+        attrs = [n for n in marks if marks[n].get('filter')]
+        # a group of that name in the site file's list holds the place; otherwise the group goes last
+        held = next((g for g in web['filters'] if g.get('name') == gname), None)
+        if held is not None:
+            held['attributes'] = [*held.get('attributes', []), *attrs]
+        else:
+            web['filters'].append({'name': gname, 'attributes': attrs})
     sites = web.setdefault('sites', {})
     if isinstance(sites.get('table'), list):
         sites['table'].append(
@@ -408,7 +421,7 @@ def expand(site: dict) -> dict:
     if isinstance(dl, list):
         for e in es:
             n = attribute_names(e)['count']
-            dl.append({'name': f'{e["id"]}_sites', 'attribute': n})
+            dl.append({'name': count_column(e), 'attribute': n})
     card = (web.get('protein') or {}).get('card')
     if isinstance(card, dict):  # the card lists the marks nearby in one row; the yes/no filters repeat it
         card['hide'] = [

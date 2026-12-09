@@ -1,7 +1,7 @@
 /* The Network view's figure layout in the browser: the twin of ptmcontext/web/netlayout.py (read its docstring), for the
    views the build cannot make ahead (a selection, another score, number of proteins, sources or clusters). The same steps in
    the same order on the same numbers of iterations, without randomness, in plain floating-point arithmetic.
-     K.netlayout.layout(view, variant, minCluster, maxShown) -> the figure of "desktop" or "phone"
+     K.netlayout.layout(view, variant, minCluster, maxShown, edit) -> the figure of "desktop" or "phone" (edit: moved and added proteins)
      K.netlayout.positions / finish          -> its two halves (the second alone places labels again, for larger type)
      K.netlayout.shortName(term)             -> the name drawn on the figure
      K.netlayout.inWorker(view, variant, minCluster, maxShown) -> a Promise of the same, from a Web Worker (or here)
@@ -529,7 +529,10 @@
         let lines, cnt, w, h;
         if (!phone) {
           lines = wrap2(term, 22);
-          cnt = full && labels[c].k != null ? `${labels[c].k} of ${size[c]} proteins` : `${size[c]} proteins`;
+          cnt =
+            full && labels[c].k != null
+              ? `${labels[c].k} of ${size[c]} carry this term`
+              : `${size[c]} protein${size[c] === 1 ? '' : 's'}`;
           w = Math.max(Math.max(...lines.map((s) => textW(s, fs, 600))) + 14, textW(cnt, fs - 1.5) + 14);
           h = fs * 1.32 * lines.length + (fs - 1.5) * 1.3;
         } else {
@@ -643,12 +646,20 @@
           ];
         for (const [bx, by, al] of cands) {
           const box = [bx, by, bx + w, by + h];
-          if (placed.some((q) => boxesHit(box, q, 1))) continue;
+          if (placed.some((q) => boxesHit(box, q, 3))) continue;
           if (obstacles.some(([ox_, oy_, or_], j) => j !== i && circleBox(ox_, oy_, or_ - 1.5, box))) continue;
           placed.push(box);
           glabels.push({ i, t, box, align: al });
           break;
         }
+      }
+      // the caption of the small gray clusters goes under them: every link ends at a node, so nothing is drawn below the lowest
+      let shelfAt = null;
+      if (other.length) {
+        const sw = phone ? 190 : 250,
+          sy = Math.max(...other.map((i) => xy[i][1] + r[i])) + 6 * k + fs;
+        shelfAt = [pos.x0 + 4, sy];
+        placed.push([pos.x0 + 4, sy - fs, pos.x0 + 4 + sw * k, sy + 4]);
       }
       const allb = placed.concat(xy.map((p, i) => [p[0] - r[i], p[1] - r[i], p[0] + r[i], p[1] + r[i]]));
       for (const c of shown) {
@@ -686,7 +697,7 @@
         glabels: glabels.map((l) => ({ ...l, box: B(l.box) })),
         bundles: bundles.map((b) => ({ a: b.a, b: b.b, n: b.n, p: b.p.map((q) => T(q[0], q[1])) })),
         small: pos.small,
-        shelf: other.length ? T(pos.x0 + 4, yTop) : null,
+        shelf: shelfAt ? T(shelfAt[0], shelfAt[1]) : null,
       };
     }
     // the smallest window that holds every protein in nodeSet, every protein and the whole outline of each cluster in
@@ -716,8 +727,80 @@
       if (!Number.isFinite(x0)) return { x: 0, y: 0, w: L.w, h: L.h };
       return { x: x0 - margin, y: y0 - margin, w: x1 - x0 + 2 * margin, h: y1 - y0 + 2 * margin };
     }
-    const layout = (view, variant = 'desktop', minCluster = 5, maxShown = 8) =>
-      finish(view, positions(view, variant, minCluster, maxShown), variant);
+    // ---- edits (the browser only): proteins the reader moved and proteins added to the drawing. edit: { nb: the number of
+    // proteins the layout makes (the nodes after them are added ones), adds: [[i, j]] (node i is put beside its neighbor j),
+    // moves: [[i, dx, dy]] (node i moved by dx and dy, in units of the figure's scale), f: the size of type against the default }
+    const sliceView = (view, nb) => ({
+      gene: view.gene.slice(0, nb),
+      sites: view.sites.slice(0, nb),
+      comm: view.comm.slice(0, nb),
+      edges: view.edges.filter((e) => e[0] < nb && e[1] < nb),
+      labels: view.labels,
+    });
+    function applyEdit(view, pos, edit) {
+      const k = pos.k,
+        xy = pos.xy.map((p) => p.slice()),
+        r = pos.r.slice(),
+        members = new Map([...pos.members].map(([c, a]) => [c, a.slice()])),
+        other = pos.other.slice();
+      for (const [i, j] of edit.adds || []) {
+        const c = view.comm[i];
+        r[i] = radius(view.sites[i], k);
+        // a free place beside the neighbor, on the side away from the middle of its cluster
+        const mates = (members.get(c) || other.filter((q) => view.comm[q] === c)).filter((q) => xy[q]),
+          mx = mates.length ? mates.reduce((t, q) => t + xy[q][0], 0) / mates.length : xy[j][0],
+          my = mates.length ? mates.reduce((t, q) => t + xy[q][1], 0) / mates.length : xy[j][1],
+          away = Math.atan2(xy[j][1] - my, xy[j][0] - mx) || 0;
+        let best = null;
+        for (let ring = 0; ring < 8 && !best; ring++) {
+          for (let a = 0; a < 24; a++) {
+            const t = away + (Math.ceil(a / 2) * (a % 2 ? -1 : 1) * Math.PI) / 12,
+              d = r[j] + r[i] + 3 * k + ring * 8 * k,
+              px = xy[j][0] + d * Math.cos(t),
+              py = xy[j][1] + d * Math.sin(t);
+            if (xy.every((q, m) => m === i || !q || Math.hypot(q[0] - px, q[1] - py) >= r[m] + r[i] + 2)) {
+              best = [px, py];
+              break;
+            }
+          }
+        }
+        xy[i] = best || [xy[j][0] + r[j] + r[i] + 3 * k, xy[j][1]];
+        (members.has(c) ? members.get(c) : other).push(i);
+      }
+      for (const [i, dx, dy] of edit.moves || [])
+        if (xy[i]) {
+          xy[i][0] += dx * k;
+          xy[i][1] += dy * k;
+        }
+      return { ...pos, xy, r, members, other };
+    }
+    // the layout of the base proteins is made once for a view (a move or a change of type size only repeats finish)
+    let held = null;
+    const basePositions = (view, variant, minCluster, maxShown) => {
+      const key = [
+        variant,
+        minCluster,
+        maxShown,
+        view.comm.join(),
+        view.sites.join(),
+        view.edges.length,
+        view.edges.reduce((t, e) => (t * 31 + e[0] * 7 + e[1]) % 1000003, 0),
+      ].join('|');
+      if (!held || held.key !== key) held = { key, pos: positions(view, variant, minCluster, maxShown) };
+      return held.pos;
+    };
+    const layout = (view, variant = 'desktop', minCluster = 5, maxShown = 8, edit = null) => {
+      if (!edit) return finish(view, positions(view, variant, minCluster, maxShown), variant);
+      const S = settings(variant),
+        base = sliceView(view, edit.nb),
+        pos = applyEdit(view, basePositions(base, variant, minCluster, maxShown), edit);
+      return finish(view, pos, variant, edit.f ? S.fs * edit.f : null, edit.f ? S.gfs * edit.f : null);
+    };
+    // the positions of an export, which finishes them at its own type sizes
+    const editedPositions = (view, variant, minCluster, maxShown, edit) =>
+      edit
+        ? applyEdit(view, positions(sliceView(view, edit.nb), variant, minCluster, maxShown), edit)
+        : positions(view, variant, minCluster, maxShown);
     // a segment pa-pb cut where it runs through a box [x0, y0, x1, y1] (each grown by pad): the pieces outside every box
     const cutSegment = (pa, pb, boxes, pad = 0) => {
       const dx = pb[0] - pa[0],
@@ -753,7 +836,7 @@
         .filter(([t0, t1]) => t1 > t0)
         .map(([t0, t1]) => [pa[0] + dx * t0, pa[1] + dy * t0, pa[0] + dx * t1, pa[1] + dy * t1]);
     };
-    return { layout, positions, finish, shortName, wrap2, settings, radius, litBox, cutSegment };
+    return { layout, positions, editedPositions, finish, shortName, wrap2, settings, radius, litBox, cutSegment };
   }
   const NL = netLayoutFactory();
   const src = netLayoutFactory.toString();
@@ -761,12 +844,12 @@
     seq = 0;
   const pending = new Map();
   // the layout in a Web Worker (the page stays responsive while a big selection is laid out); here when no worker can start
-  const inWorker = (view, variant, minCluster, maxShown) =>
+  const inWorker = (view, variant, minCluster, maxShown, edit = null) =>
     new Promise((ok) => {
-      const here = () => ok(NL.layout(view, variant, minCluster, maxShown));
+      const here = () => ok(NL.layout(view, variant, minCluster, maxShown, edit));
       try {
         if (!worker) {
-          const code = `const NL=(${src})();self.onmessage=(e)=>{const m=e.data;self.postMessage({id:m.id,out:NL.layout(m.view,m.variant,m.minCluster,m.maxShown)})}`;
+          const code = `const NL=(${src})();self.onmessage=(e)=>{const m=e.data;self.postMessage({id:m.id,out:NL.layout(m.view,m.variant,m.minCluster,m.maxShown,m.edit)})}`;
           const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
           worker = new Worker(url);
           URL.revokeObjectURL(url);
@@ -783,7 +866,7 @@
         }
         const id = ++seq;
         pending.set(id, ok);
-        worker.postMessage({ id, view, variant, minCluster, maxShown });
+        worker.postMessage({ id, view, variant, minCluster, maxShown, edit });
       } catch (e) {
         here();
       }

@@ -148,6 +148,7 @@
 
   // ---- b: the proteins' partners (data/partners.json, read when first needed) ----------------------------------------
   let PD = null,
+    failed = false,
     loading = null;
   const inlined = (() => {
     try {
@@ -163,14 +164,31 @@
       .then(
         (d) => {
           PD = d;
+          failed = !d;
           if (d) {
             prepPartners();
             K.sel.refresh();
           }
           return d;
         },
-        () => null
+        () => {
+          failed = true;
+          return null;
+        }
       ));
+  // a partner's class (the site's website.search.partners.classes) for the pages that group partners by it (Interactions bars)
+  let acIdx = null;
+  K.partnerClass = {
+    status: () => (PD ? 'ready' : loading && failed ? 'failed' : 'wait'),
+    load: () => loadPartners(),
+    has: (acc, code) => {
+      if (!PD) return false;
+      acIdx ||= new Map(PD.accessions.map((a, k) => [a, k]));
+      const k = acIdx.get(String(acc)),
+        i = PD.classes.indexOf(code);
+      return k != null && i >= 0 && !!(PD.bits[k] & (1 << i));
+    },
+  };
   let geneIdx = null,
     boundBy = null;
   function prepPartners() {
@@ -475,7 +493,7 @@
               .filter((x) => x[0] && x[1])
               .sort((a, b) => b[1] - a[1])
               .slice(0, 300)
-              .map(([g, k]) => [g, `${int(k)} ${W.marked} partners`])
+              .map(([g, k]) => [g, K.plural(k, `${W.marked} partner`)])
           : []),
       ];
     };

@@ -375,6 +375,29 @@
     }
     return out;
   }
+  // the links of node gi to the nodes in `drawn` (a Map or Set of node indexes of `full`), by the rule makeView draws links by:
+  // [[other node, flags, score, weight]], the strongest first
+  function linksTo(full, opt, enabled, gi, drawn) {
+    const cfg = full.sources,
+      en = enabled || defaultSources(cfg),
+      mask = en.reduce((m, i) => m | (1 << i), 0),
+      pairsBit = pairsBitOf(cfg),
+      out = [];
+    for (const [a, b, f0, score] of full.edges) {
+      if (a !== gi && b !== gi) continue;
+      const o = a === gi ? b : a;
+      if (o === gi || !drawn.has(o)) continue;
+      let fl = f0 & mask,
+        w = 0;
+      if (fl & pairsBit && score >= opt.min_score) w = score;
+      else fl &= ~pairsBit;
+      cfg.forEach((s, i) => {
+        if ((s.kind === 'groups' || s.kind === 'functional') && fl & (1 << i)) w = Math.max(w, s.weight);
+      });
+      if (w) out.push([o, fl, score, w]);
+    }
+    return out.sort((x, y) => y[3] - x[3] || y[2] - x[2] || x[0] - y[0]);
+  }
   function focusPlan(full, opt, acc, enabled) {
     const base = (a) => String(a).split('-')[0],
       gi = full.nodes.findIndex((n) => n[0] === acc || base(n[0]) === base(acc));
@@ -460,5 +483,24 @@
     for (const [a, b] of view.edges) if (at.has(a) && at.has(b)) edges.push([at.get(a), at.get(b)]);
     return { nodes, edges, partners: seen.size };
   }
-  K.netcore = { louvain, communities, labelClusters, makeView, focusPlan, partnersOf, findGenes, previewSlice };
+  // the network's category colors, light mode as its exports draw them (--nw-1 to --nw-8 are the page's), and the three slots its
+  // RNA and DNA binding option uses: RNA, DNA, and both. A figure that colors by what a site binds reads these, with its
+  // own slot for a protein partner (the network has none)
+  const NW_CAT_LIGHT = ['#0072b2', '#eb6834', '#882255', '#56b4e9', '#332288', '#8c564b', '#5b6b8c', '#1baf7a'];
+  const NW_BIND_SLOT = [0, 1, 6]; // RNA, DNA, RNA and DNA
+  const NW_OTHER_LIGHT = '#9aa3a8'; // no value
+  K.netcore = {
+    NW_CAT_LIGHT,
+    NW_BIND_SLOT,
+    NW_OTHER_LIGHT,
+    louvain,
+    communities,
+    labelClusters,
+    makeView,
+    focusPlan,
+    partnersOf,
+    linksTo,
+    findGenes,
+    previewSlice,
+  };
 });

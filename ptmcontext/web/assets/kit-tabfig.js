@@ -14,6 +14,9 @@
     MAXW = 1800,
     MINW = 560,
     COLMAX = 560; // wide enough that a name is not cut
+  // the widest a figure is laid out: at a print width, the width at which the smallest text (10 units) is 6 pt, so the table
+  // wraps its cells instead of shrinking its type
+  const maxW = () => (K.exp?.mm() ? Math.min(MAXW, Math.floor((10 * K.exp.mm() * 72) / 25.4 / 6)) : MAXW);
   const clean = (s) =>
     String(s || '')
       .replace(/\s+/g, ' ')
@@ -29,8 +32,47 @@
     return { w, h, inner };
   };
   const SVGK = 0.85;
-  // a table of the page as {head, rows, rot}: only what is shown (rows and cells the page hides are left out)
-  function readTable(t) {
+  // a table of the page as {head, rows, rot}, read where it is laid out at desktop width whatever the window is: a copy in a frame
+  // 1440 px wide with the page's styles, so a phone's stacked cards (no header row, columns hidden for room) do not change what
+  // the figure holds
+  function readTable(t0) {
+    let fr = null,
+      t = t0;
+    try {
+      const sheets = [...document.styleSheets]
+        .map((s) => {
+          try {
+            return [...s.cssRules].map((r) => r.cssText).join('\n');
+          } catch (e) {
+            return '';
+          }
+        })
+        .join('\n');
+      fr = document.createElement('iframe');
+      fr.setAttribute('aria-hidden', 'true');
+      fr.tabIndex = -1;
+      fr.style.cssText = 'position:fixed;left:-100000px;top:0;width:1440px;height:900px;border:0';
+      document.body.appendChild(fr);
+      const d = fr.contentDocument,
+        theme = document.documentElement.getAttribute('data-theme');
+      d.open();
+      d.write(
+        `<!doctype html><html${theme ? ` data-theme="${esc(theme)}"` : ''}><head><meta charset="utf-8"><style>${sheets}</style></head>` +
+          `<body><div id="view">${t0.outerHTML}</div></body></html>`
+      );
+      d.close();
+      t = d.querySelector('table') || t0;
+    } catch (e) {
+      t = t0;
+    }
+    try {
+      return readLaid(t);
+    } finally {
+      fr?.remove();
+    }
+  }
+  // a table as laid out where it is: only what is shown (rows and cells the page hides are left out)
+  function readLaid(t) {
     const shown = (r) => r.getClientRects().length > 0;
     const all = [...t.rows].filter((r) => shown(r) && !r.classList.contains('ev-row'));
     const isHead = (r) => r.parentElement.tagName === 'THEAD' || [...r.cells].every((c) => c.tagName === 'TH');
@@ -41,7 +83,12 @@
         .filter((c) => c.getClientRects().length)
         .flatMap((c) => {
           const n = Math.max(1, Math.min(8, c.colSpan || 1));
-          const t = c.querySelector('i.ix-on') ? '●' : c.querySelector('i.ix-off') ? '·' : clean(c.innerText);
+          // (the ▸ of a "+N more" fold marks it on the page; in a figure the words stand alone)
+          const t = c.querySelector('i.ix-on')
+            ? '●'
+            : c.querySelector('i.ix-off')
+              ? '·'
+              : clean(c.innerText.replace(/\s*[\u25B6\u25B8\u25BE\u25C0\u25C2]\s*/g, ' '));
           return [
             {
               t,
@@ -64,18 +111,6 @@
     }); // a highlighted row (kit-hilite.js): tinted in the figure
     return { head: hd && keep(hd), rows };
   }
-  // the text cut to a width, with an ellipsis
-  function fit(t, w, size = SZ) {
-    if (K.tw(t, size) <= w) return t;
-    let a = 0,
-      b = t.length;
-    while (a < b) {
-      const m = (a + b + 1) >> 1;
-      if (K.tw(t.slice(0, m) + '…', size) <= w) a = m;
-      else b = m - 1;
-    }
-    return t.slice(0, a).trimEnd() + '…';
-  }
   function drawTable(tb, cap, avail, parts, y0, P) {
     const rows = tb.rows.slice(0, cap),
       n = Math.max(tb.head ? tb.head.length : 0, ...rows.map((r) => r.length), 1),
@@ -97,10 +132,23 @@
               )
             )
     );
-    const free = nat.reduce((a, w, i) => a + (rot(i) ? 0 : w), 0),
-      fixed = nat.reduce((a, w, i) => a + (rot(i) ? w : 0), 0),
-      k = free > avail - fixed ? Math.max(0.2, (avail - fixed) / free) : 1;
-    const w = nat.map((x, i) => (rot(i) ? x : x * k)),
+    // a rotated head and a small drawing keep their widths; the other columns share what is left, down to the longest word of
+    // each (a cell wraps at spaces, so nothing is cut or runs into the next column)
+    const keep = (i) => rot(i) || rows.some((r) => r[i]?.svg),
+      word = (c, weight) =>
+        Math.max(
+          0,
+          ...String(c?.t || '')
+            .split(' ')
+            .map((s) => K.tw(s, SZ, weight))
+        ),
+      mn = nat.map((x, i) =>
+        keep(i) ? x : Math.min(x, 14 + Math.max(word(tb.head?.[i], 700), ...rows.map((r) => word(r[i]))))
+      ),
+      sumMn = mn.reduce((a, b) => a + b, 0),
+      sumNat = nat.reduce((a, b) => a + b, 0),
+      f = sumNat > avail ? Math.max(0, Math.min(1, (avail - sumMn) / (sumNat - sumMn))) : 1;
+    const w = nat.map((x, i) => mn[i] + (x - mn[i]) * f),
       x0 = w.map((_, i) => P + w.slice(0, i).reduce((a, b) => a + b, 0)),
       total = w.reduce((a, b) => a + b, 0);
     let y = y0;
@@ -112,31 +160,40 @@
           o.rot ? ` transform="rotate(-60 ${x.toFixed(1)} ${yy.toFixed(1)})"` : ''
         } fill="${o.fill || K.PAL.ink}">${esc(t)}</text>`
       );
+    // a cell's text over as many lines as the column needs; nothing is cut
+    const LH = SZ * 1.3,
+      lines = (c, wide, weight) => (c.t ? K.wrap(c.t, wide, SZ, weight) : []);
     if (tb.head) {
       const hh = tb.head.some((c, i) => rot(i))
-        ? Math.min(150, Math.max(...tb.head.map((c, i) => (rot(i) ? K.tw(c.t, SZ - 0.5) * 0.87 + 10 : 0))))
+        ? Math.max(...tb.head.map((c, i) => (rot(i) ? K.tw(c.t, SZ - 0.5, 700) * 0.87 + 10 : 0)))
         : 0;
       y += hh;
+      const hl = tb.head.map((c, i) => (rot(i) ? [] : lines(c, w[i] - 10, 700))),
+        hrh = Math.max(RH, ...hl.map((l) => l.length * LH + 6));
       tb.head.forEach((c, i) => {
-        if (rot(i))
-          T(x0[i] + w[i] / 2 - 2, y + RH - 5, fit(c.t, 175, SZ - 0.5), { size: SZ - 0.5, weight: 700, rot: true });
+        if (rot(i)) T(x0[i] + w[i] / 2 - 2, y + RH - 5, c.t, { size: SZ - 0.5, weight: 700, rot: true });
         else
-          T(c.num ? x0[i] + w[i] - 6 : x0[i] + 4, y + RH - 5, fit(c.t, w[i] - 10), {
-            weight: 700,
-            anchor: c.num ? 'end' : null,
-          });
+          hl[i].forEach((s, k) =>
+            T(c.num ? x0[i] + w[i] - 6 : x0[i] + 4, y + RH - 5 + k * LH, s, {
+              weight: 700,
+              anchor: c.num ? 'end' : null,
+            })
+          );
       });
-      y += RH;
+      y += hrh;
       parts.push(`<line x1="${P}" x2="${P + total}" y1="${y}" y2="${y}" stroke="${K.PAL.one}" stroke-width="1"/>`);
     }
     rows.forEach((r, ri) => {
+      const mid = (c, i) => rot(i) || (c.num && w[i] < 60 && K.tw(c.t, SZ) <= w[i] - 6),
+        rl = r.map((c, i) => (c.svg || !c.t || i >= n ? [] : mid(c, i) ? [c.t] : lines(c, w[i] - 10))),
+        rh = Math.max(RH, ...rl.map((l) => l.length * LH + 6));
       if (r.hl)
         parts.push(
-          `<rect x="${P}" y="${y}" width="${total.toFixed(1)}" height="${RH}" fill="${K.accentSoft()}"/>` +
-            `<rect x="${P}" y="${y}" width="3" height="${RH}" fill="${K.accent()}"/>`
+          `<rect x="${P}" y="${y}" width="${total.toFixed(1)}" height="${rh}" fill="${K.accentSoft()}"/>` +
+            `<rect x="${P}" y="${y}" width="3" height="${rh}" fill="${K.accent()}"/>`
         );
       else if (ri % 2)
-        parts.push(`<rect x="${P}" y="${y}" width="${total.toFixed(1)}" height="${RH}" fill="#f3f6f7"/>`);
+        parts.push(`<rect x="${P}" y="${y}" width="${total.toFixed(1)}" height="${rh}" fill="#f3f6f7"/>`);
       r.forEach((c, i) => {
         if (c.svg && i < n) {
           parts.push(
@@ -146,11 +203,13 @@
           );
           return;
         }
-        if (!c.t || i >= n) return;
-        if (rot(i) || (c.num && w[i] < 60)) T(x0[i] + w[i] / 2, y + RH - 5, fit(c.t, w[i] - 4), { anchor: 'middle' });
-        else T(c.num ? x0[i] + w[i] - 6 : x0[i] + 4, y + RH - 5, fit(c.t, w[i] - 10), { anchor: c.num ? 'end' : null });
+        rl[i]?.forEach((s, k) => {
+          const yy = y + RH - 5 + k * LH;
+          if (mid(c, i)) T(x0[i] + w[i] / 2, yy, s, { anchor: 'middle' });
+          else T(c.num ? x0[i] + w[i] - 6 : x0[i] + 4, yy, s, { anchor: c.num ? 'end' : null });
+        });
       });
-      y += RH;
+      y += rh;
     });
     parts.push(`<line x1="${P}" x2="${P + total}" y1="${y}" y2="${y}" stroke="${K.PAL.line}" stroke-width="1"/>`);
     return { y, total };
@@ -188,7 +247,7 @@
       })
     );
     const Wd = Math.round(
-      Math.min(MAXW, Math.max(MINW, nat + 2 * P + (tables.some((x) => x.head?.some((c) => c.rot)) ? 150 : 0)))
+      Math.min(maxW(), Math.max(MINW, nat + 2 * P + (tables.some((x) => x.head?.some((c) => c.rot)) ? 150 : 0)))
     );
     let y = 0,
       shownRows = 0,
@@ -198,9 +257,12 @@
       const det = x.t.closest('details'),
         label = tables.length > 1 && det ? clean(det.querySelector('summary')?.innerText) : '';
       if (label) {
-        parts.push(
-          `<text x="${P}" y="${y + 14}" font-size="12" font-weight="700" fill="${K.PAL.ink}">${esc(fit(label, Wd - 2 * P, 12))}</text>`
-        );
+        K.wrap(label, Wd - 2 * P, 12, 700).forEach((s, k) => {
+          parts.push(
+            `<text x="${P}" y="${y + 14 + 15 * k}" font-size="12" font-weight="700" fill="${K.PAL.ink}">${esc(s)}</text>`
+          );
+          y += k ? 15 : 0;
+        });
         y += 22;
       }
       const d = drawTable(x, cap1, Wd - 2 * P, parts, y, P);
@@ -225,10 +287,9 @@
       } else line = next;
     });
     if (line) keyLines.push(line);
+    keyLines.splice(0, keyLines.length, ...keyLines.flatMap((l) => K.wrap(l, Wd - 2 * P, KS)));
     keyLines.forEach((l, k) =>
-      parts.push(
-        `<text x="${P}" y="${y + 12 + 14 * k}" font-size="${KS}" fill="${K.PAL.muted}">${esc(fit(l, Wd - 2 * P, KS))}</text>`
-      )
+      parts.push(`<text x="${P}" y="${y + 12 + 14 * k}" font-size="${KS}" fill="${K.PAL.muted}">${esc(l)}</text>`)
     );
     if (keyLines.length) y += 14 * keyLines.length + 6;
     const total = o.total != null ? o.total : allRows;
@@ -280,6 +341,7 @@
   // row and the same drawn figure; found after each render and when a fold draws late ------------------------------------------
   const slug = (t) =>
     clean(t)
+      .replace(/['\u2019]/g, '')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '_')
       .replace(/^_|_$/g, '')
@@ -290,13 +352,18 @@
   const headOf = (t) => {
     const c = t.closest(CONTAINER) || document.getElementById('view') || document.body,
       h = c.querySelector('h2, h3, h4, summary');
-    return h?.tagName === 'SUMMARY'
-      ? h.querySelector('h2, h3, h4, b, strong, .name, [class*=title]') || h.firstElementChild || h
-      : h;
+    return h?.tagName === 'SUMMARY' ? h.querySelector('h2, h3, h4, b, strong, .name, [class*=title]') || h : h;
+  };
+  // a fold's summary with no heading element in it is named by its own words, without the counts and notes beside them
+  const nameOf = (h) => {
+    if (h?.tagName !== 'SUMMARY') return clean(h?.textContent);
+    const c = h.cloneNode(true);
+    c.querySelectorAll('.muted, .fsum, .pfm, small, .chev').forEach((e) => e.remove());
+    return clean(c.textContent);
   };
   const titleOf = (t) => {
     const c = t.closest(CONTAINER) || document.getElementById('view') || document.body;
-    return clean(headOf(t)?.textContent || c.id || document.title).slice(0, 80);
+    return (nameOf(headOf(t)) || c.id || clean(document.title)).slice(0, 80);
   };
   const subOf = (t) => {
     const h = headOf(t),
@@ -388,6 +455,18 @@
       z = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
   };
+  // what a selection is called in a file's name: its gene (one protein) or genes-N (N proteins)
+  function selToken() {
+    const ids = K.sel?.proteinIds?.();
+    if (!ids || !ids.size) return 'selection';
+    if (ids.size === 1) {
+      const acc = K.D.proteins?.[[...ids][0]]?.[0],
+        p = acc && K.sel.byAcc?.[acc],
+        g = p && String(p.gene || p.acc).replace(/[^\w.-]+/g, '_');
+      if (g) return g;
+    }
+    return `genes-${ids.size}`;
+  }
   function stem(file) {
     const m = /^(.*?)(\.[A-Za-z0-9]{2,4})?$/.exec(file),
       ext = m[2] || '',
@@ -411,7 +490,14 @@
         if (!toks.some((t) => t.toLowerCase() === slug(g))) toks.unshift(g);
       }
     }
-    if (K.sel?.active() && K.followsSelection?.(K.S.view) && !toks.includes('selection')) toks.push('selection');
+    // a possessive loses its apostrophe whole ("release's" is "releases", not "release_s")
+    for (let i = toks.length - 1; i > 0; i--)
+      if (toks[i] === 's' && /[a-z]$/i.test(toks[i - 1])) toks.splice(i - 1, 2, toks[i - 1] + 's');
+    if (K.sel?.active()) {
+      const at = toks.indexOf('selection');
+      if (at >= 0) toks[at] = selToken();
+      else if (K.followsSelection?.(K.S.view)) toks.push(selToken());
+    }
     return `${site}_${toks.join('_')}_${date || today()}${ext}`;
   }
   Object.assign(K, { tableFigure, tableExport, pageCx, textTable, stem });

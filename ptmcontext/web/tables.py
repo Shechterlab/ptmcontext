@@ -22,7 +22,7 @@ FORMATS: dict[str, dict] = {
     'site_evidence': {
         'key': 'site',
         'required': ['kind'],
-        'optional': ['partner', 'partner_accession', 'ids', 'score', 'detail'],
+        'optional': ['partner', 'partner_accession', 'ids', 'score', 'detail', 'source'],
     },
     'bound_windows': {
         'key': 'site',
@@ -242,7 +242,9 @@ def read(spec: dict, path: Path):
     return out
 
 
-def pack(specs: dict, paths: dict, proteins: set, everyone: set, log=print) -> tuple[dict, dict, dict, dict]:
+def pack(
+    specs: dict, paths: dict, proteins: set, everyone: set, log=print, fill: dict | None = None
+) -> tuple[dict, dict, dict, dict]:
     """(header, per-protein rows of the proteins with marks, rows naming a protein without marks as a partner, lookups).
     header: {table: {format, columns}}, columns as each packed row holds them (a site-keyed row starts with its position);
     rows: {accession: {table: [row, ...]}}; partner rows: {accession: {table: [[partner's accession, row], ...]}}."""
@@ -258,8 +260,13 @@ def pack(specs: dict, paths: dict, proteins: set, everyone: set, log=print) -> t
         if fmt['key'] == 'none':  # a page's rows, not a protein's: the page reads them whole
             continue
         t = read(spec, path)
+        if name in (fill or {}):  # columns the page reads that the input lacks (a protein_partners table)
+            t = fill[name](t)
         if fmt['key'] == 'key':
             lookups[name] = {r['key']: {c: r[c] for c in t.columns if c != 'key'} for r in t.to_dict('records')}
+            for key, vals in (spec.get('override') or {}).items():
+                if key in lookups[name]:
+                    lookups[name][key].update(vals)
             header[name] = {'format': spec['format'], 'columns': [c for c in t.columns if c != 'key']}
             log(f'  table {name}: {len(lookups[name]):,} rows (lookup)')
             continue
