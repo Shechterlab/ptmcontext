@@ -8,6 +8,7 @@ against a hand calculation, the choice in the address and the TSV."""
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 
@@ -265,7 +266,13 @@ def test_the_marked_background_is_the_one_before_and_the_page_says_which(tmp_pat
     )  # the marked proteins of the source's background
     h_all, h_marked = out['all']['html'], out['marked']['html']
     assert 'All reviewed human proteins' in h_all and 'Proteins with a methylarginine' in h_all
-    assert 'Background: 8 reviewed human proteins (UniProt).' in h_all
+    m = re.search(r'Background: 8 reviewed human proteins \(UniProt\)(?:; (\d+) of (\d+) sets)?\.', h_all)
+    assert m, 'background line'
+    n_whole, n_all = len(out['all']['rows']), len(out['marked']['rows'])
+    if n_whole < n_all:
+        assert (int(m.group(1)), int(m.group(2))) == (n_whole, n_all)
+    else:
+        assert m.group(1) is None
     assert 'aria-pressed="true"' in h_all and 'data-gl-bg="marked"' in h_all
     assert 'Background: ' in h_marked and 'reviewed human proteins (UniProt)' not in h_marked
     assert 'In set / background (methylated)' in h_marked and 'In set / background</th>' in h_all
