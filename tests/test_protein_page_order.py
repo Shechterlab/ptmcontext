@@ -17,7 +17,6 @@ THEME = [
     'p-sitetab',
     'p-exp',
     'p-cond',
-    'p-dis',
     'p-mutations',
     'p-germline',
     'p-dependency',
@@ -26,10 +25,8 @@ THEME = [
     'p-cc',
     'p-na',
     'p-pert',
-    'p-ptm',
     'p-regions',
     'p-cluster',
-    'p-seq',
     'p-struct',
     'p-cons',
 ]
@@ -61,9 +58,10 @@ def test_sections_follow_the_theme_order_on_every_human_explorer():
 def test_fold_order_within_the_groups_follows_the_vote():
     want = {
         'g-binding': ['p-ix', 'p-cc', 'p-na', 'p-pert'],  # the inhibitors with the enzymes
-        'g-disease': ['p-dis', 'p-mutations', 'p-germline', 'p-dependency'],
+        'g-disease': ['p-mutations', 'p-germline', 'p-dependency'],
         'g-evidence': ['p-struct', 'p-cons'],
-        'g-position': ['p-regions', 'p-cluster', 'p-seq'],
+        'g-position': ['p-regions', 'p-cluster'],
+        'g-all': ['p-dis', 'p-ptm', 'p-seq'],  # the folds that fail every usability check, closed at the end
     }
     for site in HUMAN:
         groups = {g['id']: g['folds'] for g in protein(site)['groups']}

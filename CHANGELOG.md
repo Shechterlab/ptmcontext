@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Protein page, on the four human explorers: "Disease associations", "Other modifications" and "Sequence" moved into one closed group at the end, "All analyses". Their anchors and `?open=` links still open them, and open the group.
+
 ## 0.6.0 (2026-12-08)
 
 > A Mutations page: ranked sites, tumors, inherited disease, and a chart of all sites.
