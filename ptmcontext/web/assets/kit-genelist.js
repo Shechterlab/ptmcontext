@@ -38,6 +38,13 @@
   const wholeOf = () => QS.filter((aid) => K.sel.peek()?.protein_sets?.[aid]?.whole);
   const bgOf = () => (S.lbg === 'marked' || !wholeOf().length ? 'marked' : 'all');
   const nWhole = () => K.sel.peek().protein_sets[wholeOf()[0]].N;
+  // sets tested under each background: the reviewed-proteome sets, of every set the page can test
+  const nSets = (ids) => ids.reduce((t, aid) => t + (K.sel.peek()?.protein_sets?.[aid]?.sets?.length || 0), 0);
+  const setsNote = () => {
+    const all = nSets(QS.filter((aid) => K.sel.peek()?.protein_sets?.[aid])),
+      whole = nSets(wholeOf());
+    return whole < all ? `; ${int(whole)} of ${int(all)} sets` : '';
+  };
 
   // ---- the list, as the search reads it ---------------------------------------------------------------------------------
   function readList(text) {
@@ -257,7 +264,7 @@
         ? toggle(bg) +
           `<p class="muted small gl-vs">Background: ${
             bg === 'all'
-              ? `${int(nWhole())} reviewed human proteins (UniProt)`
+              ? `${int(nWhole())} reviewed human proteins (UniProt)${setsNote()}`
               : `${int(D.counts.proteins)} ${esc(W.marked)} proteins (per-set background in table)`
           }.</p>` +
           table +

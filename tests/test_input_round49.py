@@ -285,3 +285,10 @@ def test_the_background_is_in_the_address(tmp_path):
     _, out = _run_list(tmp_path)
     assert out['urlMarked'] == 'bg=marked' and out['urlAll'] == ''
     assert out['readMarked'] == 'marked' and out['readDefault'] == 'all'
+
+
+def test_background_line_counts_the_sets_tested_under_the_proteome_background():
+    js = (ASSETS / "kit-genelist.js").read_text(encoding="utf-8")
+    assert "const setsNote = () =>" in js
+    assert "of ${int(all)} sets" in js
+    assert "reviewed human proteins (UniProt)${setsNote()}" in js

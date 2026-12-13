@@ -6,7 +6,7 @@
 - The selection bar shows Save and Test this list as buttons, beside Copy link.
 - The Sites download menu starts with "Site table (TSV)", then the size and the figure formats, named "Sites (PDF)", "Sites (SVG)", "Sites (PNG)".
 - The counts in the header keep the current selection when clicked.
-- Your gene list tests against "All reviewed human proteins" by default, or "Proteins with a <mark>", the explorer's own word for its marks (the earlier background, each source its own). One choice for the page, kept in the address (`bg=marked`), with the background and its count under the table and a `background` column in the TSV (the earlier `background` column, the background's size, is now `background_size`). Sets whose source does not count the reviewed proteome are tested under the second background only. No release statistic changes.
+- Your gene list tests against "All reviewed human proteins" by default, or "Proteins with a <mark>", the explorer's own word for its marks (the earlier background, each source its own). One choice for the page, kept in the address (`bg=marked`), with the background and its count under the table and a `background` column in the TSV (the earlier `background` column, the background's size, is now `background_size`). Sets whose source does not count the reviewed proteome are tested under the second background only; the background line gives the number of sets tested ("20,416 reviewed human proteins (UniProt); N of M sets"). No release statistic changes.
 
 ## 0.6.0 (2026-12-08)
 
