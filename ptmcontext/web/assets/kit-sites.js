@@ -772,7 +772,7 @@
         'sites-exp',
         'the sites',
         'data',
-        { names: { tsv: 'Site table (TSV)' } }
+        { names: { tsv: 'Site table (TSV)' }, dataFirst: true, figure: 'Sites' }
       )}</div></div>`;
     const sorted = (id) => (T.sort === id ? ` aria-sort="${T.desc ? 'descending' : 'ascending'}"` : '');
     const q = quick(lz);

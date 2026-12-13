@@ -767,7 +767,7 @@
   // a link written without the selection (the header's, the footer's, a module's) gets it when followed or copied
   const carryLink = (e) => {
     const a = e.target.closest?.('a[href^="#"]');
-    if (!a || 'jump' in a.dataset || 'whole' in a.dataset) return; // data-whole: a link to the whole dataset, kept without the selection
+    if (!a || 'jump' in a.dataset) return;
     const base = a.dataset.base ?? a.getAttribute('href');
     a.dataset.base = base;
     a.setAttribute('href', carry(base));
@@ -784,14 +784,6 @@
   const rowHit = (r) => !tokens().length || tokens().every((t) => hay(r).includes(t));
 
   // ---- header and toolbar --------------------------------------------------------------------------------------------
-  // the header's numbers are the whole dataset's, so their links open the page with no selection
-  const wholeSet = (href) => {
-    const [path, qs] = href.split('?'),
-      p = new URLSearchParams(qs || '');
-    p.delete('q');
-    p.delete('f');
-    return path + (p.toString() ? '?' + p : '');
-  };
   function hero() {
     const ALL = {
       marks: [int(D.counts.marks), W.marks, K.views.sites ? 'sites' : 'method/every'],
@@ -813,8 +805,8 @@
     $('#hero-stats').innerHTML = tiles
       .map(
         ([b, s, v]) =>
-          `<a class="stat" data-whole href="${esc(
-            wholeSet(link(v.split('/')[0], v.split('/').slice(1).join('/')))
+          `<a class="stat" href="${esc(
+            link(v.split('/')[0], v.split('/').slice(1).join('/'))
           )}" data-go="${v}"><b>${b}</b><span>${esc(s)}</span></a>`
       )
       .join('');
@@ -6184,9 +6176,7 @@
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
       e.preventDefault();
     } // a modified click is the browser's: a new tab
-    if ('whole' in t.dataset) {
-      location.hash = t.getAttribute('href'); // the whole dataset: the address names no selection, so none is kept
-    } else if (t.dataset.go) {
+    if (t.dataset.go) {
       const [v, ...rest] = t.dataset.go.split('/');
       go(v, { arg: rest.join('/') });
     } else if (t.dataset.try) {
@@ -6308,13 +6298,23 @@
     }
   });
   let timer;
-  let typing = false;
+  let typing = false,
+    nWords = 0;
   $('#q').addEventListener('input', (e) => {
     clearTimeout(timer);
     qPending = true;
+    // two or more words arriving at once are a paste: a list of names opens the list page, as Enter on it does
+    const n = (e.target.value.match(/\S+/g) || []).length,
+      pasted = n - nWords >= 2;
+    nWords = n;
     timer = setTimeout(() => {
       qPending = false;
       S.q = e.target.value.trim();
+      if (pasted && K.openList?.()) {
+        committed = S.q;
+        typing = false;
+        return;
+      }
       writeHash(!typing);
       typing = true;
       render();
@@ -6330,7 +6330,8 @@
   K.commitQ = () => {
     committed = S.q;
   };
-  $('#q').addEventListener('focus', () => {
+  $('#q').addEventListener('focus', (e) => {
+    nWords = (e.target.value.match(/\S+/g) || []).length;
     if (!qPending) committed = S.q;
   });
   $('#q').addEventListener('keydown', (e) => {

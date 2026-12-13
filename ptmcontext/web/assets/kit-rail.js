@@ -196,16 +196,16 @@
   function toolsHtml() {
     const item = (html) => html.replace(/<(button|a)\b/g, '<$1 role="menuitem" tabindex="-1"');
     const items =
-      (K.selTools || []).map((f) => item(f())).join('') +
-      item(
-        `<button class="btn small" type="button" data-sel-save title="Keep this selection in this browser; saved ones ` +
-          `are listed under Saved here and under Filters">Save</button>` +
-          `<button class="btn small" type="button" data-sel-copy>Copy link</button>`
-      );
+      (K.selTools || [])
+        .filter((f) => f !== K.listLink) // Save and Test this list sit in the bar itself
+        .map((f) => item(f()))
+        .join('') + item(`<button class="btn small" type="button" data-sel-copy>Copy link</button>`);
     return (
       (K.selEffect ? `<span class="sel-effect" title="${esc(K.selEffect())}">${esc(K.selEffect())}</span>` : '') +
       `<span class="sel-tools">${savedMenu()}<button class="btn small" type="button" aria-live="polite" data-sel-share title="Copy a link that opens this ` +
-      `selection, with a description of it">Copy link</button><button class="btn small accent" type="button" data-sel-clear-all>Clear all` +
+      `selection, with a description of it">Copy link</button><button class="btn small" type="button" data-sel-save title="Keep this ` +
+      `selection in this browser; saved ones are listed under Saved here and under Filters">Save</button>${K.listLink?.() || ''}` +
+      `<button class="btn small accent" type="button" data-sel-clear-all>Clear all` +
       `</button><span class="sel-menu"><button class="btn small" type="button" id="sel-menu-btn" data-sel-menu ` +
       `aria-haspopup="menu" aria-expanded="false" aria-controls="sel-menu-pop" aria-label="Selection actions for this ` +
       `selection" title="Selection actions">⋯</button><div class="sel-menu-pop" id="sel-menu-pop" role="menu" ` +
@@ -232,7 +232,7 @@
   document.addEventListener('click', (e) => {
     const { btn, pop } = menuEls();
     if (!btn || pop.hidden) return;
-    if (e.target.closest('[data-sel-menu]')) return;
+    if (e.target.closest('[data-sel-menu], [data-sel-save]')) return; // Save, in the bar, opens its field in this menu
     // Copy link stays open so that its confirmation can be read; it closes with the text's reset
     // (Save replaces the menu's items with its field, so its own button is no longer in the menu when this runs)
     if (
