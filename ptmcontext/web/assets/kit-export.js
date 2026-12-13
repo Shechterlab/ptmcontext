@@ -73,6 +73,16 @@
             }>${esc(p.label)}</button>`
         ).join('')}</div>`
       : '';
+  // a menu of a table and its figure (o.dataFirst): the data file first, then the figure's sizes and formats, each named by the figure
+  // (o.figure: its title)
+  const dataFirst = (fs, attrs, o) =>
+    `<div class="xm-items" role="menu">${fs
+      .filter((k) => !isFig(k))
+      .map((k) => item(k, attrs, o.names))
+      .join('')}</div>${sizes()}<div class="xm-items" role="menu">${fs
+      .filter(isFig)
+      .map((k) => item(k, attrs, { ...o.names, [k]: `${o.figure} (${LABELS[k]})` }))
+      .join('')}</div>`;
   function menu(kinds, attrs, label, methodHtml = '', o = {}) {
     const fs = formats(kinds),
       fig = fs.some(isFig);
@@ -84,7 +94,7 @@
     return (
       `<div class="exp" data-xm role="group" aria-label="Download ${esc(label)}">` +
       `<span class="xm-wrap"><button type="button" class="exp-btn xm-toggle" data-xm-toggle aria-haspopup="menu" aria-expanded="false" title="Download ${esc(label)}">Download ▾</button>` +
-      `<div class="xm-pop" hidden>${sizes()}<div class="xm-items" role="menu">${fs.map((k) => item(k, attrs, o.names)).join('')}</div></div></span>${methodHtml}</div>`
+      `<div class="xm-pop" hidden>${o.dataFirst ? dataFirst(fs, attrs, o) : `${sizes()}<div class="xm-items" role="menu">${fs.map((k) => item(k, attrs, o.names)).join('')}</div>`}</div></span>${methodHtml}</div>`
     );
   }
   // ---- the menu's behavior: open on a tap, one at a time, closed by a choice, a tap elsewhere or Escape -------------------

@@ -24,11 +24,10 @@ def test_the_tabs_of_a_protein_or_site_page_carry_it_when_nothing_is_selected():
     assert "n !== 'selection' && !carries(v)" in kit
 
 
-def test_the_header_counts_are_the_whole_datasets_and_their_links_say_so():
+def test_the_header_counts_keep_the_selection_when_clicked():
     kit = _read('kit.js')
-    assert 'wholeSet(link(' in kit and 'class="stat" data-whole' in kit
-    assert "'whole' in a.dataset" in kit  # the click does not add the selection back
-    assert "'whole' in t.dataset" in kit and 'location.hash = t.getAttribute' in kit  # nor does the in-page handler
+    assert 'wholeSet' not in kit and "'whole' in" not in kit and 'data-whole' not in kit
+    assert 'class="stat" href=' in kit  # a link written without the selection gets it when followed (carryLink)
 
 
 def test_going_back_to_an_address_without_open_sections_draws_its_defaults():

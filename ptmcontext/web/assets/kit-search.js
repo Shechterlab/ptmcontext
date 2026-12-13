@@ -479,7 +479,12 @@
       }
       const [fk, fv] = x.filter;
       S.f[fk] = [...new Set([...(S.f[fk] || []), ...fv])];
-      apply(kept.join(' '), false);
+      // words left in the box that name no protein are not made a name filter beside the one chosen (nothing would match
+      // both): they leave the box and are said in the note under it
+      const unused = K.sel.parse(kept.join(' ')).unmatched.map((w) => w.toLowerCase());
+      const stay = kept.filter((t) => !unused.includes(t.toLowerCase()));
+      dropped = unused.length ? { q: stay.join(' ').trim(), words: kept.filter((t) => !stay.includes(t)) } : null;
+      apply(stay.join(' '), false);
       return;
     }
     const before = keepEnd ? toks : toks.slice(0, -1);
@@ -571,8 +576,13 @@
           .join(', ')}?`
       : '';
   };
+  // words a chosen filter left out of the search (choose): said under the box while the search is still as they left it
+  let dropped = null;
   function noteHtml() {
-    if (!S.q || !K.sel.data()) return '';
+    if (dropped && dropped.q !== S.q.trim()) dropped = null;
+    const gone = dropped ? `Left out of the search: ${list_(dropped.words)}.` : '';
+    if (!S.q) return gone;
+    if (!K.sel.data()) return '';
     const c = K.sel.compute(),
       q = c.q,
       out = [];
@@ -679,7 +689,7 @@
         `<span class="warn-text">${list_(unknown)}: not a search key here (<a href="${esc(K.link('method', 'search'))}">the search ` +
           `terms</a>).</span>`
       );
-    return out.join(' ');
+    return [gone, ...out].filter(Boolean).join(' ');
   }
   (K.afterRender ||= []).push(() => {
     const h = noteHtml();

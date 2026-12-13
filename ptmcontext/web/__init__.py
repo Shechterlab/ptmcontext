@@ -1797,6 +1797,17 @@ def build(site_path: str | Path, out_root: str | Path | None = None, log=print, 
         sel = selection_data(folder, listing, mark_columns, site['marks'].get('attributes', {}), stratum_questions(web))
         if sel_counts:
             sel['count_questions'] = sel_counts
+        # a protein-set question whose background is the whole reviewed proteome (its N, and each set's size, count proteins of it)
+        for a in site.get('analyses') or []:
+            sp = (sel.get('protein_sets') or {}).get(a.get('id'))
+            if (
+                sp
+                and a.get('whole_universe')
+                and a.get('universe') == 'snapshot'
+                and 'of' not in sp
+                and not (a.get('sets') or {}).get('each')
+            ):
+                sp['whole'] = True
     if shards:
         (out / 'data' / 'p').mkdir(parents=True, exist_ok=True)
         for k, recs in shards.items():
@@ -1858,6 +1869,13 @@ def build(site_path: str | Path, out_root: str | Path | None = None, log=print, 
         else ({}, 0)
     )
     data['light_pages'] = light
+    # the current gene symbols of the snapshot's proteins without a mark: a name that is one is that protein's, never another's alias
+    data.pop('absent_genes', None)
+    if listing and fasta.exists():
+        from ..snapshot import parse_fasta_headers as _heads
+
+        on = {r[0] for r in listing}
+        data['absent_genes'] = sorted({h['gene'] for a, h in _heads(fasta).items() if h['gene'] and a not in on})
     # the mutation propensity (website.propensity): per-protein files read when a card opens, and the frequency and oncoprint files
     data.pop('propensity', None)
     if listing and (web.get('propensity') or None):

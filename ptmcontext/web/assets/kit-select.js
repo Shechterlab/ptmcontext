@@ -85,12 +85,16 @@
       (aliasesOf[p.i] ||= []).push(n);
     }
   });
+  // the current gene symbols of the reviewed proteins with no mark here (D.absent_genes): such a word names that protein, so
+  // no other protein's old or alternative symbol answers to it, and no near symbol is suggested for it
+  const ABSENT = new Set((D.absent_genes || []).map((g) => String(g).toUpperCase()));
   // a name: the protein(s) it names, and whether by another name than the gene, accession or entry name
   const lookup = (t) => {
     const ex = protOf(t);
     if (ex) return { ps: ex, via: false };
-    const u = String(t).toUpperCase(),
-      al = byAlias[u] || (norm(u).length >= 3 ? byNorm[norm(u)] : null);
+    const u = String(t).toUpperCase();
+    if (ABSENT.has(u)) return null;
+    const al = byAlias[u] || (norm(u).length >= 3 ? byNorm[norm(u)] : null);
     return al ? { ps: al, via: true } : null;
   };
   const nameOf = (p) => (p.gene ? String(p.gene).split(/[\s;]+/)[0] : p.acc);
@@ -644,7 +648,7 @@
         continue;
       }
       const w = t.toLowerCase();
-      if (P.some((p) => wordHits(p, w))) out.words.push(w);
+      if (!ABSENT.has(t.toUpperCase()) && P.some((p) => wordHits(p, w))) out.words.push(w);
       else out.unmatched.push(t);
     }
     // a list that names proteins: its other plain words are names with no marked protein, not filters on the names
@@ -660,6 +664,7 @@
       out.unmatched = [];
     }
     [...out.unmatched, ...out.absent].forEach((w) => {
+      if (ABSENT.has(w.toUpperCase())) return;
       const n = nearSymbols(w);
       if (n.length) out.typos[w] = n.map((p) => [p.i, nameOf(p)]);
     });
