@@ -138,7 +138,7 @@
   const SITE_Q = ['disorder', 'motif', 'sticker_context_5_idr', 'idr_charge'];
   function sitesBlock(L) {
     const n = L.prots.length,
-      open = `<p class="actions"><a class="btn small" href="${esc(K.link('overview'))}">Open these ${int(n)} proteins in the Overview ›</a></p>`;
+      open = `<p class="actions"><a class="btn small" href="${esc(K.link('overview'))}">Open ${n === 1 ? 'this protein' : `these ${int(n)} proteins`} in the Overview ›</a></p>`;
     const head = `<h3>At the sites</h3>`;
     if (!K.sel.active()) return '';
     if (!K.sel.testable())

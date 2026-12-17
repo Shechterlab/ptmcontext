@@ -867,7 +867,7 @@
     return { svg: s, H, ml, pw, cw, y0, rowH };
   }
   const oncoNote = (o) =>
-    `The ${int(o.top.length)} ${esc(W.marks)} with the most changed TCGA tumors, out of ${int(o.nSites)} with at least one${
+    `The ${esc(K.plural(o.top.length, W.mark, W.marks))} with the most changed TCGA tumors, out of ${int(o.nSites)} with at least one${
       M.group ? ` in ${esc(M.group)}` : ''
     }. Each column is a tumor; the bar above it is its coding calls per Mb (capped at 40), and the dashed line is the hypermutated threshold. ${
       hyper()
@@ -1690,8 +1690,9 @@
   function testedNote(l) {
     const { s, rows, g } = l,
       n = int(rows.length);
-    if (g) return `Tested: ${n} ${esc(W.marks)} with a test for fewer ${esc(s.unit?.[1] || 'variants')} than expected.`;
-    return `Tested: ${n} ${esc(W.marks)} changed in at least one ${esc(s.unit?.[0] || 'sample')}.`;
+    const mk = esc(rows.length === 1 ? W.mark : W.marks);
+    if (g) return `Tested: ${n} ${mk} with a test for fewer ${esc(s.unit?.[1] || 'variants')} than expected.`;
+    return `Tested: ${n} ${mk} changed in at least one ${esc(s.unit?.[0] || 'sample')}.`;
   }
   const fewRows = (l) => !!K.few?.active(l.n) && l.rows.length > 0 && l.rows.length <= K.few.MAX;
   function rankSection(l) {
@@ -2003,7 +2004,7 @@
       f = clinvarSvg(g, LIGHT, 720);
     return K.figureFrame({
       title: 'ClinVar pathogenic variants',
-      sub: `${K.sel.describe() || 'every ' + W.mark}: ${int(g.nSites)} ${W.marks}, ${int(g.nVar)} variants`,
+      sub: `${K.sel.describe() || 'every ' + W.mark}: ${K.plural(g.nSites, W.mark, W.marks)}, ${int(g.nVar)} variants`,
       body: `<g transform="translate(20,0)">${f.svg}</g>`,
       bodyH: f.H,
       W: 760,
@@ -2123,7 +2124,7 @@
       nNone = m.rows.filter((r) => r.y == null).length;
     const nScored = nUp + nDn + nZero,
       nQ = m.rows.filter((r) => r.q != null || r.ql != null).length;
-    const line = `${int(m.n)} ${esc(W.marks)}, ${int(nScored)} with a score (${int(nQ)} of them with a q, the sites of the ranked tables): ${int(nUp)} above 0 (${int(ringUp)} with q &lt; 0.05), ${int(nDn)} below${m.germ ? ` (${int(m.nFewer)} with q &lt; 0.05)` : ''}, ${int(nZero)} at 0. The other ${int(nNone)} have no stored test and are drawn at 0.`;
+    const line = `${esc(K.plural(m.n, W.mark, W.marks))}, ${int(nScored)} with a score (${int(nQ)} of them with a q, the sites of the ranked tables): ${int(nUp)} above 0 (${int(ringUp)} with q &lt; 0.05), ${int(nDn)} below${m.germ ? ` (${int(m.nFewer)} with q &lt; 0.05)` : ''}, ${int(nZero)} at 0. The other ${int(nNone)} have no stored test and are drawn at 0.`;
     const body =
       `<section class="mu-card"><h3>All sites as a chart</h3><div class="mu-top mu-end">${K.expBar(['pdf', 'svg', 'png', 'tsv'], 'muwf', 'all sites as a chart', 'propensity')}</div>` +
       `<div class="mu-bar">${zoom}</div>` +
@@ -2212,7 +2213,7 @@
     } else {
       const o = onco();
       if (!o) return page('', note + bar + `<div class="mu-skel" role="status">${K.loading('Loading…')}</div>`);
-      line = `The ${int(o.top.length)} ${esc(W.marks)} with the most changed tumors, out of ${int(o.nSites)} changed in at least one tumor${M.group ? ` of ${esc(cancerName(M.group))}` : ''}; hypermutated tumors are ${hyper() ? 'included' : 'left out'}. This counts sites with a change, a different set from the tested sites of the ranked tables.`;
+      line = `The ${esc(K.plural(o.top.length, W.mark, W.marks))} with the most changed tumors, out of ${int(o.nSites)} changed in at least one tumor${M.group ? ` of ${esc(cancerName(M.group))}` : ''}; hypermutated tumors are ${hyper() ? 'included' : 'left out'}. This counts sites with a change, a different set from the tested sites of the ranked tables.`;
       if (!o.top.length)
         body = `<p class="muted">No ${esc(W.mark)} of the selection has a tumor with a change${hyper() ? '' : ' (hypermutated tumors left out)'}.</p>`;
       else {
@@ -2355,7 +2356,7 @@
       f = waterfallSvg(m, LIGHT, 720);
     return K.figureFrame({
       title: 'Changes vs expected of the sites',
-      sub: `${K.sel.describe() || 'every ' + W.mark}: ${int(m.n)} ${W.marks}, ${m.s.long || m.s.label}`,
+      sub: `${K.sel.describe() || 'every ' + W.mark}: ${K.plural(m.n, W.mark, W.marks)}, ${m.s.long || m.s.label}`,
       body: `<g transform="translate(20,0)">${f.body}${f.labels}</g>`,
       bodyH: f.H,
       W: 760,
@@ -2404,7 +2405,7 @@
       f = oncoprintSvg(o, ONC_LIGHT, 720, ['#2a78d6', '#eb6834']);
     return K.figureFrame({
       title: 'Top TCGA sites',
-      sub: `${K.sel.describe() || 'every ' + W.mark}: ${int(o.top.length)} ${W.marks}, ${int(o.cols.length)} tumors`,
+      sub: `${K.sel.describe() || 'every ' + W.mark}: ${K.plural(o.top.length, W.mark, W.marks)}, ${int(o.cols.length)} tumors`,
       body: `<g transform="translate(20,0)">${f.svg}</g>`,
       bodyH: f.H,
       W: 760,

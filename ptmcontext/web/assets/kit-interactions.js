@@ -2130,9 +2130,18 @@
       `within each protein it is ${esc(fx2(effOf(mh)))} (q ${esc(fq(mh.q))}).</p>`
     );
   }
+  // a tile that reads the same as an earlier one (its tag aside) is left out: one row, not two with the same numbers
+  function distinctTiles(b) {
+    const seen = new Set();
+    return b.tiles.filter((t) => {
+      const k = statTile({ ...t, tag: '' });
+      return !seen.has(k) && !!seen.add(k);
+    });
+  }
   function tilesHtml(b) {
+    const tiles = distinctTiles(b);
     return (
-      `${b.sub ? `<p class="muted small">${esc(b.sub)}</p>` : ''}<div class="ix-hls">${b.tiles.map(statTile).join('')}</div>` +
+      `${b.sub ? `<p class="muted small">${esc(b.sub)}</p>` : ''}<div class="ix-hls">${tiles.map(statTile).join('')}</div>` +
       (b.pooled && !selOn() ? pooledLine(b) : '')
     );
   }
@@ -2240,7 +2249,7 @@
           );
         })
         .join('') +
-      `</tbody></table></div><p class="muted small">${int(list.length)} ${esc(W.marks)} in contact with RNA or DNA in at least one structure, closest first${
+      `</tbody></table></div><p class="muted small">${esc(K.plural(list.length, W.mark, W.marks))} in contact with RNA or DNA in at least one structure, closest first${
         s.all || list.length <= limit ? '' : `; the first ${int(limit)} are shown`
       }. ${esc(b.note || '')}</p>` +
       (list.length > limit
@@ -2436,6 +2445,22 @@
       z = fxn(v[v.length - 1]);
     return a === z ? a + '×' : `${a}–${z}×`;
   };
+  // the rows a forest tile quotes: the page's answer rows among the block's, else its first six
+  function tileRows(pg, b) {
+    const inAnswer = (b.rows || []).filter((r) =>
+      (pg.answer?.rows || []).some((x) => x.analysis === r.analysis && x.category === r.category)
+    );
+    return inAnswer.length ? inAnswer : b.rows.slice(0, 6);
+  }
+  // a tile that quotes the same tests as an earlier tile of the page is left out (one tile, not two with the same rows)
+  function tileSig(pg, sec) {
+    const b = sec.blocks[Math.min(sec.tile ?? 0, sec.blocks.length - 1)];
+    if (b.kind !== 'forest' || !ready()) return null;
+    return tileRows(pg, b)
+      .map((r) => `${r.analysis}:${r.category}`)
+      .sort()
+      .join('|');
+  }
   function tileBody(pg, sec) {
     const b = sec.blocks[Math.min(sec.tile ?? 0, sec.blocks.length - 1)];
     if (!ready() && !['text', 'example', 'pointer'].includes(b.kind)) return loading();
@@ -2443,10 +2468,7 @@
       case 'forest': {
         // the rows the page's answer line and its highlights use (the rest of the block's rows are behind the tile), so a
         // tile quotes the same rows and counts as they do; a page with no answer line shows the block's first six
-        const inAnswer = (b.rows || []).filter((r) =>
-            (pg.answer?.rows || []).some((x) => x.analysis === r.analysis && x.category === r.category)
-          ),
-          pickR = inAnswer.length ? inAnswer : b.rows.slice(0, 6),
+        const pickR = tileRows(pg, b),
           rs = rowsFor(pickR, b.method || 'mantel_haenszel')
             .map(shown)
             .filter(Boolean),
@@ -2576,8 +2598,14 @@
               return [...rolled].map(([k, v]) => `${esc(k)} <b>${int(v.size)}</b>`).join(' · ');
             })()
           : '';
+        const unit = sec.sub || (t.key === 'residue' ? W.marks : t.key === 'protein' ? 'proteins' : 'rows');
         return `<p class="ix-big"><b>${int(n)}</b> <span>${esc(
-          sec.sub || (t.key === 'residue' ? W.marks : t.key === 'protein' ? 'proteins' : 'rows')
+          n === 1
+            ? unit
+                .replace(W.marks, W.mark)
+                .replace(/^(protein|complex)(e?s)\b/, '$1')
+                .replace(/^rows\b/, 'row')
+            : unit
         )}</span></p>${groups ? `<p class="small">${groups}</p>` : ''}`;
       }
       case 'bars': {
@@ -2617,7 +2645,7 @@
         );
       }
       case 'tiles':
-        return `<div class="trows ix-stiles">${b.tiles
+        return `<div class="trows ix-stiles">${distinctTiles(b)
           .slice(0, 2)
           .map((t) => {
             const r = shown(rowsFor([t.row], 'mantel_haenszel')[0]);
@@ -2675,9 +2703,6 @@
   }
   function highlightValue(h) {
     if (h.rows && h.rows.length) {
-      // a selection under the test minimums ran no test: say so, not "n.s." with no q
-      if (selOn() && ready() && !testable())
-        return ['Not tested', 'ns', `needs ${K.sel.MIN.proteins}+ proteins and ${K.sel.MIN.marks}+ ${W.marks}`];
       const rs = rowsFor(h.rows, 'mantel_haenszel').map(shown).filter(Boolean),
         d = rs.filter((r) => dirOf(r) === 'more' || dirOf(r) === 'less');
       // a tile of several tests quotes the significant ones only, and says how many of them that is
@@ -2686,7 +2711,7 @@
         d.length ? range(d) : 'n.s.',
         d.length && d.every((r) => dirOf(r) === 'more') ? 'more' : d.length ? 'less' : 'ns',
         d.length
-          ? `${rs.length > 1 ? `${int(d.length)} of ${int(rs.length)} tests differ · ` : ''}q ${d.length > 1 && !fq(qmax).startsWith('<') ? '≤ ' : ''}${fq(qmax)}`
+          ? `q ${d.length > 1 && !fq(qmax).startsWith('<') ? '≤ ' : ''}${fq(qmax)}`
           : `${rs.length > 1 ? `none of ${int(rs.length)} tests differ` : 'q'}${rs.length > 1 ? '' : ' ' + fq(rs[0]?.q)}`,
       ];
     }
@@ -2731,8 +2756,10 @@
     return ms.length && ms.every((m) => m && m[1] === ms[0][1]) ? `among ${ms[0][1]} measured` : '';
   }
   function highlightsHtml(pg) {
-    if (!pg.highlights.length) return '';
-    return `<div class="ix-hls">${pg.highlights
+    // a selection under the test minimums ran no test: its tests' tiles are left out (the answer line says why)
+    const hls = pg.highlights.filter((h) => !(h.rows?.length && selOn() && ready() && !testable()));
+    if (!hls.length) return '';
+    return `<div class="ix-hls">${hls
       .map((h) => {
         const [v, d, note] = highlightValue(h);
         return (
@@ -2760,6 +2787,20 @@
       })
       .join('')}</div>`;
   }
+  // the selection in words, with the search words that matched nothing left out (as the chip leaves them out)
+  function selName() {
+    const d = K.sel.describe(),
+      c = K.sel.compute?.() || {},
+      bad = new Set([...(c.unresolved || []), ...(c.q?.absent || [])].map((x) => String(x).toLowerCase()));
+    if (!bad.size || !S.q || !d.startsWith(S.q)) return d;
+    const kept = S.q
+      .split(/(\s+)/)
+      .filter((t) => !bad.has(t.toLowerCase()))
+      .join('')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return (kept + d.slice(S.q.length)).replace(/^;\s*/, '');
+  }
   function selLine() {
     if (!selOn() || !SD()) return '';
     const byP = K.sel.selectedCountByProtein(),
@@ -2773,9 +2814,9 @@
         )
         .join('');
     if (K.sel.loading?.())
-      return `<p class="sel-lead">Your selection: ${esc(K.sel.describe())} · ${esc(K.sel.loadingText())}</p>`;
+      return `<p class="sel-lead">Your selection: ${esc(selName())} · ${esc(K.sel.loadingText())}</p>`;
     return (
-      `<p class="sel-lead">Your selection: ${esc(K.sel.describe())} · <b>${int(K.sel.nMarks())}</b> ${esc(marksWord(K.sel.nMarks()))} on <b>${int(K.sel.nProteins())}</b> protein${K.sel.nProteins() === 1 ? '' : 's'}</p><div ` +
+      `<p class="sel-lead">Your selection: ${esc(selName())} · <b>${int(K.sel.nMarks())}</b> ${esc(marksWord(K.sel.nMarks()))} on <b>${int(K.sel.nProteins())}</b> protein${K.sel.nProteins() === 1 ? '' : 's'}</p><div ` +
       `class="ppills">${pills}</div>`
     );
   }
@@ -2913,6 +2954,7 @@
         {
           id: 'protein',
           title: 'Whole protein',
+          once: c.acc,
           sum: lead(plain(whole.replace(/<span class="flabel">.*?<\/span>/, ''))),
           body: whole,
         },
@@ -2952,6 +2994,13 @@
 
   // ---- the page, a section alone, and the Overview's question --------------------------------------------------------
   function hub(pg) {
+    const seenTiles = new Map();
+    pg.groups.forEach((g) =>
+      g.sections.forEach((s) => {
+        const sig = !s.place || s.place === 'tile' ? tileSig(pg, s) : null;
+        if (sig && !seenTiles.has(sig)) seenTiles.set(sig, s.id);
+      })
+    );
     const top = pg.sections.filter((s) => s.place === 'top'),
       links = pg.sections.filter((s) => s.place === 'link');
     return (
@@ -2969,7 +3018,11 @@
         : '') +
       pg.groups
         .map((g) => {
-          const ts = g.sections.filter((s) => !s.place || s.place === 'tile');
+          const ts = g.sections.filter((s) => {
+            if (s.place && s.place !== 'tile') return false;
+            const sig = tileSig(pg, s);
+            return !sig || seenTiles.get(sig) === s.id;
+          });
           return ts.length
             ? K.fold(
                 `ixg-${esc(g.name.replace(/\W+/g, '-').toLowerCase())}`,

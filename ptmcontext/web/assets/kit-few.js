@@ -19,10 +19,23 @@
   const ALL = { on: false, q: null };
   const isAll = () => ALL.on && ALL.q === K.S?.q;
   const active = (n) => !!K.sel?.active() && n > 0 && (!K.sel.testable() || n <= MAX);
-  function siteHtml(s) {
-    const secs = (s.sections || []).filter((x) => x.body),
+  const plain = (h) =>
+    String(h)
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  // a section whose `once` key was shown on an earlier site is not shown again (a protein's own line, per protein)
+  function siteHtml(s, seen) {
+    const secs = (s.sections || []).filter((x) => {
+        if (!x.body) return false;
+        if (x.once == null) return true;
+        if (seen.has(x.once)) return false;
+        seen.add(x.once);
+        return true;
+      }),
       have = new Set(secs.map((x) => x.id)),
       chips = (s.facts || [])
+        .filter((f) => !f.to || have.has(f.to) || !(s.sections || []).some((x) => x.id === f.to && x.once != null))
         .map((f) =>
           f.to && have.has(f.to)
             ? `<button type="button" class="chip-btn few-chip" data-open-fold="${esc(fid(s, f.to))}">${f.text}</button>`
@@ -32,13 +45,14 @@
     return (
       `<div class="few-site"><p class="few-head">${s.head}</p>${chips ? `<div class="few-facts">${chips}</div>` : ''}` +
       (secs.length
-        ? `<div class="few-secs">${secs.map((x) => K.fold(fid(s, x.id), esc(x.title), esc(x.sum || ''), x.body, !!x.open)).join('')}</div>`
+        ? `<div class="few-secs">${secs.map((x) => K.fold(fid(s, x.id), esc(x.title), x.sum && x.sum !== plain(x.body) ? esc(x.sum) : '', x.body, !!x.open)).join('')}</div>`
         : '') +
       '</div>'
     );
   }
   function html(o) {
     const sites = o.sites || [],
+      once = new Set(),
       total = sites.length + (o.more || 0);
     const toggle =
       o.expand && total > MAX
@@ -55,7 +69,7 @@
           : '') +
       (o.lead || '') +
       (o.legend ? `<p class="muted small">${o.legend}</p>` : '') +
-      sites.map(siteHtml).join('') +
+      sites.map((s) => siteHtml(s, once)).join('') +
       '</section>'
     );
   }

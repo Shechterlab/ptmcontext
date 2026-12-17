@@ -702,14 +702,13 @@
     const sw = matchMedia('(max-width: 700px)').matches ? K.variantSwitch() : '';
     return sw ? `<div class="rail-variant">${sw}</div>` : '';
   };
+  const besidePage = () => pinned() && matchMedia('(min-width: 1100px)').matches;
   function filtersTab() {
     M.need();
     const gs = groups();
     return (
-      `<div class="rail-sel">${
-        bar() ||
-        `<span>All <b>${int(D.counts.marks)}</b> ${esc(W.marks)} on <b>${int(D.counts.proteins)}</b> proteins</span>`
-      }</div>${phoneVariant()}${savedHtml()}` +
+      // pinned beside the page, the selection bar is in view and the sidebar does not repeat it; in the drawer it covers the bar
+      `${besidePage() ? '' : `<div class="rail-sel">${bar() || `<span>All <b>${int(D.counts.marks)}</b> ${esc(W.marks)} on <b>${int(D.counts.proteins)}</b> proteins</span>`}</div>`}${phoneVariant()}${savedHtml()}` +
       gs
         .map((g, gi) => {
           const keys = keysOf(g),

@@ -3348,10 +3348,10 @@ website:                  # the look and words of the website (ptmc web); layout
       highlights:
         - {share: {table: string, of: partner_accession, flag: partner_marked}, label: of their partners are methylated (22% of human proteins), tag: Protein partners, section: ixs-partners, glyph: protein}
         - {rows: [{analysis: crosslink, category: capri_adj_peptide_among_measured}, {analysis: crosslink, category: pclap_peptide_among_measured}, {analysis: crosslink, category: rbdmap_peptide_among_measured}, {analysis: crosslink, category: rbrid_residue_among_measured}],
-           label: in RNA-bound peptides and residues, tag: RNA · in living cells, section: ixs-cells, glyph: rna}
+           label: in RNA-bound peptides and residues, tag: RNA-bound · in living cells, section: ixs-cells, glyph: rna}
         - {rows: [{analysis: crosslink, category: dna_crosslink_or_candidate}], label: at DNA-crosslinked residues, tag: DNA · in living cells, section: ixs-cells, glyph: dna}
-        - {rows: [{analysis: crosslink, category: rna_crosslink}], label: at the crosslinked residue itself, tag: RNA · in living cells, section: ixs-cells, glyph: rna}
-        - {counts: [{attribute: nucleic_acid, values: [rna_at]}, {attribute: nucleic_acid, values: [dna_at]}], label: methylarginines in contact with RNA · with DNA, tag: Experimental structures · not tested, section: ix-na, glyph: structure}
+        - {rows: [{analysis: crosslink, category: rna_crosslink}], label: at the crosslinked residue itself, tag: RNA-crosslinked · in living cells, section: ixs-cells, glyph: rna}
+        - {counts: [{attribute: nucleic_acid, values: [rna_at]}, {attribute: nucleic_acid, values: [dna_at]}], label: methylarginines in contact with RNA · with DNA, tag: Experimental structures, section: ix-na, glyph: structure}
       overview:
         section: RNA and DNA binding
         title: Interactions and binding

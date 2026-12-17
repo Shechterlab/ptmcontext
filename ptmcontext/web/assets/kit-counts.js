@@ -166,7 +166,7 @@
     const c = C[id],
       nVals = mine ? v.distinct : c.values.length;
     return (
-      `<b>${int(nVals)}</b> ${esc(c.noun)}${
+      `<b>${int(nVals)}</b> ${esc(nVals === 1 && c.unit ? c.unit[0] : c.noun)}${
         nVals > shown ? ` (the ${shown} with the most ${esc(W.marks)} shown)` : ''
       }` +
       (c.list ? `; <b>${pc(v.multi, v.total)}%</b> of ${mine ? 'your ' : ''}${esc(W.marks)} ${esc(c.two_or_more)}` : '')
