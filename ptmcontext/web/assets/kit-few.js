@@ -25,7 +25,7 @@
       .replace(/\s+/g, ' ')
       .trim();
   // a section whose `once` key was shown on an earlier site is not shown again (a protein's own line, per protein)
-  function siteHtml(s, seen) {
+  function siteHtml(s, seen, n) {
     const secs = (s.sections || []).filter((x) => {
         if (!x.body) return false;
         if (x.once == null) return true;
@@ -43,7 +43,7 @@
         )
         .join('');
     return (
-      `<div class="few-site"><p class="few-head">${s.head}</p>${chips ? `<div class="few-facts">${chips}</div>` : ''}` +
+      `<div class="few-site"><div class="few-top"><p class="few-head">${s.head}</p>${K.few.tools?.(s, n) || ''}</div>${chips ? `<div class="few-facts">${chips}</div>` : ''}` +
       (secs.length
         ? `<div class="few-secs">${secs.map((x) => K.fold(fid(s, x.id), esc(x.title), x.sum && x.sum !== plain(x.body) ? esc(x.sum) : '', x.body, !!x.open)).join('')}</div>`
         : '') +
@@ -69,7 +69,7 @@
           : '') +
       (o.lead || '') +
       (o.legend ? `<p class="muted small">${o.legend}</p>` : '') +
-      sites.map((s) => siteHtml(s, once)).join('') +
+      sites.map((s) => siteHtml(s, once, total)).join('') +
       '</section>'
     );
   }
