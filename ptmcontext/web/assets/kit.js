@@ -705,7 +705,8 @@
     return cat && /^#overview\//.test(home) ? link('overview', id, { term: cat }) : home;
   };
   let shown = null; // the address the page is drawn for (onNav skips a change to it)
-  function writeHash(push) {
+  // the address the state in S writes
+  function hashNow() {
     const p = selParams();
     if (S.view === 'method') {
       if (S.a) p.set('a', S.a);
@@ -716,8 +717,20 @@
 
     if (S.view === 'network' && S.nf) p.set('nf', S.nf);
     (K.hashOut || []).forEach((f) => f(p)); // a module's own parameters for this page's address only (the open sections)
-    const h = '#' + S.view + (S.arg ? '/' + pathOf(S.view, S.arg) : '') + (p.toString() ? '?' + p : '');
-    if (h !== location.hash) (push ? history.pushState : history.replaceState).call(history, null, '', h);
+    return '#' + S.view + (S.arg ? '/' + pathOf(S.view, S.arg) : '') + (p.toString() ? '?' + p : '');
+  }
+  K.hashNow = hashNow;
+  let pushes = 0;
+  function writeHash(push) {
+    const h = hashNow();
+    // a new entry remembers the address it came from: Undo to that address goes back one entry (K.undoable)
+    if (h !== location.hash)
+      (push ? history.pushState : history.replaceState).call(
+        history,
+        push ? { ptmcFrom: location.hash, ptmcSeq: ++pushes } : null,
+        '',
+        h
+      );
     shown = location.hash; // the page shows this address: Back to an earlier one draws that one again
   }
   const go = (view, extra = {}) => {
@@ -836,12 +849,14 @@
         ? `<button type="button" class="btn small filter-btn${nf ? ' on' : ''}" data-rail-open="filters" ` +
           `title="Open the filters: narrow every page to the ${esc(W.marks)} that match">${K.ACT.filters}${nf ? ` <span class="badge">${nf}</span>` : ''}</button>`
         : '';
+    const saved = K.sel?.savedMenu?.() || ''; // after Clear all, the saved selections stay one click away
     const hs = K.hl?.summary?.() || ''; // "Highlighted: FUS, TAF15 +1 ×", only while something is highlighted
     $('#scope').innerHTML =
       fbtn +
       hs +
       (bar ||
         `<span>All <b>${int(D.counts.marks)}</b> ${esc(W.marks)} on <b>${int(D.counts.proteins)}</b> proteins</span>` +
+          (saved ? `<span class="sel-tools">${saved}</span>` : '') +
           (ex && !hs ? `<span class="scope-hint">` + `Try</span>${ex}` : ''));
   }
   // the pages that follow the selection: the Overview, the tables, the disordered regions and the interaction pages
@@ -6375,16 +6390,30 @@
       el.hidden = true;
     }, 8000);
   }
-  // the selection as it is now, and a toast that puts it back
+  // the selection as it is now (the whole address), and a toast that puts it back. When the entry before the current one is
+  // that address, Undo goes back to it; otherwise it writes the address as a new entry.
   K.undoable = (text) => {
-    const was = { q: S.q, f: JSON.parse(JSON.stringify(S.f)), view: S.view, arg: S.arg };
-    return () =>
+    const was = hashNow();
+    return () => {
+      const now = location.hash,
+        mine = history.state;
       toast(text, () => {
-        Object.assign(S, was);
+        if (location.hash === now && mine?.ptmcFrom === was && history.state?.ptmcSeq === mine.ptmcSeq) {
+          addEventListener(
+            'popstate',
+            () => {
+              committed = S.q;
+            },
+            { once: true }
+          );
+          history.back();
+          return;
+        }
+        if (location.hash !== was) history.pushState(null, '', was);
+        onNav();
         committed = S.q;
-        writeHash(true);
-        render();
       });
+    };
   };
   K.toast = toast;
   // a search that names one protein (and nothing else) opens it; "GENE <site>" opens the site's card

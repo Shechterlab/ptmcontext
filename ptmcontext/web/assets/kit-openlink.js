@@ -111,6 +111,22 @@
       K.landOn?.(() => document.getElementById(id));
     }
   });
+  // ids in open= that the page no longer has (a filter took their section away) leave the address once the page has settled:
+  // a copied link and a saved selection do not carry them. The address is rewritten in place, not as a new entry.
+  let prune = 0;
+  const settled = () => !K.inflight() && !K.sel?.loading?.() && !document.querySelector('#view .ld');
+  const dropGone = (tries) => {
+    clearTimeout(prune);
+    prune = setTimeout(() => {
+      if (!Object.keys(want).length || key !== pageKey()) return;
+      if (!settled() && tries < 8) return dropGone(tries + 1);
+      const gone = Object.keys(want).filter((id) => !document.getElementById(id));
+      if (!gone.length) return;
+      gone.forEach((id) => delete want[id]);
+      K.writeHash(false);
+    }, 600);
+  };
+  (K.afterRender ||= []).push(() => dropGone(0));
   document.addEventListener(
     'click',
     () => {

@@ -73,7 +73,7 @@ console.log(JSON.stringify(res));"""
 def test_an_old_fold_id_in_the_address_opens_the_renamed_group():
     script = f"""
 global.window = {{}}; global.HTMLDetailsElement = class {{}};
-global.document = {{ addEventListener: () => {{}}, querySelectorAll: () => dom, getElementById: () => null }};
+global.document = {{ addEventListener: () => {{}}, querySelector: () => null, querySelectorAll: () => dom, getElementById: () => null }};
 const mk = (id, open) => Object.assign(new HTMLDetailsElement(), {{ id, open }});
 let dom = [];
 const K = {{ S: {{ view: 'interactions', arg: '' }}, folds: {{}}, paramsIn: [], hashOut: [], afterRender: [], writeHash: () => {{}} }};
@@ -98,7 +98,7 @@ const mk = (id, open, parent) => {{
 }};
 const outer = mk('g-outer', false), group = mk('g-structure', false, outer), fold = mk('p-struct', false, group), other = mk('p-cons', false, outer);
 const dom = [outer, group, fold, other];
-global.document = {{ addEventListener: () => {{}}, querySelectorAll: () => dom, getElementById: (id) => dom.find((d) => d.id === id) || null }};
+global.document = {{ addEventListener: () => {{}}, querySelector: () => null, querySelectorAll: () => dom, getElementById: (id) => dom.find((d) => d.id === id) || null }};
 const K = {{ S: {{ view: 'protein', arg: 'P62805' }}, folds: {{}}, paramsIn: [], hashOut: [], afterRender: [], writeHash: () => {{}}, landOn: (f) => (K.landed = f().id) }};
 eval(require('fs').readFileSync({json.dumps(str(ASSETS / 'kit-openlink.js'))}, 'utf8')); window.PTMC_MODULES.forEach(m => m(K));
 K.paramsIn.forEach(f => f(new URLSearchParams('open=p-struct')));
