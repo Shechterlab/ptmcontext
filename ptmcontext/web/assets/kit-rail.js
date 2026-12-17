@@ -195,11 +195,10 @@
   // the bar's actions sit in a "⋯" menu at its right end; Clear all stays beside it as its own small button
   function toolsHtml() {
     const item = (html) => html.replace(/<(button|a)\b/g, '<$1 role="menuitem" tabindex="-1"');
-    const items =
-      (K.selTools || [])
-        .filter((f) => f !== K.listLink) // Save and Test this list sit in the bar itself
-        .map((f) => item(f()))
-        .join('') + item(`<button class="btn small" type="button" data-sel-copy>Copy link</button>`);
+    const items = (K.selTools || [])
+      .filter((f) => f !== K.listLink) // Save and Test this list sit in the bar itself
+      .map((f) => item(f()))
+      .join('');
     return (
       (K.selEffect ? `<span class="sel-effect" title="${esc(K.selEffect())}">${esc(K.selEffect())}</span>` : '') +
       `<span class="sel-tools">${savedMenu()}<button class="btn small" type="button" aria-live="polite" data-sel-share title="Copy a link that opens this ` +
@@ -233,12 +232,8 @@
     const { btn, pop } = menuEls();
     if (!btn || pop.hidden) return;
     if (e.target.closest('[data-sel-menu], [data-sel-save]')) return; // Save, in the bar, opens its field in this menu
-    // Copy link stays open so that its confirmation can be read; it closes with the text's reset
     // (Save replaces the menu's items with its field, so its own button is no longer in the menu when this runs)
-    if (
-      (pop.contains(e.target) || !e.target.isConnected) &&
-      e.target.closest('[data-sel-copy], [data-sel-save], [data-sel-save-form]')
-    )
+    if ((pop.contains(e.target) || !e.target.isConnected) && e.target.closest('[data-sel-save], [data-sel-save-form]'))
       return;
     menuSet(false, false);
   });
@@ -1141,11 +1136,20 @@
           back = el.closest('.drow') && S.view === 'overview' && S.arg;
         if (row) K.rememberScroll?.();
         if (back) S.arg = '';
+        const undo = K.undoable?.('Filter changed.');
         toggle(el.dataset.f, el.dataset.v);
+        undo?.();
         if (row || back) scrollTo(0, 0); // at once, never animated: the page is redrawn under it, which would stop a smooth scroll short (and reduced motion asks for none)
       },
     ],
-    ['[data-sel-clear]', (el) => setFilter(el.dataset.selClear, [])],
+    [
+      '[data-sel-clear]',
+      (el) => {
+        const undo = K.undoable?.('Filter removed.');
+        setFilter(el.dataset.selClear, []);
+        undo?.();
+      },
+    ],
     [
       '[data-sel-clear-q]',
       () => {
@@ -1160,24 +1164,14 @@
     [
       '[data-sel-drop-term]',
       (el) => {
+        const undo = K.undoable?.('Search term removed.');
         dropTerm(el.dataset.selDropTerm);
         K.writeHash(true);
         K.render();
+        undo?.();
       },
     ],
     ['[data-sel-clear-all]', () => clearAll()],
-    [
-      '[data-sel-copy]',
-      (el) => {
-        navigator.clipboard?.writeText(`${location.href}\n${summary()}`).then(() => {
-          el.textContent = 'Link and description copied';
-          setTimeout(() => {
-            el.textContent = 'Copy link';
-            menuSet(false, false);
-          }, 1600);
-        });
-      },
-    ],
     [
       '[data-sel-share]',
       (el) => {
@@ -1210,9 +1204,11 @@
       '[data-fgroup-clear]',
       (el, e) => {
         e.preventDefault();
+        const undo = K.undoable?.('Filters cleared.');
         keysOf(groups()[+el.dataset.fgroupClear]).forEach((k) => delete S.f[k]);
         K.writeHash(true);
         K.render();
+        undo?.();
       },
     ],
     [
@@ -1238,14 +1234,25 @@
     [
       '[data-saved-del]',
       (el) => {
-        const list = savedList();
-        list.splice(+el.dataset.savedDel, 1);
-        try {
-          localStorage.setItem(`ptmc-saved-${D.site.id}`, JSON.stringify(list));
-        } catch (e) {
-          /* */
-        }
+        const list = savedList(),
+          at = +el.dataset.savedDel,
+          [gone] = list.splice(at, 1);
+        const keep = (l) => {
+          try {
+            localStorage.setItem(`ptmc-saved-${D.site.id}`, JSON.stringify(l));
+          } catch (e) {
+            /* */
+          }
+        };
+        keep(list);
         rail();
+        if (gone)
+          K.toast?.('Saved selection deleted.', () => {
+            const l = savedList();
+            l.splice(Math.min(at, l.length), 0, gone);
+            keep(l);
+            K.render();
+          });
       },
     ],
     [
@@ -1351,7 +1358,10 @@
   );
   document.addEventListener('change', (e) => {
     const k = e.target.dataset?.fsel;
-    if (k != null) setFilter(k, e.target.value ? [e.target.value] : []);
+    if (k == null) return;
+    const undo = K.undoable?.('Filter changed.');
+    setFilter(k, e.target.value ? [e.target.value] : []);
+    undo?.();
   });
   document.addEventListener(
     'toggle',
@@ -1387,6 +1397,6 @@
       true
     )
   );
-  Object.assign(M, { bar, savedList, summary });
+  Object.assign(M, { bar, savedList, savedMenu, summary });
   Object.assign(K, { watchSections, rail });
 });

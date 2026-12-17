@@ -1649,9 +1649,9 @@
       .filter(([, v]) => v && v.length)
       .map(([k, v]) => k + '~' + v.map(enc).join('|'))
       .join(';');
-  // a hand-edited or stale link: malformed parts and keys this site does not have are dropped
+  // a hand-edited or stale link: malformed parts and keys this site does not have are dropped (named in `gone`)
   // the filters a link's f= holds; unknown keys are dropped
-  function decodeF(s) {
+  function decodeF(s, gone) {
     const f = {};
     String(s || '')
       .split(';')
@@ -1659,7 +1659,10 @@
       .forEach((part) => {
         const [k0, v] = part.split('~'),
           k = k0 && dec(k0);
-        if (!k || !v || !validKey(k)) return;
+        if (!k || !v || !validKey(k)) {
+          if (k && gone) gone.push(k);
+          return;
+        }
         const vals = v
           .split('|')
           .map(dec)
@@ -1668,9 +1671,52 @@
       });
     return f;
   }
+  // what a link's f= left out, and whether its values are still to be checked against the marks' data
+  let dropped = [],
+    vetting = false;
   function decode(s) {
-    S.f = decodeF(s);
+    S.f = decodeF(s, (dropped = []));
+    vetting = dropped.length > 0 || Object.keys(S.f).length > 0;
   }
+  // a filter's value that this site's data has (any value is taken where the data does not say: a pattern, a module's kind)
+  const valueSets = {};
+  function valueKnown(key, v) {
+    const [kind, id] = key.split(':');
+    if (kind === 'a') return !SD.classes[id] || SD.classes[id].includes(v);
+    if (kind === 't') return !SD.attributes[id] || SD.attributes[id].includes(v);
+    if (kind === 'p') return v === '*' || !setMembers[id] || v in setMembers[id];
+    if (kind === 's') return !A[id]?.scores?.levels || A[id].scores.levels.map(String).includes(String(v));
+    if (kind === 'n') return v !== '' && !isNaN(+v);
+    if (kind === 'r') {
+      const sp = RSPEC(id) || {};
+      if (sp.kind === 'number') return v !== '' && !isNaN(+v);
+      const vals = D.protein_attributes?.values?.[id];
+      if (!vals) return true;
+      valueSets[key] ||= new Set(vals.flatMap((x) => String(x || '').split(sp.separator || '; ')));
+      return valueSets[key].has(v) || v in (sp.values || {});
+    }
+    return true;
+  }
+  // after the address is read and the marks are in: the filters the site does not have are left out of it, in place, and said
+  function vet() {
+    if (!vetting) return;
+    if (!SD) return need();
+    vetting = false;
+    Object.entries(S.f).forEach(([k, vals]) => {
+      const ok = vals.filter((v) => valueKnown(k, v));
+      if (ok.length === vals.length) return;
+      vals.filter((v) => !ok.includes(v)).forEach((v) => dropped.push(`${k}~${v}`));
+      if (ok.length) S.f[k] = ok;
+      else delete S.f[k];
+    });
+    if (!dropped.length) return;
+    const shown = dropped.slice(0, 3).join(', ') + (dropped.length > 3 ? ` and ${dropped.length - 3} more` : '');
+    dropped = [];
+    K.writeHash(false);
+    K.render();
+    K.toast?.(`Not available, left out: ${shown}`);
+  }
+  (K.afterRender ||= []).push(vet);
   // a saved selection's (or any link's) search and filters, from its hash
   function stateOfHash(h) {
     const qs = String(h || '').split('?')[1] || '',
@@ -1736,7 +1782,7 @@
     const undo = K.undoable?.('Selection cleared.');
     S.f = {};
     S.q = '';
-    Object.assign(S, { view: 'overview', arg: '' });
+    if (S.view === 'list') Object.assign(S, { view: 'overview', arg: '' }); // the gene list page is the selection; every other page stays
     K.writeHash(true);
     K.render();
     K.commitQ?.();
