@@ -3200,7 +3200,7 @@ website:                  # the look and words of the website (ptmc web); layout
             include: [{column: evidence_type, in: [rbrid_region, rbrid_residue]}]
           classes:
             rbrid_region: {label: RBR-ID region, mark: box, opacity: 0.18}
-            rbrid_residue: {label: RNA-contact residue (RBR-ID)s, mark: box, opacity: 0.55}
+            rbrid_residue: {label: RNA-contact residues (RBR-ID), mark: box, opacity: 0.55}
           colour: "#7B4FBF"
           colour_dark: "#A98BE0"
         - id: dna_cells
@@ -3286,7 +3286,7 @@ website:                  # the look and words of the website (ptmc web); layout
 
         CAPRI: Panhale et al., Nat Commun 10:2682 (2019), doi:10.1038/s41467-019-10585-3. XL-peptides and ADJ-peptides from the paper's supplementary tables; the adjacent-peptide runs are in PRIDE PXD013338.
 
-        RBR-ID: Oksuz et al., Mol Cell 83:2449 (2023), doi:10.1016/j.molcel.2023.06.012. RNA-contact peptide (RBR-ID)s called from the DIA-NN report of PRIDE PXD035484 (K562 nuclei).
+        RBR-ID: Oksuz et al., Mol Cell 83:2449 (2023), doi:10.1016/j.molcel.2023.06.012. RNA-contact peptides (RBR-ID) called from the DIA-NN report of PRIDE PXD035484 (K562 nuclei).
 
         DNA-crosslinked peptides: Trendel et al., Cell 188:4424 (2025), doi:10.1016/j.cell.2025.04.037. Tables S1 and S2 of the paper (MCF7); underlined letters are the residues the crosslink may sit on.
 
