@@ -3222,10 +3222,9 @@
       `${cap(W.marks)}: ${D.site.name}`,
       ...[
         ...new Set(
-          [
-            ...TRACKS.map(tracksVersion),
-            ...OWN_ROWS.filter((r) => isOn(ownId(r)) && !r.sequence).map(ownVersion),
-          ].filter(Boolean)
+          [...TRACKS.map(tracksVersion), ...OWN_ROWS.filter((r) => isOn(ownId(r)) && !r.sequence).map(ownVersion)]
+            .filter(Boolean)
+            .flatMap((v) => String(v).split('; '))
         ),
       ],
       `UniProt ${p.acc}, retrieved when the page was opened`,
