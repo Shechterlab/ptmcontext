@@ -19,7 +19,7 @@
   const ALL = { on: false, q: null };
   const isAll = () => ALL.on && ALL.q === K.S?.q;
   const active = (n) => !!K.sel?.active() && n > 0 && (!K.sel.testable() || n <= MAX);
-  function siteHtml(s) {
+  function siteHtml(s, n) {
     const secs = (s.sections || []).filter((x) => x.body),
       have = new Set(secs.map((x) => x.id)),
       chips = (s.facts || [])
@@ -30,7 +30,7 @@
         )
         .join('');
     return (
-      `<div class="few-site"><p class="few-head">${s.head}</p>${chips ? `<div class="few-facts">${chips}</div>` : ''}` +
+      `<div class="few-site"><div class="few-top"><p class="few-head">${s.head}</p>${K.few.tools?.(s, n) || ''}</div>${chips ? `<div class="few-facts">${chips}</div>` : ''}` +
       (secs.length
         ? `<div class="few-secs">${secs.map((x) => K.fold(fid(s, x.id), esc(x.title), esc(x.sum || ''), x.body, !!x.open)).join('')}</div>`
         : '') +
@@ -55,7 +55,7 @@
           : '') +
       (o.lead || '') +
       (o.legend ? `<p class="muted small">${o.legend}</p>` : '') +
-      sites.map(siteHtml).join('') +
+      sites.map((s) => siteHtml(s, total)).join('') +
       '</section>'
     );
   }

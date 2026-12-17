@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Selected sites (one or two): a Download in each site's header gives PDF, SVG or PNG of the protein map zoomed to the site and 30 residues each side, with the protein page's rows.
 - Protein page, on the four human explorers: "Disease associations", "Other modifications" and "Sequence" moved into one closed group at the end, "All analyses". Their anchors and `?open=` links still open them, and open the group.
 - Names in a list: a name that is the current gene symbol of a reviewed human protein is that protein's, never another protein's old or alternative name (USP10 is no longer read as USP32). One with no mark in the explorer is listed under "Left out of the list", and gets no "Did you mean" suggestion (ROCK1). The symbols come from the snapshot's FASTA headers, `absent_genes` in the page data.
 - Choosing a suggested filter drops the words left in the search box that name no protein, and says so under the box ("Left out of the search"), in place of an empty selection.
