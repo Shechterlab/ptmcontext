@@ -36,10 +36,10 @@ def test_window_widens_to_a_domain_or_region_within_120_residues():
     assert out[2] == [1, 40]  # the start of the chain
 
 
-def test_credit_lines_take_the_words_a_figure_draws():
+def test_credit_lines_take_the_dois_a_figure_rests_on():
     kit = (ASSETS / 'kit.js').read_text()
-    assert 'function creditLines(words)' in kit and 'usedReferences' in kit
+    assert 'function creditLines(dois)' in kit
     assert "r.type === 'dataset'" in kit
     mp = (ASSETS / 'kit-map.js').read_text()
-    assert 'K.creditStrip(Pd, y, FW, 10.2, 14.5, words)' in mp
-    assert 'if (waveDrawn) key(' in mp and 'extents,' in mp
+    assert 'K.creditStrip(Pd, y, FW, 10.2, 14.5, dois)' in mp
+    assert 'if (waveDrawn) {' in mp and 'extents,' in mp

@@ -3045,6 +3045,34 @@ website:                  # the look and words of the website (ptmc web); layout
       nearest_domain: {table: site, name: nearest_domain_name, ref: nearest_domain_interpro, side: domain_side, distance: domain_edge_distance,
                        url: "https://www.ebi.ac.uk/interpro/entry/InterPro/{ref}/", sides: {N_terminal_to_domain: N-term, C_terminal_to_domain: C-term, inside: inside}}
     map:                   # the protein map: more ways to color the sites, and rows of the release's own evidence
+      cites:                # the references each row rests on (DOIs of the citation file), listed as the data sources of a map export that draws it; a row not listed here makes the export list them all
+        uni_dom: ["10.1093/nar/gkae1010"]
+        regions: ["10.1093/nar/gkae1010"]
+        composition: ["10.1093/nar/gkae1010"]
+        uni_mark: ["10.1093/nar/gkae1010"]
+        variants: ["10.1093/nar/gkae1010"]
+        mutagen: ["10.1093/nar/gkae1010"]
+        ptm: ["10.1093/nar/gkae1010"]
+        charge: ["10.1093/nar/gkae1010"]               # computed from the UniProt sequence
+        hydropathy: ["10.1093/nar/gkae1010"]
+        aromatic: ["10.1093/nar/gkae1010"]
+        residues: ["10.1093/nar/gkae1010"]
+        pdb: ["10.1093/nar/gkab988", "10.1093/nar/gky1114", "10.1093/nar/gkac1077"]   # PDBe-KB, SIFTS, RCSB PDB
+        plddt: ["10.64898/2026.03.27.714458"]
+        "bb:disordered": ["10.1093/nar/gkae969"]
+        "bb:domain": ["10.1093/nar/gkae1082"]
+        "tr:idr": ["10.1093/nar/gkae969", "10.1073/pnas.1304749110", "10.1016/j.bpj.2016.11.3200"]
+        "cf:dense": []
+        "cf:interpro_families": ["10.1093/nar/gkae1082"]
+        "cf:rg": ["10.1093/nar/gkae1010"]
+        "cf:tcga": ["10.1016/j.cels.2018.03.002", "10.1016/j.cell.2018.03.022"]
+        "cf:depmap": ["10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7"]
+        "cf:rna_cells": []            # the sources its items name (sources:)
+        "cf:rbrid": []
+        "cf:dna_cells": []
+        "cf:intact": ["10.1093/nar/gkab1006"]
+        "cf:predicted": ["10.1038/s41594-022-00910-8", "10.1093/nar/gkae413", "10.64898/2026.03.27.714458"]
+        "cf:lower_confidence": []
       combined_marks: {default: folded}   # one "All modifications" block (a thin lane for each modification, the site's own first); the rows of the context marks fold behind it
       default_off: [ptm]                  # the gray live UniProt row (glycosylation, lipidation, cross-links, other) starts off: the Rows menu turns it on
       hover:                # the hovers on the map: a concise card; the rest is on the pinned card and the site card
