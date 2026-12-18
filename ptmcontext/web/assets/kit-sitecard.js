@@ -626,7 +626,7 @@
       f = (key, label, n, src) => ({ key, label, ...(n == null ? {} : { n }), ...(src ? { src } : {}) });
     const nPart = partnerLists(c) ? nPartners(recs) : nTags;
     return [
-      b ? f('badge-' + text(b), text(b)) : null,
+      b ? { key: 'badge', label: EV.title || text(b), word: text(b), ring: / \+ pred\.$/.test(text(b)) } : null,
       nPart
         ? f(
             partnerLists(c) ? 'partners' : 'tags',

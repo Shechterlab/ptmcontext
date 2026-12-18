@@ -26,69 +26,57 @@ const K = {{ esc, int: String, D: {{ site: {{ id: 'x' }}, proteins: [['P1', 'TAR
 eval(require('fs').readFileSync({json.dumps(str(ASSETS / 'kit-fewfig.js'))}, 'utf8')); window.PTMC_MODULES.forEach(m => m(K));
 const sites = [
   {{ key: '0-275', head: '<a href="#"><b>TARDBP</b> R275</a> <span>x</span>', facts: [
-    {{ text: 'Experimental', key: 'badge-Experimental', label: 'Experimental' }},
+    {{ text: 'Experimental', key: 'badge', label: 'Interaction evidence', word: 'Experimental' }},
     {{ text: '2 partners', key: 'partners', label: 'partners', n: 2, src: 'IntAct; Panhale et al. 2019; PRIDE PXD013338' }}, {{ text: 'by a writer' }},
-    {{ text: '7 features nearby', key: 'near', label: 'features nearby', n: 7 }}] }},
+    {{ text: '7 features nearby', key: 'near', label: 'features nearby', n: 7 }}, {{ text: 'whole protein' }}] }},
   {{ key: '1-12', head: '<a href="#"><b>FUS</b> R12</a>', facts: [
+    {{ text: 'Experimental + pred.', key: 'badge', label: 'Interaction evidence', word: 'Experimental + pred.', ring: true }},
     {{ text: '1 partner', key: 'partners', label: 'partners', n: 1 }},
-    {{ text: 'whole protein', key: 'whole', label: 'whole protein' }}] }}];
+    {{ text: '3 solved structures', key: 'structures', label: 'solved structures', n: 3 }},
+    {{ text: '2 features nearby', key: 'near', label: 'features nearby', n: 2 }}] }}];
 {body}"""
     return json.loads(subprocess.run(['node', '-e', script], capture_output=True, text=True, check=True).stdout)
 
 
 @pytest.mark.skipif(not shutil.which('node'), reason='needs Node')
-def test_the_grid_takes_columns_in_chip_order_and_leaves_out_facts_without_a_key():
+def test_the_grid_keeps_the_tabs_column_order_one_evidence_column_and_leaves_out_facts_without_a_key():
     out = _run('console.log(JSON.stringify(K.fewfig.grid(sites)));')
-    assert [c['label'] for c in out['cols']] == ['Experimental', 'partners', 'features nearby', 'whole protein']
-    assert [c['count'] for c in out['cols']] == [False, True, True, False]
-    assert out['rows'][0] == {
-        'label': 'TARDBP R275', 'acc': 'P1', 'pos': 275,
-        'cells': {'badge-Experimental': True, 'partners': 2, 'near': 7},
-        'src': {'partners': 'IntAct; Panhale et al. 2019; PRIDE PXD013338'},
-    }  # fmt: skip
-    assert out['rows'][1]['cells'] == {'partners': 1, 'whole': True}
+    # "solved structures" is first shown by the second site, after the partners it follows there; "whole protein" has no key
+    assert [c['label'] for c in out['cols']] == [
+        'Interaction evidence',
+        'partners',
+        'solved structures',
+        'features nearby',
+    ]
+    assert [c['count'] for c in out['cols']] == [False, True, True, True]
+    assert out['rows'][0]['cells'] == {'badge': {'word': 'Experimental', 'ring': False}, 'partners': 2, 'near': 7}
+    assert out['rows'][1]['cells']['badge'] == {'word': 'Experimental + pred.', 'ring': True}
+    assert out['rows'][0]['src'] == {'partners': 'IntAct; Panhale et al. 2019; PRIDE PXD013338'}
 
 
 @pytest.mark.skipif(not shutil.which('node'), reason='needs Node')
-def test_the_tsv_has_a_row_per_site_a_column_per_fact_and_the_accession_and_position():
+def test_the_tsv_has_a_row_per_site_a_column_per_fact_the_words_and_the_accession_and_position():
     out = _run('console.log(JSON.stringify({ t: K.fewfig.tsv(sites) }));')
     rows = [r.split('\t') for r in out['t'].split('\n')]
     assert rows[0] == [
-        'site',
-        'protein',
-        'position',
-        'Experimental',
-        'partners',
-        'features nearby',
-        'whole protein',
-        'partners source',
-        'data_version',
-        'selection',
-    ]
+        'site', 'protein', 'position', 'Interaction evidence', 'partners', 'solved structures', 'features nearby',
+        'partners source', 'data_version', 'selection',
+    ]  # fmt: skip
     assert rows[1] == [
-        'TARDBP R275',
-        'P1',
-        '275',
-        '1',
-        '2',
-        '7',
-        '0',
-        'IntAct; Panhale et al. 2019; PRIDE PXD013338',
-        'v1',
-        'sel',
-    ]
-    assert rows[2] == ['FUS R12', 'P2', '12', '0', '1', '0', '1', '', 'v1', 'sel']
+        'TARDBP R275', 'P1', '275', 'Experimental', '2', '0', '7', 'IntAct; Panhale et al. 2019; PRIDE PXD013338', 'v1', 'sel',
+    ]  # fmt: skip
+    assert rows[2] == ['FUS R12', 'P2', '12', 'Experimental + pred.', '1', '3', '2', '', 'v1', 'sel']
 
 
 @pytest.mark.skipif(not shutil.which('node'), reason='needs Node')
-def test_the_figure_shades_counts_per_column_and_draws_dots_for_yes_no_and_the_key_says_count_per_column():
+def test_the_figure_shades_counts_per_column_draws_a_dot_and_a_ring_and_the_key_names_them():
     out = _run(
         "const f = K.fewfig.figure('T', sites, 'n'); console.log(JSON.stringify({ svg: f.svg, key: f.key, H: f.H }));"
     )
-    assert out['svg'].count('<circle') == 2  # a dot per yes/no cell
-    assert '>7</text>' in out['svg'] and '>2</text>' in out['svg'] and '>1</text>' in out['svg']
-    assert out['svg'].count('<rect') == 3  # one shaded cell per count
-    assert 'count, per column' in out['key']
+    assert out['svg'].count('<circle') == 2 and 'fill="none"' in out['svg']  # a dot and a ring
+    assert out['svg'].count('<rect') == 5  # one shaded cell per count
+    assert 'count, per column' in out['key'] and '>Experimental</text>' in out['key']
+    assert '>Experimental + pred.</text>' in out['key'] and out['key'].count('<circle') == 2
 
 
 @pytest.mark.skipif(not shutil.which('node'), reason='needs Node')
@@ -104,7 +92,7 @@ def test_the_tabs_hand_over_keyed_facts_and_the_module_is_registered():
 
     assert MODULES.index('kit-fewfig.js') == MODULES.index('kit-few.js') + 1
     inter = (ASSETS / 'kit-interactions.js').read_text()
-    assert "key: 'partners'" in inter and "key: 'near'" in inter and "key: 'whole'" in inter
+    assert "key: 'partners'" in inter and "key: 'near'" in inter and "key: 'whole'" not in inter
     assert 'key: `src-${x.id}`' in (ASSETS / 'kit-sitetable.js').read_text()
     assert 'K.fewfig?.bar(' in (ASSETS / 'kit-few.js').read_text()
 

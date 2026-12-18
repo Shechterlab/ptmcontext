@@ -38,9 +38,21 @@
         (s.facts || []).forEach((f) => {
           if (!f.key || !f.label) return;
           let c = cols.find((x) => x.key === f.key);
-          if (!c) cols.push((c = { key: f.key, label: f.label, count: false }));
+          if (!c) {
+            // a new column goes after the one whose fact comes before it in this site (so the order is the tab's, whichever site
+            // shows a fact first), or before the one that comes after it
+            const ks = (s.facts || []).filter((x) => x.key && x.label).map((x) => x.key),
+              i = ks.indexOf(f.key),
+              prev = cols.findIndex((x) => x.key === ks[i - 1]),
+              next = cols.findIndex((x) => ks.slice(i + 1).includes(x.key));
+            c = { key: f.key, label: f.label, count: false };
+            cols.splice(prev >= 0 ? prev + 1 : next >= 0 ? next : cols.length, 0, c);
+          }
           if (f.src) (r.src ||= {})[f.key] = f.src;
-          if (f.n == null) r.cells[f.key] = true;
+          if (f.word) {
+            r.cells[f.key] = { word: f.word, ring: !!f.ring };
+            (c.words ||= new Map()).set(f.word, !!f.ring);
+          } else if (f.n == null) r.cells[f.key] = true;
           else {
             c.count = true;
             r.cells[f.key] = +f.n;
@@ -94,7 +106,12 @@
       cols.forEach((c, i) => {
         const v = r.cells[c.key],
           cx = x0 + i * CW + CW / 2;
-        if (v === true) p.push(`<circle cx="${cx}" cy="${y + RH / 2}" r="4" fill="${K.accent()}"/>`);
+        if (v === true || v?.word)
+          p.push(
+            v.ring
+              ? `<circle cx="${cx}" cy="${y + RH / 2}" r="3.6" fill="none" stroke="${K.accent()}" stroke-width="1.4"/>`
+              : `<circle cx="${cx}" cy="${y + RH / 2}" r="4" fill="${K.accent()}"/>`
+          );
         else if (typeof v === 'number' && v > 0) {
           const s = shade(v / max[c.key]);
           p.push(
@@ -108,14 +125,32 @@
     p.push(`<line x1="${PAD}" x2="${Wd - PAD}" y1="${yEnd}" y2="${yEnd}" stroke="${PAL.line}" stroke-width="0.75"/>`);
     // the key: the shading from few to many in a column
     let keySvg = '',
-      keyH = 0;
+      kx = PAD;
+    const ks = SZ - 0.5,
+      keyText = (t) => {
+        keySvg += `<text x="${kx}" y="11" font-size="${ks}" fill="${PAL.muted}">${esc(t)}</text>`;
+        kx += Math.ceil(K.tw(t, ks) * 1.18) + 16;
+      };
     if (cols.some((c) => c.count)) {
       keySvg = [0, 0.25, 0.5, 0.75, 1]
         .map((t, i) => `<rect x="${PAD + i * 16}" y="2" width="14" height="10" rx="2" fill="${shade(t).fill}"/>`)
         .join('');
-      keySvg += `<text x="${PAD + 5 * 16 + 4}" y="11" font-size="${SZ - 0.5}" fill="${PAL.muted}">count, per column</text>`;
-      keyH = 22;
+      kx = PAD + 5 * 16 + 4;
+      keyText('count, per column');
     }
+    // the dot and the ring of a column of words (the evidence class), each with its word
+    cols.forEach((c) =>
+      [...(c.words || [])]
+        .sort((u, w) => u[1] - w[1])
+        .forEach(([word, ring]) => {
+          keySvg += ring
+            ? `<circle cx="${kx + 5}" cy="7" r="3.6" fill="none" stroke="${K.accent()}" stroke-width="1.4"/>`
+            : `<circle cx="${kx + 5}" cy="7" r="4" fill="${K.accent()}"/>`;
+          kx += 14;
+          keyText(word);
+        })
+    );
+    const keyH = keySvg ? 22 : 0;
     return K.figureFrame({
       title,
       body: p.join(''),
@@ -144,7 +179,7 @@
           r.label,
           r.acc,
           r.pos,
-          ...cols.map((c) => (r.cells[c.key] === true ? 1 : (r.cells[c.key] ?? 0))),
+          ...cols.map((c) => r.cells[c.key]?.word ?? (r.cells[c.key] === true ? 1 : (r.cells[c.key] ?? 0))),
           ...cnt.map((c) => r.src[c.key] || ''),
           ...K.tsvTail(),
         ].join('\t')

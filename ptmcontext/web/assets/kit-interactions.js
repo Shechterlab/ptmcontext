@@ -2874,14 +2874,14 @@
       nPart = lists ? K2.partnerCount(c) : 0,
       nWin = K2.windowsOf(c).length,
       nNear = K2.aroundRows(c).length,
-      gsrc = Object.fromEntries(K2.gridFacts(c).map((f) => [f.key, f.src])),
+      gf = Object.fromEntries(K2.gridFacts(c).map((f) => [f.key, f])),
       n = (k, w) => `${int(k)} ${w}${k === 1 ? '' : 's'}`;
     const badge = K2.badge(c);
     return {
       key: `${m[0]}-${m[1]}`,
       head: `${siteLink(m[0], m[1])} <span class="muted">${esc(prot(m[0])[2] || '')}</span>`,
       facts: [
-        badge ? { text: badge, key: `badge-${plain(badge)}`, label: plain(badge) } : null,
+        badge ? { text: badge, ...gf.badge } : null,
         who ? { text: who } : null, // the site card's own line: who writes, erases and reads it, from its records
         lists
           ? nPart
@@ -2891,7 +2891,7 @@
                 key: 'partners',
                 label: 'partners',
                 n: nPart,
-                src: gsrc.partners,
+                src: gf.partners?.src,
               }
             : null
           : nTags
@@ -2916,13 +2916,13 @@
               key: 'peptides',
               label: 'bound peptides',
               n: nPep,
-              src: gsrc.peptides,
+              src: gf.peptides?.src,
             }
           : null,
         nNear
           ? { text: n(nNear, 'feature') + ' nearby', to: 'near', key: 'near', label: 'features nearby', n: nNear }
           : null,
-        whole ? { text: 'whole protein', to: 'protein', key: 'whole', label: 'whole protein' } : null,
+        whole ? { text: 'whole protein', to: 'protein' } : null,
       ].filter(Boolean),
       sections: [
         {
