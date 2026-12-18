@@ -1341,12 +1341,14 @@
     ).forEach(([a, b]) =>
       parts.push(`<line x1="${r1(a)}" x2="${r1(b)}" y1="${yB}" y2="${yB}" stroke="${P.muted}" stroke-width="2"/>`)
     );
+    let waveDrawn = ''; // the key names the wave only when a stretch of it shows (a domain box can cover all of it)
     dis.forEach(([kind, s, e]) => {
       const a = XA(s),
         b = XB(e);
       if (b - a < 2) return;
       let d = '';
       apart(a, b, boxes).forEach(([a2, b2]) => {
+        waveDrawn ||= kind;
         let x = a2,
           up = true;
         d += `M${r1(a2)},${yB}`;
@@ -1381,8 +1383,8 @@
       parts.push(
         `<rect x="${r1(a)}" y="${yB - 7}" width="${r1(b - a)}" height="14" ` + `fill="transparent" data-mi="${k}"/>`
       );
-      key(SW.wave(P.muted), t.title);
     });
+    if (waveDrawn) key(SW.wave(P.muted), trackOf(waveDrawn).title);
     // a short name for a domain: the UniProt domain over most of it, else the site's name before any " · "
     const uniDoms = (uni?.features || []).filter((f) => ['Domain', 'Zinc finger'].includes(f.type));
     const shortName = (s, e, lab) => {
@@ -2404,7 +2406,7 @@
             clipped.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="${P.muted}"/>`).join('')
         );
         parts.push(
-          `<text x="${X1 + 2}" y="${c.y + 5}" font-size="8.5" fill="${P.muted}">+${scale}</text><text x="${X1 + 2}" y="${c.y + h}" font-size="8.5" ` +
+          `<text x="${X1 + 2}" y="${c.y + 8}" font-size="8.5" fill="${P.muted}">+${scale}</text><text x="${X1 + 2}" y="${c.y + h - 2}" font-size="8.5" ` +
             `fill="${P.muted}">−${scale}</text>`
         );
         rowLabel(row[1], mid, row[3]);
@@ -2420,20 +2422,24 @@
           }
         rowLabel(row[1], c.y + 6, row[3]);
         c.y += 20;
-        STK.residues.forEach((aa) => key(SW.tick(P.aro[aa] || P.muted), `${STK_TITLE} ${aa}`));
+        STK.residues
+          .filter((aa) => seq.slice(za - 1, zb).includes(aa))
+          .forEach((aa) => key(SW.tick(P.aro[aa] || P.muted), `${STK_TITLE} ${aa}`));
       } else if (id === 'residues' && seq) {
         const res = new Set(D.residues || []);
+        let plain = false;
         for (let i = za; i <= zb; i++)
           if (res.has(seq[i - 1])) {
             const xx = r1(X(i)),
               m = markAt.get(i);
+            if (!m) plain = true;
             parts.push(
               `<line x1="${xx}" x2="${xx}" y1="${c.y + (m ? 0 : 3)}" y2="${c.y + (m ? 14 : 11)}" stroke="${m ? siteColour(m, ex).c : P.rtick}" stroke-width="${m ? 2 : 0.9}"/>`
             );
           }
         rowLabel(row[1], c.y + 7, row[3]);
         c.y += 20;
-        key(SW.tick(P.rtick), `Other ${W.residue.replace(/^an? /, '')} (not a ${W.mark})`);
+        if (plain) key(SW.tick(P.rtick), `Other ${W.residue.replace(/^an? /, '')} (not a ${W.mark})`);
       } else if (id === 'variants' || id === 'mutagen') {
         if (!uni) {
           msg(row[1], row[3], ctx.uniFailed ? 'UniProt did not answer' : 'Loading from UniProt…');
@@ -2533,8 +2539,8 @@
         });
         rowLabel(row[1], mid, row[3]);
         c.y += 18;
-        key(SW.tick(P.ink), `In UniProt and this explorer`);
-        key(SW.tick(P.own), `In UniProt only`);
+        if (fs.some((f) => atMark.has(fpos(f)[0]))) key(SW.tick(P.ink), `In UniProt and this explorer`);
+        if (fs.some((f) => !atMark.has(fpos(f)[0]))) key(SW.tick(P.own), `In UniProt only`);
       } else if (id === 'ptm') {
         if (!uni) {
           msg(row[1], row[3], ctx.uniFailed ? 'UniProt did not answer' : 'Loading from UniProt…');
@@ -2664,6 +2670,7 @@
       X1,
       legend,
       drawn: drawnRows,
+      items,
       P,
     };
   }
@@ -3233,6 +3240,16 @@
         : []),
       ...(ctx.af ? [`AlphaFold ` + `DB model v${ctx.af.version}`] : []),
     ];
+    // the data sources the credit strip lists: those the figure's own words (rows, key, hovers, sources) name
+    const words = [
+      ...m.drawn,
+      ...ROWS.filter((r) => m.drawn.includes(r[1])).map((r) => r[3]),
+      ...m.legend.map((l) => l.label),
+      ...src,
+      ...m.items.flatMap((i) => [i.tip, typeof i.card === 'string' ? i.card : '']),
+    ]
+      .join(' ')
+      .replace(/<[^>]+>/g, ' ');
     y += 6;
     K.wrap('Sources: ' + src.join('; ') + '.', FW - 2 * Pd, 9.5).forEach((t) => {
       parts.push(`<text x="${Pd}" y="${y}" font-size="9.5" ` + `fill="${P.ink}">${esc(t)}</text>`);
@@ -3240,12 +3257,12 @@
     });
     y += 4;
     {
-      const cs = K.creditStrip(Pd, y, FW, 10.2, 14.5);
+      const cs = K.creditStrip(Pd, y, FW, 10.2, 14.5, words);
       parts.push(cs.svg);
       y = cs.y + 6;
     }
     const H = Math.ceil(y + Pd - 8);
-    const desc = `${title}. ${sub}. Rows: ${m.drawn.join(', ')}. Sources: ${src.join('; ')}. ${K.creditLines().join(' ')}`;
+    const desc = `${title}. ${sub}. Rows: ${m.drawn.join(', ')}. Sources: ${src.join('; ')}. ${K.creditLines(words).join(' ')}`;
     const meta = JSON.stringify(
       K.provenance({
         figure: title,
@@ -3870,7 +3887,18 @@
       title: (u) => trackOf(u[0]).title,
     };
   };
+  // the stretches a protein's map draws as a box or region (the tracks' units, UniProt domains and regions, the site rows' extents),
+  // [[start, end]]: what a zoomed download widens to when one holds its site
+  const extents = (rec, uni, acc) => [
+    ...rec.units.filter((u) => u[2] > u[1]).map((u) => [u[1], u[2]]),
+    ...(uni?.features || [])
+      .filter((f) => ['Domain', 'Zinc finger', 'Region'].includes(f.type))
+      .map(fpos)
+      .filter(([b, e]) => b > 0 && e > b),
+    ...(itemsOf(acc) || []).filter((x) => x[2] > x[1]).map((x) => [x[1], x[2]]),
+  ];
   K.map = {
+    extents,
     regions: regionsOf,
     render,
     exportOpts,
