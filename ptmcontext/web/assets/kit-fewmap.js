@@ -86,7 +86,7 @@
   const style = document.createElement('style');
   style.id = 'kit-fewmap-css';
   style.textContent = `
-.few-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.2rem 0.8rem; }
-.few-top > .few-head { min-width: 0; }`;
+.few-site-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.2rem 0.8rem; }
+.few-site-top > .few-head { min-width: 0; }`;
   document.head.appendChild(style);
 });

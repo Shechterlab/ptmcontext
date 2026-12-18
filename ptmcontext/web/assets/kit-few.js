@@ -43,7 +43,7 @@
         )
         .join('');
     return (
-      `<div class="few-site"><div class="few-top"><p class="few-head">${s.head}</p>${K.few.tools?.(s, n) || ''}</div>${chips ? `<div class="few-facts">${chips}</div>` : ''}` +
+      `<div class="few-site"><div class="few-site-top"><p class="few-head">${s.head}</p>${K.few.tools?.(s, n) || ''}</div>${chips ? `<div class="few-facts">${chips}</div>` : ''}` +
       (secs.length
         ? `<div class="few-secs">${secs.map((x) => K.fold(fid(s, x.id), esc(x.title), x.sum && x.sum !== plain(x.body) ? esc(x.sum) : '', x.body, !!x.open)).join('')}</div>`
         : '') +
