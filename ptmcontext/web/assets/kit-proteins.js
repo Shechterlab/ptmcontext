@@ -283,10 +283,12 @@
     af: PV.af,
     siteName: (pos) => siteOf(byAcc[PV.acc] || PV.lightP || { acc: PV.acc }, pos),
   });
+  // the map's menu holds the map's own figure only: the evidence grid (its own key) is in the sites menu
   const mapExp = (kinds) =>
-    K.expBar(kinds, 'mexp', 'the map', 'sources', {
-      extra: PV.tb && K.fewfig ? K.fewfig.menuItems('fewp') : '',
-    }).replace(/<\/div>$/, (K.map?.exportOpts?.() || '') + (K.map?.optsButton?.() || '') + '</div>');
+    K.expBar(kinds, 'mexp', 'the map', 'sources').replace(
+      /<\/div>$/,
+      (K.map?.exportOpts?.() || '') + (K.map?.optsButton?.() || '') + '</div>'
+    );
   function drawMap() {
     const el = document.getElementById('pmap');
     if (el && PV.rec) K.map.render(el, mapCtx());
