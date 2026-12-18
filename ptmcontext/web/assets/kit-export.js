@@ -2,7 +2,7 @@
    CSV) and a size (Screen, Paper at 180 mm, or what website.export.presets says). The formats, their labels, the sizes and
    the default size come from website.export (D.export) over the defaults below; the page-level menu ("PDF of this page",
    "Print this page") is drawn by K.exp.pageMenu(). A module of the site kit: K.exp.
-     K.exp.menu(kinds, attrs, label, methodHtml, {inline})   the menu's HTML; a button per format carries data-<attrs>="<format>",
+     K.exp.menu(kinds, attrs, label, methodHtml, {inline, extra})   the menu's HTML (extra: html after the items); a button per format carries data-<attrs>="<format>",
                                                              so each figure's own click handler (K.clicks) is unchanged
      K.exp.preset() / .mm() / .width(dflt) / .paper()        the size chosen now, for a figure that lays itself out at that width
      K.exp.apply(f)                                          a figure ({svg, W, H}) set to the chosen size: its SVG's width in mm,
@@ -94,7 +94,7 @@
     return (
       `<div class="exp" data-xm role="group" aria-label="Download ${esc(label)}">` +
       `<span class="xm-wrap"><button type="button" class="exp-btn xm-toggle" data-xm-toggle aria-haspopup="menu" aria-expanded="false" title="Download ${esc(label)}">Download ▾</button>` +
-      `<div class="xm-pop" hidden>${o.dataFirst ? dataFirst(fs, attrs, o) : `${sizes()}<div class="xm-items" role="menu">${fs.map((k) => item(k, attrs, o.names)).join('')}</div>`}</div></span>${methodHtml}</div>`
+      `<div class="xm-pop" hidden>${o.dataFirst ? dataFirst(fs, attrs, o) : `${sizes()}<div class="xm-items" role="menu">${fs.map((k) => item(k, attrs, o.names)).join('')}</div>`}${o.extra || ''}</div></span>${methodHtml}</div>`
     );
   }
   // ---- the menu's behavior: open on a tap, one at a time, closed by a choice, a tap elsewhere or Escape -------------------

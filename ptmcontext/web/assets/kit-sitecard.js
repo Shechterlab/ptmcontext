@@ -599,6 +599,55 @@
       .map((k) => ({ ...out.get(k), st: studyOf(k, [...out.get(k).src].join('; ')) }));
   }
   const PMAX = 3;
+  // the site's counts and yes/no facts for the evidence grid download (kit-fewfig.js), in the order of the chips of the
+  // selected-sites layout: [{key, label, n?, src?}]; src is the study or database name as the card shows it (a peptide kind that is
+  // only a flag, RBDmap and pCLAP, is not in peptidesAt, so it is never named here)
+  function gridFacts(c) {
+    const text = (h) =>
+        String(h)
+          .replace(/<[^>]*>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim(),
+      recs = partnerRecs(c),
+      pk = peptidesAt(c),
+      pst = new Map();
+    pk.filter((k) => k.list.length).forEach((k) =>
+      k.st.forEach((x) => pst.set(x.name, [x.text, x.data?.label].filter(Boolean).join('; ')))
+    );
+    // a source named by a value of a presence-only attribute (website: marks.attributes.<name>.presence_only: its fragments and
+    // peptides are a flag at the site, never listed) is left out, as are its peptides
+    const hide = Object.entries(SPECS).flatMap(([n, a]) =>
+        (a.presence_only || []).map((v) => String(vLabel(n, v)).toLowerCase())
+      ),
+      flag = (s) => hide.some((h) => h.startsWith(String(s).toLowerCase()));
+    const nTags = (tags(c).match(/class="tag t-/g) || []).length,
+      nStruct = new Set([...entries(c, 1e9).matchAll(/data-entry3d="([^"]+)"/g)].map((x) => x[1])).size,
+      b = badge(c),
+      f = (key, label, n, src) => ({ key, label, ...(n == null ? {} : { n }), ...(src ? { src } : {}) });
+    const nPart = partnerLists(c) ? nPartners(recs) : nTags;
+    return [
+      b ? { key: 'badge', label: EV.title || text(b), word: text(b), ring: / \+ pred\.$/.test(text(b)) } : null,
+      nPart
+        ? f(
+            partnerLists(c) ? 'partners' : 'tags',
+            partnerLists(c) ? 'partners' : 'evidence types',
+            nPart,
+            partnerLists(c) ? [...new Set(recs.map((r) => r.source).filter((s) => s && !flag(s)))].join('; ') : ''
+          )
+        : null,
+      nStruct ? f('structures', 'solved structures', nStruct) : null,
+      windowsOf(c).length ? f('windows', 'bound windows', windowsOf(c).length) : null,
+      pk.some((k) => k.list.length)
+        ? f(
+            'peptides',
+            'bound peptides',
+            pk.reduce((a, k) => a + k.list.length, 0),
+            [...pst.values()].join('; ')
+          )
+        : null,
+      aroundRows(c).length ? f('near', 'features nearby', aroundRows(c).length) : null,
+    ].filter(Boolean);
+  }
   function peptides(c) {
     const ks = peptidesAt(c);
     if (!ks.length) return '';
@@ -2268,6 +2317,7 @@
     sequences,
     peptides,
     peptidesAt,
+    gridFacts,
     peptideList,
     peptideHtml,
     peptideKinds: () => PK,

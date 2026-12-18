@@ -2915,25 +2915,54 @@
       nPart = lists ? K2.partnerCount(c) : 0,
       nWin = K2.windowsOf(c).length,
       nNear = K2.aroundRows(c).length,
+      gf = Object.fromEntries(K2.gridFacts(c).map((f) => [f.key, f])),
       n = (k, w) => `${int(k)} ${w}${k === 1 ? '' : 's'}`;
     const badge = K2.badge(c);
     return {
       key: `${m[0]}-${m[1]}`,
       head: `${siteLink(m[0], m[1])} <span class="muted">${esc(prot(m[0])[2] || '')}</span>`,
       facts: [
-        badge ? { text: badge } : null,
+        badge ? { text: badge, ...gf.badge } : null,
         who ? { text: who } : null, // the site card's own line: who writes, erases and reads it, from its records
         lists
           ? nPart
-            ? { text: n(nPart, 'partner'), to: 'partners' }
+            ? {
+                text: n(nPart, 'partner'),
+                to: 'partners',
+                key: 'partners',
+                label: 'partners',
+                n: nPart,
+                src: gf.partners?.src,
+              }
             : null
           : nTags
-            ? { text: n(nTags, 'evidence type'), to: 'partners' }
+            ? { text: n(nTags, 'evidence type'), to: 'partners', key: 'tags', label: 'evidence types', n: nTags }
             : null,
-        nStruct ? { text: n(nStruct, 'solved structure'), to: 'partners' } : null,
-        nWin ? { text: n(nWin, 'bound window'), to: 'contacts' } : null,
-        nPep ? { text: n(nPep, 'bound peptide'), to: 'peptides' } : null,
-        nNear ? { text: n(nNear, 'feature') + ' nearby', to: 'near' } : null,
+        nStruct
+          ? {
+              text: n(nStruct, 'solved structure'),
+              to: 'partners',
+              key: 'structures',
+              label: 'solved structures',
+              n: nStruct,
+            }
+          : null,
+        nWin
+          ? { text: n(nWin, 'bound window'), to: 'contacts', key: 'windows', label: 'bound windows', n: nWin }
+          : null,
+        nPep
+          ? {
+              text: n(nPep, 'bound peptide'),
+              to: 'peptides',
+              key: 'peptides',
+              label: 'bound peptides',
+              n: nPep,
+              src: gf.peptides?.src,
+            }
+          : null,
+        nNear
+          ? { text: n(nNear, 'feature') + ' nearby', to: 'near', key: 'near', label: 'features nearby', n: nNear }
+          : null,
         whole ? { text: 'whole protein', to: 'protein' } : null,
       ].filter(Boolean),
       sections: [

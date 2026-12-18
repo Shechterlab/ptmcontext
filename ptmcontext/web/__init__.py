@@ -86,6 +86,7 @@ MODULES = (
     'kit-sitecard.js',
     'kit-few.js',
     'kit-fewmap.js',
+    'kit-fewfig.js',
     'kit-openlink.js',
     'kit-propensity.js',
     'kit-pagepdf.js',
