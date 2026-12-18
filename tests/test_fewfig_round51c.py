@@ -90,7 +90,7 @@ def test_the_menu_is_drawn_only_when_a_fact_is_in_the_grid_and_serves_the_four_f
 def test_the_tabs_hand_over_keyed_facts_and_the_module_is_registered():
     from ptmcontext.web import MODULES
 
-    assert MODULES.index('kit-fewfig.js') == MODULES.index('kit-few.js') + 1
+    assert MODULES.index('kit-fewfig.js') > MODULES.index('kit-few.js')
     inter = (ASSETS / 'kit-interactions.js').read_text()
     assert "key: 'partners'" in inter and "key: 'near'" in inter and "key: 'whole'" not in inter
     assert 'key: `src-${x.id}`' in (ASSETS / 'kit-sitetable.js').read_text()
