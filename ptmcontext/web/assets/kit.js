@@ -4305,12 +4305,16 @@
   // a label read inside a sentence: lower case, except one that names something ('PubMed IDs')
   const lcLabel = (t) => (/[A-Z]/.test(String(t).slice(1)) ? t : String(t).toLowerCase());
   const PAGE_LABEL = 'Page:';
-  function creditLines() {
+  // `dois`: a set of lower-case DOIs, to list only the data sources a figure rests on (and the site's own datasets); else all
+  function creditLines(dois) {
     const sn = D.run.snapshot || {};
     const lines = [];
+    const refs =
+      dois == null
+        ? CIT.references || []
+        : (CIT.references || []).filter((r) => r.type === 'dataset' || dois.has(String(r.doi).toLowerCase()));
     if (CIT.preferred) lines.push(`Cite: ${CIT.preferred.text}${doiTxt(CIT.preferred.doi)}`);
-    if ((CIT.references || []).length)
-      lines.push('Data sources: ' + CIT.references.map((r) => r.short + doiTxt(r.doi)).join('; '));
+    if (refs.length) lines.push('Data sources: ' + refs.map((r) => r.short + doiTxt(r.doi)).join('; '));
     if (releaseText()) lines.push(`Data: ${releaseText()}`);
     lines.push(
       `${appText()}${CIT.version && CIT.date ? ' (' + hdate(CIT.date) + ')' : ''} · ${D.site.name}${
@@ -4708,11 +4712,11 @@
   const WSL = 1.18;
   // the credit as a strip of its own at the foot of an exported figure: a gap, a thin rule, then the lines in <g id="credit">,
   // so it can be cropped off (the PNG also keeps the citation in its metadata). Returns the SVG and the y below the strip.
-  function creditStrip(P, y, Wd, size = 10.2, lh = 14.5) {
+  function creditStrip(P, y, Wd, size = 10.2, lh = 14.5, dois) {
     const ry = y + 14,
       out = [`<line x1="${P}" x2="${Wd - P}" y1="${ry}" y2="${ry}" stroke="${PAL.line}" stroke-width="0.75"/>`];
     let ty = ry + 7 + size;
-    creditLines().forEach((line) =>
+    creditLines(dois).forEach((line) =>
       wrap(line, (Wd - 2 * P) / WSL, size).forEach((t) => {
         out.push(`<text x="${P}" y="${ty.toFixed(1)}" font-size="${size}" fill="${PAL.muted}">${esc(t)}</text>`);
         ty += lh;

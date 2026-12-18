@@ -380,6 +380,9 @@ def expand(site: dict) -> dict:
         after = 'ctx_' + e['id']
         for name, c in (e.get('sources') or {}).items():
             srcs.setdefault(name, dict(c))
+        dois = [c['doi'] for c in (e.get('sources') or {}).values() if c.get('doi')]
+        for r in ([rows[-2]] if subset(e) else []) + [row]:  # the figure credits the references of the sources it draws
+            mmap.setdefault('cites', {}).setdefault('cf:' + r['id'], dois)
     marks, prots = specs(site)
     # the Filters panel: one group, only where the site lists groups itself
     if web.get('filters') is not None:

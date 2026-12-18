@@ -33,7 +33,8 @@
     STK_TITLE = STK ? cap(STK.noun.split(' ')[0]) : '';
   const OWN_ROWS = (CFG.rows || []).filter((r) => r && r.id);
   const ROW_INDEX = D.map_rows || []; // the rows' ids, as the items name them
-  const SOURCES = CFG.sources || {};
+  const SOURCES = CFG.sources || {},
+    CITES = CFG.cites || {}; // the DOIs each row rests on, by row id
   const PALETTE = ['#2A78D6', '#EB6834', '#1BAF7A', '#A23B12', '#7C3AED', '#0891B2', '#B45309', '#BE185D'];
   // Kyte & Doolittle (1982), and the EMBOSS charge scale
   const KD = {
@@ -1038,7 +1039,8 @@
     const parts = [],
       back = [],
       legend = [],
-      drawnRows = [];
+      drawnRows = [],
+      used = new Set(); // the ids of the rows and tracks drawn, for the credit (CFG.cites)
     c.cur = 'Backbone'; // the key groups its entries by the track they belong to
     const key = (draw, label) => {
       if (label && !legend.some((l) => l.label === label)) legend.push({ draw, label, row: c.cur });
@@ -1085,6 +1087,7 @@
       parts,
       back,
       drawnRows,
+      used,
       key,
       insideHtml,
       uni,
@@ -1190,6 +1193,7 @@
   function draw_rowlabel(c) {
     const {
       drawnRows,
+      used,
       ML,
       parts,
       P,
@@ -1214,6 +1218,7 @@
     // a row's label: left, bold, as large as fits its column (and its hover: what it is and where it comes from)
     const rowLabel = (lab, yMid, help, aside) => {
       if (!aside) drawnRows.push(lab);
+      if (c.rowId) used.add(c.rowId);
       c.cur = lab;
       // a row that names another to swap with (map row `swap`): its label is a link that turns this row off and that one on
       const sw =
@@ -1302,7 +1307,10 @@
           const k = it({ tip: tip(false), card: tip(true), a: x[1], b: x[2], src: { own: r, x } });
           back.push(MK.box(XA(x[1]), top + 2, XB(x[2]) - XA(x[1]), yB + 8 - top - 2, c, op, ` rx="3" data-mi="${k}"`));
         });
-      if (its.some((x) => inView(x[1], x[2]))) key(SW.box(c, Math.min(1, op * 3)), r.title);
+      if (its.some((x) => inView(x[1], x[2]))) {
+        used.add(ownId(r));
+        key(SW.box(c, Math.min(1, op * 3)), r.title);
+      }
     });
     Object.assign(c, { rowLabel });
   }
@@ -1310,7 +1318,7 @@
   // is up to this much wider, so a label placed by its measured width keeps that margin
   const SL = 1.15;
   function draw_backbone(c) {
-    const { rec, inView, parts, X0, X1, yB, P, XA, XB, span2, p, it, key, uni, insideHtml } = c;
+    const { rec, inView, parts, X0, X1, yB, P, XA, XB, span2, p, it, key, uni, insideHtml, used } = c;
     // backbone: a bar where ordered, a wave where disordered (the site's disorder), the site's domains as boxes
     const disK = kindsOf('disorder'),
       segK = kindsOf('segments');
@@ -1341,12 +1349,14 @@
     ).forEach(([a, b]) =>
       parts.push(`<line x1="${r1(a)}" x2="${r1(b)}" y1="${yB}" y2="${yB}" stroke="${P.muted}" stroke-width="2"/>`)
     );
+    let waveDrawn = ''; // the key names the wave only when a stretch of it shows (a domain box can cover all of it)
     dis.forEach(([kind, s, e]) => {
       const a = XA(s),
         b = XB(e);
       if (b - a < 2) return;
       let d = '';
       apart(a, b, boxes).forEach(([a2, b2]) => {
+        waveDrawn ||= kind;
         let x = a2,
           up = true;
         d += `M${r1(a2)},${yB}`;
@@ -1381,8 +1391,11 @@
       parts.push(
         `<rect x="${r1(a)}" y="${yB - 7}" width="${r1(b - a)}" height="14" ` + `fill="transparent" data-mi="${k}"/>`
       );
-      key(SW.wave(P.muted), t.title);
     });
+    if (waveDrawn) {
+      used.add('bb:' + waveDrawn);
+      key(SW.wave(P.muted), trackOf(waveDrawn).title);
+    }
     // a short name for a domain: the UniProt domain over most of it, else the site's name before any " · "
     const uniDoms = (uni?.features || []).filter((f) => ['Domain', 'Zinc finger'].includes(f.type));
     const shortName = (s, e, lab) => {
@@ -1434,6 +1447,7 @@
               `font-weight="600" text-anchor="middle" fill="${P.domInk}" pointer-events="none">${esc(short)}</text>`
           );
         } else if (short) below.push([(a + b) / 2, short]);
+        used.add('bb:' + kind);
         key(SW.box(P.dom, 1, P.domEdge), t.title);
       });
     parts.push(...inside);
@@ -1910,6 +1924,10 @@
         hh = 13,
         top = c.y,
         th = hh + lanes.length * lh + 3;
+      // the block's key names each modification the protein has, in view or not: its references are credited
+      order
+        .filter((d) => d.total || d.all)
+        .forEach((d) => CTX_ROWS.filter((r) => r.context_mark === d.id).forEach((r) => c.used.add(ownId(r))));
       rowLabel(
         lab,
         top + 6,
@@ -2296,6 +2314,7 @@
       if (!isOn(id) || isBackbone(id)) continue;
       if (COMB_ON && M.fold && OWN[id]?.context_mark) continue; // folded behind the combined row
       const row = ROW_OF[id];
+      c.rowId = id;
       if (OWN[id]) {
         c.rowSwap = OWN[id].swap ? ownId({ id: OWN[id].swap }) : '';
         c.rowFrom = id;
@@ -2404,7 +2423,7 @@
             clipped.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="${P.muted}"/>`).join('')
         );
         parts.push(
-          `<text x="${X1 + 2}" y="${c.y + 5}" font-size="8.5" fill="${P.muted}">+${scale}</text><text x="${X1 + 2}" y="${c.y + h}" font-size="8.5" ` +
+          `<text x="${X1 + 2}" y="${c.y + 8}" font-size="8.5" fill="${P.muted}">+${scale}</text><text x="${X1 + 2}" y="${c.y + h - 2}" font-size="8.5" ` +
             `fill="${P.muted}">−${scale}</text>`
         );
         rowLabel(row[1], mid, row[3]);
@@ -2420,20 +2439,24 @@
           }
         rowLabel(row[1], c.y + 6, row[3]);
         c.y += 20;
-        STK.residues.forEach((aa) => key(SW.tick(P.aro[aa] || P.muted), `${STK_TITLE} ${aa}`));
+        STK.residues
+          .filter((aa) => seq.slice(za - 1, zb).includes(aa))
+          .forEach((aa) => key(SW.tick(P.aro[aa] || P.muted), `${STK_TITLE} ${aa}`));
       } else if (id === 'residues' && seq) {
         const res = new Set(D.residues || []);
+        let plain = false;
         for (let i = za; i <= zb; i++)
           if (res.has(seq[i - 1])) {
             const xx = r1(X(i)),
               m = markAt.get(i);
+            if (!m) plain = true;
             parts.push(
               `<line x1="${xx}" x2="${xx}" y1="${c.y + (m ? 0 : 3)}" y2="${c.y + (m ? 14 : 11)}" stroke="${m ? siteColour(m, ex).c : P.rtick}" stroke-width="${m ? 2 : 0.9}"/>`
             );
           }
         rowLabel(row[1], c.y + 7, row[3]);
         c.y += 20;
-        key(SW.tick(P.rtick), `Other ${W.residue.replace(/^an? /, '')} (not a ${W.mark})`);
+        if (plain) key(SW.tick(P.rtick), `Other ${W.residue.replace(/^an? /, '')} (not a ${W.mark})`);
       } else if (id === 'variants' || id === 'mutagen') {
         if (!uni) {
           msg(row[1], row[3], ctx.uniFailed ? 'UniProt did not answer' : 'Loading from UniProt…');
@@ -2533,8 +2556,8 @@
         });
         rowLabel(row[1], mid, row[3]);
         c.y += 18;
-        key(SW.tick(P.ink), `In UniProt and this explorer`);
-        key(SW.tick(P.own), `In UniProt only`);
+        if (fs.some((f) => atMark.has(fpos(f)[0]))) key(SW.tick(P.ink), `In UniProt and this explorer`);
+        if (fs.some((f) => !atMark.has(fpos(f)[0]))) key(SW.tick(P.own), `In UniProt only`);
       } else if (id === 'ptm') {
         if (!uni) {
           msg(row[1], row[3], ctx.uniFailed ? 'UniProt did not answer' : 'Loading from UniProt…');
@@ -2647,7 +2670,7 @@
       );
   }
   function draw_finish(c) {
-    const { ex, items, drawnRows, back, parts, X, za, zb, Wd, X0, X1, legend, P } = c;
+    const { ex, items, drawnRows, used, back, parts, X, za, zb, Wd, X0, X1, legend, P } = c;
     if (!ex) {
       M.items = items;
       M.drawn = drawnRows;
@@ -2664,6 +2687,8 @@
       X1,
       legend,
       drawn: drawnRows,
+      used,
+      items,
       P,
     };
   }
@@ -3176,6 +3201,25 @@
   // the width in mm the exports print at: the size chosen in the Download menu (K.exp), else the map's own column choice
   const printMm = () => K.exp.mm() || +M.size.mm || 0,
     printDpi = () => (K.exp.mm() ? K.exp.preset().dpi || 300 : +M.size.dpi);
+  // the DOIs of the references the figure rests on, or null (the site's whole list) when a row drawn declares none. A row's are
+  // those the site file gives it (website.protein.map.cites, by row id: a built-in row, 'bb:<kind>' or 'tr:<kind>' for a track,
+  // 'cf:<id>' for a site row) and those of the sources its drawn items name (the item's own, and its class's)
+  const citedDois = (m) => {
+    const dois = new Set(),
+      add = (d) => d && dois.add(String(d).toLowerCase());
+    for (const id of m.used) {
+      if (!Array.isArray(CITES[id])) return null;
+      CITES[id].forEach(add);
+    }
+    m.items.forEach((i) => {
+      const x = i.src?.x;
+      if (!x) return;
+      [...String(x[7] || '').split('; '), ...(i.src.own?.classes?.[x[3]]?.sources || [])].forEach((n) =>
+        add(SOURCES[n]?.doi)
+      );
+    });
+    return dois;
+  };
   function figure(ctx) {
     const mm = printMm(),
       FW = mm ? panelUnits(mm) : 1000,
@@ -3233,6 +3277,7 @@
         : []),
       ...(ctx.af ? [`AlphaFold ` + `DB model v${ctx.af.version}`] : []),
     ];
+    const dois = citedDois(m);
     y += 6;
     K.wrap('Sources: ' + src.join('; ') + '.', FW - 2 * Pd, 9.5).forEach((t) => {
       parts.push(`<text x="${Pd}" y="${y}" font-size="9.5" ` + `fill="${P.ink}">${esc(t)}</text>`);
@@ -3240,12 +3285,12 @@
     });
     y += 4;
     {
-      const cs = K.creditStrip(Pd, y, FW, 10.2, 14.5);
+      const cs = K.creditStrip(Pd, y, FW, 10.2, 14.5, dois);
       parts.push(cs.svg);
       y = cs.y + 6;
     }
     const H = Math.ceil(y + Pd - 8);
-    const desc = `${title}. ${sub}. Rows: ${m.drawn.join(', ')}. Sources: ${src.join('; ')}. ${K.creditLines().join(' ')}`;
+    const desc = `${title}. ${sub}. Rows: ${m.drawn.join(', ')}. Sources: ${src.join('; ')}. ${K.creditLines(dois).join(' ')}`;
     const meta = JSON.stringify(
       K.provenance({
         figure: title,
@@ -3870,7 +3915,18 @@
       title: (u) => trackOf(u[0]).title,
     };
   };
+  // the stretches a protein's map draws as a box or region (the tracks' units, UniProt domains and regions, the site rows' extents),
+  // [[start, end]]: what a zoomed download widens to when one holds its site
+  const extents = (rec, uni, acc) => [
+    ...rec.units.filter((u) => u[2] > u[1]).map((u) => [u[1], u[2]]),
+    ...(uni?.features || [])
+      .filter((f) => ['Domain', 'Zinc finger', 'Region'].includes(f.type))
+      .map(fpos)
+      .filter(([b, e]) => b > 0 && e > b),
+    ...(itemsOf(acc) || []).filter((x) => x[2] > x[1]).map((x) => [x[1], x[2]]),
+  ];
   K.map = {
+    extents,
     regions: regionsOf,
     render,
     exportOpts,
