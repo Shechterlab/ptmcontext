@@ -1,4 +1,5 @@
 ## Unreleased
+- The Undo toast no longer takes clicks meant for the page under it; only its Undo button does.
 - Interactions and the selection pages, each thing said once: a selection too small to test leaves out the tiles of tests (the "Too few to compare" line stays); tile tags say what the tile does ("Experimental structures" without "not tested", and the two RNA tiles in living cells are "RNA-bound" and "RNA-crosslinked"); a tile that quotes the same tests as an earlier one, or the same numbers as the row above, is left out; the headline tile no longer gives an "n of m tests differ" that disagrees with the section tile; a site card's "Around the site" summary and the "Whole protein" line are not repeated; the selection line names only the matched words; counts of 1 are singular; the pinned sidebar no longer repeats the selection bar.
 - Protein map figure: each source is listed once, and the RBR-ID key reads "RNA-contact residues (RBR-ID)".
 - Selected sites (one or two): a Download in each site's header gives PDF, SVG or PNG of the protein map zoomed to the site and 30 residues each side, with the protein page's rows.

@@ -6191,8 +6191,10 @@ details.score.small .tq .t,
   color: var(--surface);
   box-shadow: var(--shadow);
   font-size: 0.9rem;
+  pointer-events: none; /* clicks pass through to the page under the note; its button takes its own */
 }
 .toast .btn {
+  pointer-events: auto;
   background: var(--surface);
   color: var(--ink);
   border-color: var(--surface);
