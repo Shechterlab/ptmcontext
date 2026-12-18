@@ -4,7 +4,7 @@
    page by name. A module of the site kit: K.few.
      K.few.active(n)        true when the selection is small: some selection of at most K.few.MAX sites, or one too small to test
      K.few.html({ title, note, sites, more, lead, legend })
-        sites: [{ key, head (html), facts: [{ text (html), to? (a section id of this site) }],
+        sites: [{ key, head (html), facts: [{ text (html), to? (a section id of this site), key?, label?, n?, src? (the evidence grid, kit-fewfig.js) }],
                   sections: [{ id, title, sum (a plain-text line), body (html; a section without one is left out), open? }] }]
         more: how many selected sites are not listed; lead: html above the sites (a control); legend: html of one line
         that holds for every site, shown once; expand: the list can show every site ("Show all N", then "Show the first 25")
@@ -47,7 +47,13 @@
           }</button>`
         : '';
     return (
-      `<section class="pcard few"><h3>${esc(o.title || `About your selected ${W.marks}`)}</h3>` +
+      `<section class="pcard few"><div class="few-top"><h3>${esc(o.title || `About your selected ${W.marks}`)}</h3>${
+        K.fewfig?.bar(
+          o.title || `About your selected ${W.marks}`,
+          sites,
+          o.more ? `Showing the first ${int(sites.length)} of ${int(total)}.` : ''
+        ) || ''
+      }</div>` +
       (o.more
         ? `<p class="small muted"${o.note ? ` title="${esc(o.note)}"` : ''}>Showing the first ${int(sites.length)} of ${int(total)}.${toggle}</p>`
         : toggle
@@ -97,6 +103,7 @@
   style.id = 'kit-few-css';
   style.textContent = `
 .few-site { border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.5rem 0.8rem; margin-top: 0.5rem; min-width: 0; }
+.few-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 0.8rem; } .few-top h3 { margin: 0; }
 .few-head { margin: 0 0 0.3rem; font-size: 1rem; }
 .few-facts { display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; margin-bottom: 0.3rem; }
 .few-chip { display: inline-flex; align-items: center; gap: 0.3rem; border: 1px solid var(--line-strong); border-radius: 999px; padding: 0.05rem 0.6rem; font-size: 0.8rem; color: var(--ink-2); background: var(--surface); font-family: inherit; }

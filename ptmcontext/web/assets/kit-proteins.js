@@ -284,10 +284,9 @@
     siteName: (pos) => siteOf(byAcc[PV.acc] || PV.lightP || { acc: PV.acc }, pos),
   });
   const mapExp = (kinds) =>
-    K.expBar(kinds, 'mexp', 'the map', 'sources').replace(
-      /<\/div>$/,
-      (K.map?.exportOpts?.() || '') + (K.map?.optsButton?.() || '') + '</div>'
-    );
+    K.expBar(kinds, 'mexp', 'the map', 'sources', {
+      extra: PV.tb && K.fewfig ? K.fewfig.menuItems('fewp') : '',
+    }).replace(/<\/div>$/, (K.map?.exportOpts?.() || '') + (K.map?.optsButton?.() || '') + '</div>');
   function drawMap() {
     const el = document.getElementById('pmap');
     if (el && PV.rec) K.map.render(el, mapCtx());
@@ -1745,7 +1744,9 @@
       `<div class="card-head"><span class="tools">${K.columns.menu(table, cols, defaults)}${K.expBar(
         ['pdf', 'svg', 'png', 'tsv'],
         'sexp',
-        'the sites'
+        'the sites',
+        '',
+        { extra: PV.tb && K.fewfig ? K.fewfig.menuItems('fewp') : '' }
       )}</span></div>` +
       seg +
       (`<div class="tbl-card lk-box"><table class="tbl stbl stackable"><thead>${head}</thead><tbody>${body}</tbody></table>` +
@@ -2832,6 +2833,27 @@
           el,
           sitesTsv
         ),
+    ],
+    [
+      '[data-fewp]',
+      (el) => {
+        const p = byAcc[PV.acc],
+          pi = D.proteins.findIndex((x) => x[0] === PV.acc);
+        K.fewfig.exportSites(el.dataset.fewp, el, {
+          title: `${cap(W.marks)} of ${p.gene || p.acc}`,
+          name: `${D.site.id}_${PV.acc}_sites_evidence_grid`,
+          sites: () =>
+            [...PV.rec.marks]
+              .sort((x, y) => x[0] - y[0])
+              .map((m) => ({
+                key: `${pi}-${m[0]}`,
+                label: `${p.gene || p.acc} ${siteOf(p, m[0])}`,
+                acc: p.acc,
+                pos: m[0],
+                facts: K.card.gridFacts(cardCtx(p, PV.rec, m)),
+              })),
+        });
+      },
     ],
     ['[data-msite]', (el) => openSite(+el.dataset.msite, el.closest('.seq') ? 'sequence' : 'map')],
     ['[data-site-open]', (el) => openSite(+el.dataset.siteOpen)],

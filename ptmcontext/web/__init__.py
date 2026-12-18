@@ -85,6 +85,7 @@ MODULES = (
     'kit-tablefit.js',
     'kit-sitecard.js',
     'kit-few.js',
+    'kit-fewfig.js',
     'kit-openlink.js',
     'kit-propensity.js',
     'kit-pagepdf.js',

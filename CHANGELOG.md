@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Selected sites (Interactions and Mutations tabs): a Download menu in the section head gives an evidence grid of the listed sites (one row per site, one column per count or yes/no fact, shaded per column) as PDF, SVG and PNG, and as a TSV with the protein accession, the position and, per count, its source. The protein page's sites menu has the same grid for all of the protein's sites. Nothing is added to the page itself.
 - Protein page, on the four human explorers: "Disease associations", "Other modifications" and "Sequence" moved into one closed group at the end, "All analyses". Their anchors and `?open=` links still open them, and open the group.
 - Names in a list: a name that is the current gene symbol of a reviewed human protein is that protein's, never another protein's old or alternative name (USP10 is no longer read as USP32). One with no mark in the explorer is listed under "Left out of the list", and gets no "Did you mean" suggestion (ROCK1). The symbols come from the snapshot's FASTA headers, `absent_genes` in the page data.
 - Choosing a suggested filter drops the words left in the search box that name no protein, and says so under the box ("Left out of the search"), in place of an empty selection.
