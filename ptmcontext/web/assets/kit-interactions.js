@@ -1348,7 +1348,10 @@
       RH = 22,
       parts = [],
       // whole names, slanted up and to the left; the header is as tall as the longest name needs
-      top = Math.max(110, Math.ceil(Math.max(0, ...md.cols.map((v) => vlabel(b.attribute, v).length)) * 5.4 * 0.77) + 16);
+      top = Math.max(
+        110,
+        Math.ceil(Math.max(0, ...md.cols.map((v) => vlabel(b.attribute, v).length)) * 5.4 * 0.77) + 16
+      );
     md.cols.forEach((v, j) =>
       parts.push(
         `<text transform="translate(${(LW + j * CW + CW / 2 + 4).toFixed(1)},${top - 6}) rotate(50)" text-anchor="end" ` +

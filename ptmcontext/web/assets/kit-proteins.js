@@ -2974,7 +2974,15 @@
           // the sites table's filter: the figure draws the rows shown and names them as the page does
           shown: (all) => {
             const flt = TC?.filter && SPECS[TC.filter] ? TC.filter : null;
-            return flt && PV.pf ? all.filter((s) => attrVal(PV.rec.marks.find((m) => m[0] === s.pos), flt) === PV.pf) : all;
+            return flt && PV.pf
+              ? all.filter(
+                  (s) =>
+                    attrVal(
+                      PV.rec.marks.find((m) => m[0] === s.pos),
+                      flt
+                    ) === PV.pf
+                )
+              : all;
           },
           get note() {
             const flt = TC?.filter && SPECS[TC.filter] ? TC.filter : null;

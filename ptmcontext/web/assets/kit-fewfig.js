@@ -182,7 +182,9 @@
           r.pos,
           ...cols.map((c) => r.cells[c.key]?.word ?? (r.cells[c.key] === true ? 1 : (r.cells[c.key] ?? 0))),
           ...cnt.map((c) => r.src[c.key] || ''),
-          ...((t) => (sel && K.sel?.active() && K.sel.data() ? [t[0], K.sel.describe() || 'selection'] : t))(K.tsvTail()),
+          ...((t) => (sel && K.sel?.active() && K.sel.data() ? [t[0], K.sel.describe() || 'selection'] : t))(
+            K.tsvTail()
+          ),
         ].join('\t')
       ),
     ].join('\n');

@@ -783,7 +783,10 @@
             ev,
             li.firstElementChild ? li.firstElementChild.textContent.replace(/\s+/g, ' ').trim() : '',
             [...li.querySelectorAll('button')]
-              .map((b) => b.textContent.trim() + (b.nextSibling?.textContent?.includes('(predicted)') ? ' (predicted)' : ''))
+              .map(
+                (b) =>
+                  b.textContent.trim() + (b.nextSibling?.textContent?.includes('(predicted)') ? ' (predicted)' : '')
+              )
               .join(', '),
           ]);
         }),
