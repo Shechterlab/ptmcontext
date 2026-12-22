@@ -162,7 +162,8 @@
       extra: { figure_kind: 'evidence_grid', rows_drawn: rows.length },
     });
   }
-  function tsv(sites) {
+  // sel: the sites are the selection's, so a row says so (the kit's tail says "whole dataset" for a selection too small to test)
+  function tsv(sites, sel) {
     const { cols, rows } = grid(sites);
     const cnt = cols.filter((c) => c.count && rows.some((r) => r.src[c.key]));
     return [
@@ -181,7 +182,7 @@
           r.pos,
           ...cols.map((c) => r.cells[c.key]?.word ?? (r.cells[c.key] === true ? 1 : (r.cells[c.key] ?? 0))),
           ...cnt.map((c) => r.src[c.key] || ''),
-          ...K.tsvTail(),
+          ...((t) => (sel && K.sel?.active() && K.sel.data() ? [t[0], K.sel.describe() || 'selection'] : t))(K.tsvTail()),
         ].join('\t')
       ),
     ].join('\n');
@@ -208,7 +209,7 @@
         () => figure(s.title, s.sites, s.note),
         `${D.site.id}_${K.S.view || 'page'}_${idOf(s.title)}_selection`,
         el,
-        () => tsv(s.sites)
+        () => tsv(s.sites, true)
       );
     },
   ]);
@@ -222,11 +223,12 @@
       )
       .join('')}</div>`;
   function exportSites(kind, el, o) {
-    const sites = o.sites();
+    const sites = o.sites(),
+      shown = o.shown ? o.shown(sites) : sites; // the figure draws the sites the page shows (o.note says which); the TSV has them all
     if (!grid(sites).cols.length) return;
     K.exportFigure(
       kind,
-      () => figure(o.title, sites, ''),
+      () => figure(o.title, shown, o.note || ''),
       o.name,
       el,
       () => tsv(sites)

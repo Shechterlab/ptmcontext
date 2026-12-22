@@ -2971,6 +2971,17 @@
         K.fewfig.exportSites(el.dataset.fewp, el, {
           title: `${cap(W.marks)} of ${p.gene || p.acc}`,
           name: `${D.site.id}_${PV.acc}_sites_evidence_grid`,
+          // the sites table's filter: the figure draws the rows shown and names them as the page does
+          shown: (all) => {
+            const flt = TC?.filter && SPECS[TC.filter] ? TC.filter : null;
+            return flt && PV.pf ? all.filter((s) => attrVal(PV.rec.marks.find((m) => m[0] === s.pos), flt) === PV.pf) : all;
+          },
+          get note() {
+            const flt = TC?.filter && SPECS[TC.filter] ? TC.filter : null;
+            return flt && PV.pf
+              ? `Showing the ${W.marks} with ${vLabel(flt, PV.pf).toLowerCase()} ${SPECS[flt].label.toLowerCase()}.`
+              : '';
+          },
           sites: () =>
             [...PV.rec.marks]
               .sort((x, y) => x[0] - y[0])
