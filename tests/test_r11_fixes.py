@@ -29,7 +29,7 @@ def test_the_sites_table_names_its_count_column_by_the_count_noun_not_k():
 
 def test_the_cancer_card_is_two_cards_and_the_old_fold_id_opens_the_mutations_card():
     pc = _src('kit-pcards.js')
-    assert "'p-dependency', 'Cancer cell dependency (DepMap)'" in pc
+    assert "DEP_TITLE = 'Cancer cell dependency (DepMap)'" in pc and "'p-dependency', DEP_TITLE" in pc
     assert "'p-mutations', 'Mutations in tumors and cell lines'" in pc
     assert "'p-depmap': 'p-mutations'" in _src('kit-openlink.js')
     assert "'p-depmap': 'p-mutations'" in _src('kit-proteins.js')

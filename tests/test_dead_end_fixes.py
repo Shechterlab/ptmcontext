@@ -53,4 +53,4 @@ def test_the_landing_counts_link_to_the_pages_the_header_chips_open():
 
 
 def test_the_depmap_tile_has_the_download_menu_with_the_methods_link():
-    assert "K.tilekit.dlMenu(card.title || a.title, [], 'vexp', a.id)" in _read('kit-values.js')
+    assert "dlMenu(card.title || a.title, ['pdf', 'svg', 'png', 'tsv'], 'vm-exp', a.id)" in _read('kit-values.js')
