@@ -5003,7 +5003,7 @@
     const X = (v) => X0 + sc.X(v) * (X1 - X0);
     let y = 0;
     shown.forEach((r) => {
-      const lab = wrap(r.label, LW, 11).slice(0, 2),
+      const lab = wrap(r.glabel || FR.row_labels?.[a.id]?.[r.category] || r.label, LW, 11).slice(0, 2), // as the page names the row (a group tile: the question's name)
         h = Math.max(!vs ? 32 : 22, lab.length * 15 + 8),
         yc = y + h / 2;
       lab.forEach((t, k) => T(P, yc + 4 - (lab.length - 1) * 7.5 + k * 15, t));
