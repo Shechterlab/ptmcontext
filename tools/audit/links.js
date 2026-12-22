@@ -83,6 +83,10 @@ const SNAP = () => {
   return `${location.href}|${b.length}|${h}|${window.__lk || 0}|${document.querySelectorAll('dialog[open],[role=dialog]').length}`;
 };
 const INIT = () => {
+  new MutationObserver(() => (window.__lkChanged = performance.now())).observe(document, {
+    childList: true,
+    subtree: true,
+  });
   window.print = () => (window.__lk = (window.__lk || 0) + 1);
   try {
     navigator.clipboard.writeText = () => ((window.__lk = (window.__lk || 0) + 1), Promise.resolve());
@@ -92,6 +96,12 @@ const INIT = () => {
   window.open = () => ((window.__lk = (window.__lk || 0) + 1), null);
 };
 const settle = (pg, ms = 1200) => pg.waitForTimeout(ms);
+// data that arrives late draws the page again: on a slow machine a click can fall on an element being replaced. Wait until
+// nothing was added or removed for half a second (10 s at most; a page that never rests is tried as it is)
+const quiet = (pg) =>
+  pg
+    .waitForFunction(() => performance.now() - (window.__lkChanged || 0) > 500, null, { timeout: 10000, polling: 100 })
+    .catch(() => {});
 
 async function open(pg, url) {
   await pg.goto('about:blank'); // a new document each time: a hash-only change would keep the state of the last click
@@ -102,6 +112,7 @@ async function open(pg, url) {
     })
     .catch(() => {});
   await settle(pg);
+  await quiet(pg);
 }
 
 // the controls of the page worth a click: outermost, visible, enabled
