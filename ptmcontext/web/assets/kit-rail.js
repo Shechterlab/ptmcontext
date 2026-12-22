@@ -699,7 +699,9 @@
   };
   const besidePage = () => pinned() && matchMedia('(min-width: 1100px)').matches;
   function filtersTab() {
-    M.need();
+    // the marks come when a selection is in use or a group is open: closed groups draw from the page's own data, so a page
+    // that shows the sidebar beside it does not read the whole selection to draw closed groups
+    if (active() || R.openGroups?.size) M.need();
     const gs = groups();
     return (
       // pinned beside the page, the selection bar is in view and the sidebar does not repeat it; in the drawer it covers the bar
@@ -1369,6 +1371,7 @@
       const d = e.target;
       if (d.classList?.contains('fgroup')) {
         (R.openGroups ||= new Set())[d.open ? 'add' : 'delete'](+d.dataset.g);
+        if (d.open) M.need();
       }
     },
     true

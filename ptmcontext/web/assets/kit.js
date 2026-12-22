@@ -772,6 +772,7 @@
     link,
     carry,
     render: () => render(),
+    renderSoon: () => renderSoon(),
     holds,
     holdStatus,
     effText,
@@ -5913,7 +5914,27 @@
     el.hidden = false;
     document.body.setAttribute('aria-busy', 'true');
   }
+  // Data that arrives asks for a draw: the asks of one frame are one draw (a draw that happens first answers them all).
+  // The timer is the frame's stand-in where the page is hidden and frames do not come.
+  let soon = 0,
+    soonT = 0;
+  function renderSoon() {
+    if (soon) return;
+    const go = () => {
+      if (!soon) return;
+      soon = 0;
+      clearTimeout(soonT);
+      render();
+    };
+    soon = requestAnimationFrame(go);
+    soonT = setTimeout(go, 100);
+  }
   function render() {
+    if (soon) {
+      cancelAnimationFrame(soon);
+      clearTimeout(soonT);
+      soon = 0;
+    }
     const sk = K.sel?.key?.() || null;
     if (holding) return; // the update under way draws the page when it is done
     if (sk && sk !== drawnSel && K.sel.active() && K.sel.prewarm) {

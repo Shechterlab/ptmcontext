@@ -75,13 +75,15 @@
   // ---- o:<table>: a residue of a kind within N residues -------------------------------------------------------------
   // each kind's distances, by mark (the data list only the marks with one near: [mark, distance, ...])
   const dense = {};
-  const nearOf = (id) => {
-    const nb = sd()?.nearby?.[id];
+  // quiet: drawing a control reads the data only if it is already in (a control starts no download)
+  const nearOf = (id, quiet) => {
+    const s = quiet ? K.sel.peek() : sd(),
+      nb = s?.nearby?.[id];
     if (!nb) return null;
     return (dense[id] ||= {
       kinds: nb.kinds,
       d: nb.d.map((l) => {
-        const a = new Int16Array(sd().marks.length).fill(-1);
+        const a = new Int16Array(s.marks.length).fill(-1);
         for (let k = 0; k < l.length; k += 2) a[l[k]] = l[k + 1];
         return a;
       }),
@@ -112,7 +114,7 @@
     label: (id) => NEAR[id]?.label || id,
     value: (id, v) => nearText(id, v),
     control: (id) => {
-      const nb = nearOf(id),
+      const nb = nearOf(id, true),
         cfg = NEAR[id],
         cur = S.f['o:' + id]?.[0] || '',
         [ck, cn] = cur ? cur.split('@') : ['*', ''];
@@ -377,7 +379,7 @@
           });
         const where = cur && cur.split(':')[0].toLowerCase() === PAT.near ? 'near' : 'at',
           val = cur ? cur.slice(cur.indexOf(':') + 1) : '';
-        const span = sd()?.wide?.span ?? PAT.span ?? 15;
+        const span = K.sel.peek()?.wide?.span ?? PAT.span ?? 15; // the site's own value: drawing the control reads no data
         return fctl(
           'Find a motif (2–10 residues)',
           PAT.help || '',

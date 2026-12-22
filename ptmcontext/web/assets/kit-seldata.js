@@ -17,14 +17,7 @@
     fullP = null,
     worker = null;
   const files = new Map(); // file name -> parsed data, or the promise of it
-  let again = 0;
-  const redraw = () => {
-    if (again) return;
-    again = setTimeout(() => {
-      again = 0;
-      K.render();
-    }, 0);
-  };
+  const redraw = () => (K.renderSoon || K.render)(); // joined with the other asks of the frame
   const absBase = () => new URL(BASE, typeof location === 'undefined' ? 'http://localhost/' : location.href).href;
   const getJSON = (f) =>
     fetch(BASE + f).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${BASE + f}`))));
@@ -207,28 +200,29 @@
           SD = { ...c };
         delete SD.parts;
         delete SD.protein_sets_meta;
-        const rest = Object.entries(parts.extra);
-        await fromWorker(
-          rest.map(([, f]) => f),
-          (f, d) => {
-            SD[rest.find(([, g]) => g === f)[0]] = d;
-          }
-        );
-        await fromWorker(Object.values(parts.vocab || {}), (f, d) => {
-          const name = Object.keys(parts.vocab).find((n) => parts.vocab[n] === f);
-          SD.attributes = { ...SD.attributes, [name]: d };
-        });
+        // every file at once, each put in place as it arrives: the marks do not wait for the other parts to be in
+        const into = new Map();
+        for (const [k, f] of Object.entries(parts.extra))
+          into.set(f, (d) => {
+            SD[k] = d;
+          });
+        for (const [n, f] of Object.entries(parts.vocab || {}))
+          into.set(f, (d) => {
+            SD.attributes = { ...SD.attributes, [n]: d };
+          });
         SD.marks = new Array(parts.n_marks);
+        for (const f of parts.marks)
+          into.set(f, (s) => {
+            for (let j = 0; j < s.ix.length; j++) {
+              const r = s.rows[j],
+                i = s.ix[j];
+              r.ix = i;
+              SD.marks[i] = r;
+            }
+          });
+        await fromWorker([...into.keys()], (f, d) => into.get(f)(d));
         const w = SD.wide?.w;
-        await fromWorker(parts.marks, (f, s) => {
-          for (let j = 0; j < s.ix.length; j++) {
-            const r = s.rows[j],
-              i = s.ix[j];
-            r.ix = i;
-            if (w) r.w = w[i];
-            SD.marks[i] = r;
-          }
-        });
+        if (w) SD.marks.forEach((r, i) => (r.w = w[i]));
         SD.ixDone = true; // each mark has its index (ix) and its longer window (w): kit-select.js need not
         worker?.terminate();
         worker = null;
