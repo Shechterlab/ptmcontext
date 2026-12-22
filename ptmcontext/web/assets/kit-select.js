@@ -642,7 +642,11 @@
         continue;
       }
       const so = window.PTMNames.siteOf(t, lookup); // GENE_216, GENE-R216, GENE/216, H4R3
-      if (so) {
+      // one word with no separator (DPP6 as DP P6) is a name, not a site, when its residue is not one of this explorer's
+      // and the protein does not have it there (its sequence is asked for, and the search read again when it arrives)
+      const glued = so && so.letter && !RESIDUES.has(so.letter) && /[A-Z0-9]/i.test(t[so.name.length]);
+      if (glued && SD) so.hit.ps.forEach(seqWant);
+      if (so && !(glued && so.hit.ps.every((p) => siteProblem(p, so.pos, so.letter)))) {
         named(so.name, so.hit);
         addSite(so.hit.ps, so.pos, so.letter);
         continue;

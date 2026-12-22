@@ -158,3 +158,11 @@ def test_each_parser_reads_a_phrase_through_the_one_function():
     assert 'PTMNames?.tidy?.(' in sel and 'N.tidy(q, known)' in land and 'typedRes' in sel
     assert 'function openFew()' in kit and "go('sites')" in kit and 'Not available, left out:' in kit
     assert '/#sites?' in land and 'manyLinks' in land
+
+
+def test_a_gene_symbol_with_no_separator_is_not_read_as_another_genes_site():
+    """DPP6 is not position 6 of DP: a residue the explorer has no marks on must be the protein's own there."""
+    sel = (ASSETS / 'kit-select.js').read_text()
+    assert 'const glued = so && so.letter && !RESIDUES.has(so.letter)' in sel
+    assert 'if (so && !(glued && so.hit.ps.every((p) => siteProblem(p, so.pos, so.letter)))) {' in sel
+    assert sel.index('const glued = so') < sel.index('named(so.name, so.hit);')
