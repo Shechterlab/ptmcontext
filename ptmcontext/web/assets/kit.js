@@ -6329,7 +6329,12 @@
     timer = setTimeout(() => {
       qPending = false;
       S.q = e.target.value.trim();
-      if (pasted && (K.openList?.() || openFew())) {
+      if (pasted && K.openList?.()) {
+        committed = S.q;
+        typing = false;
+        return;
+      }
+      if (pasted && openFew()) {
         committed = S.q;
         typing = false;
         return;

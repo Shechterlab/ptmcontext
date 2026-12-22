@@ -510,7 +510,8 @@
       nNamed: 0,
     };
     // residues written out, link words and a site written before its protein, read as the notations below (kit-names.js tidy)
-    const raw = window.PTMNames.tidy(String(q || '').trim(), lookup);
+    const typed = String(q || '').trim(),
+      raw = window.PTMNames?.tidy?.(typed, lookup) ?? typed;
     // words are split at spaces, commas and semicolons; a key:value term keeps its commas (go:a,b) and a quoted value its spaces
     const toks = [],
       apart = new Set(); // tokens a comma or semicolon followed (a name in two words does not span them)
@@ -603,7 +604,7 @@
           const tok = toks[j],
             pp = window.PTMNames.pos(tok),
             pos = (pp || { pos: +tok.replace(/\D/g, '') }).pos,
-            // the residue as written: S of pS15, R of Rme275, the first letter of R216C
+            // the residue as written: S of pS15, the first letter of R216C
             typedRes = pp ? pp.letter : /^[A-Z]/i.test(tok) ? tok[0].toUpperCase() : '',
             other = lookup(tok),
             vm = VAR_RE.exec(tok);

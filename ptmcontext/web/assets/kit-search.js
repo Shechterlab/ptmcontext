@@ -504,6 +504,11 @@
       if (document.activeElement !== input) close();
     }, 150)
   );
+  // the text names a protein or a site: a term must not replace its last word and drop the rest
+  const namesProtein = (v) => {
+    const q = K.sel.parse(v);
+    return !!(q.genes.length || q.sites.length);
+  };
   // before the box's own keys (kit.js): the list's arrows, Enter on a suggestion, Escape closes the list then clears
   document.addEventListener(
     'keydown',
@@ -536,10 +541,8 @@
         }
       } else if (e.key === 'Enter') {
         // a set or term named in full and entered without picking it: the top term match applies, as choosing it does
-        // never when the text names a protein or a site: the term would replace its last word and drop the rest
-        const top = suggestions(input.value),
-          named = K.sel.parse(input.value);
-        if (top[0]?.kind === 'termsel' && top[0].group && !named.genes.length && !named.sites.length) {
+        const top = suggestions(input.value);
+        if (top[0]?.kind === 'termsel' && top[0].group && !namesProtein(input.value)) {
           e.preventDefault();
           e.stopImmediatePropagation();
           items = top;

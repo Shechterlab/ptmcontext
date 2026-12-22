@@ -155,6 +155,6 @@ def test_every_link_and_residue_word_that_is_a_shipped_symbol_is_guarded():
 
 def test_each_parser_reads_a_phrase_through_the_one_function():
     sel, land, kit = ((ASSETS / n).read_text() for n in ('kit-select.js', 'land-search.js', 'kit.js'))
-    assert 'window.PTMNames.tidy(' in sel and 'N.tidy(q, known)' in land and 'typedRes' in sel
+    assert 'PTMNames?.tidy?.(' in sel and 'N.tidy(q, known)' in land and 'typedRes' in sel
     assert 'function openFew()' in kit and "go('sites')" in kit and 'Not available, left out:' in kit
     assert '/#sites?' in land and 'manyLinks' in land

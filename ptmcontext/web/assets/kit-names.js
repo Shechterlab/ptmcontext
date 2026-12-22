@@ -52,7 +52,7 @@
   const exact = (rows, name) => rank(rows, name, 1e9).filter((h) => h.tier === 0);
   const AA = 'ACDEFGHIKLMNPQRSTVWY';
   // a position as typed: R216, or 216 alone, with a mark code after it that is read and dropped (K4me3, R3me2s, S15ph); also
-  // pS15 (a lower-case p and S, T or Y: phospho) and Rme275, Kac120 (the residue, its mark, a position of two or more digits)
+  // pS15 (a lower-case p and S, T or Y: phospho) and a residue, its mark and a position of two or more digits (K, ac, 120)
   // -> { letter ('' when none), pos, mark ('' when none) }, or null when it is not one
   const MARK = 'me[1-3][as]?|me|ac|ph|ub|su|cr|sm|gl|ox|ar|ma|la|bu|pr|hib';
   const pos = (t) => {
@@ -82,7 +82,7 @@
     }
     return null;
   };
-  // residues written out: arginine 275, Arg275, serine 15, phosphoserine 15 (a modification word before the residue sets the mark)
+  // residues written out: serine 15, Ser15, phosphoserine 15 (a modification word before the residue sets the mark)
   const RES = {
     alanine: 'A',
     ala: 'A',
@@ -138,11 +138,11 @@
     sumoyl: 'su',
   };
   const RESW = new RegExp(`^(?:(${Object.keys(MODS).join('|')})-?)?(${Object.keys(RES).join('|')})(?:-?(\\d+))?$`, 'i');
-  // the words that only link a name to its site (arginine 275 of TDP-43, S473 vs T308); read apart from a name only in a
+  // the words that only link a name to its site (serine 15 of TDP-43, S473 vs T308); read apart from a name only in a
   // phrase that holds a site, and never when written as the symbol some protein carries (OF, IN, ON, FOR are symbols)
   const LINK = new Set(['of', 'in', 'at', 'and', 'vs', 'versus', 'the', 'on', 'from', 'with', 'for']);
   // a phrase written the notations of kit-names.js do not read yet, as the ones they read: residues written out become
-  // R275 (S15ph), link words go, and a site written before its protein follows it (arginine 275 of TDP-43 -> TDP-43 R275).
+  // S15 (S15ph), link words go, and a site written before its protein follows it (serine 15 of TDP-43 -> TDP-43 S15).
   // known(word) gives what a word names (or nothing). A phrase with no site and no written-out residue is returned as typed.
   const tidy = (text, known) => {
     const raw = String(text ?? ''),
@@ -176,13 +176,13 @@
       } else if (r && !r[3] && /^\d+$/.test(toks[i + 1] || '') && named()) {
         out.push(`${RES[low(r[2])]}${toks[++i]}${MODS[low(r[1] || '')] || ''}`);
       } else if (plain(t) && /^[KR](me[1-3]?[as]?|ac|ub|su|cr|sm)$/.test(t) && /^\d+$/.test(toks[i + 1] || '')) {
-        out.push(`${t[0]}${toks[++i]}${t.slice(1)}`); // Kme 27 -> K27me
+        out.push(`${t[0]}${toks[++i]}${t.slice(1)}`); // residue and mark apart from the position: K, me, 27 -> K27me
       } else out.push(t);
     }
     if (!out.some(siteTok)) return out.join(' ') === toks.join(' ') ? raw : join(out);
     const kept = out.filter((t) => !(LINK.has(low(t)) && (t !== t.toUpperCase() || !known(t)) && plain(t)));
     // a site with no protein before it follows the next protein named
-    // a name written again with no site of its own (arginine 275 of TDP-43 vs arginine 321 of TDP-43) is the same protein, not a second entry
+    // a name written again with no site of its own (serine 15 of TDP-43 vs serine 20 of TDP-43) is the same protein, not a second entry
     const res = [],
       seen = new Set();
     let owner = false,

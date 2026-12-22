@@ -139,7 +139,7 @@
     }
     return !letter || !s.residues?.length || s.residues.includes(letter);
   };
-  // does explorer k take the modification typed with the site (pS15, Rme275, S15ph)? Without one, any does
+  // does explorer k take the modification typed with the site (pS15, S15ph)? Without one, any does
   const kind = (k, mark) => {
     const e = idx.sites[k],
       t = `${e.id} ${e.label}`.toLowerCase();
