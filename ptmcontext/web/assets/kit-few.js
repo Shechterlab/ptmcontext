@@ -8,7 +8,9 @@
                   sections: [{ id, title, sum (a plain-text line), body (html; a section without one is left out), open? }] }]
         more: how many selected sites are not listed; lead: html above the sites (a control); legend: html of one line
         that holds for every site, shown once; expand: the list can show every site ("Show all N", then "Show the first 25")
-     K.few.isAll()          true when the reader chose "Show all" for the selection now made */
+     K.few.isAll()          true when the reader chose "Show all" for the selection now made
+   More than 2 sites that have sections are one row each (a fold: the name, then the facts; the site's card opens from the
+   row), grouped under their protein when there is more than one. 1 or 2 sites are drawn as cards. */
 (window.PTMC_MODULES ||= []).push((K) => {
   'use strict';
   const { D, esc, int, W } = K;
@@ -25,7 +27,7 @@
       .replace(/\s+/g, ' ')
       .trim();
   // a section whose `once` key was shown on an earlier site is not shown again (a protein's own line, per protein)
-  function siteHtml(s, seen, n) {
+  function siteHtml(s, seen, n, row) {
     const secs = (s.sections || []).filter((x) => {
         if (!x.body) return false;
         if (x.once == null) return true;
@@ -42,13 +44,55 @@
             : `<span class="few-chip">${f.text}</span>`
         )
         .join('');
-    return (
-      `<div class="few-site"><div class="few-site-top"><p class="few-head">${s.head}</p>${K.few.tools?.(s, n) || ''}</div>${chips ? `<div class="few-facts">${chips}</div>` : ''}` +
+    const body =
       (secs.length
         ? `<div class="few-secs">${secs.map((x) => K.fold(fid(s, x.id), esc(x.title), x.sum && x.sum !== plain(x.body) ? esc(x.sum) : '', x.body, !!x.open)).join('')}</div>`
-        : '') +
+        : '');
+    if (row && secs.length) {
+      const rid = fid(s, 'row'),
+        facts = (s.facts || [])
+          .filter((f) => !f.to || have.has(f.to) || !(s.sections || []).some((x) => x.id === f.to && x.once != null))
+          .map((f) =>
+            f.to && have.has(f.to)
+              ? `<button type="button" class="chip-btn few-chip" data-few-open="${esc(fid(s, f.to))}" data-few-row="${esc(rid)}">${f.text}</button>`
+              : `<span class="few-chip">${f.text}</span>`
+          )
+          .join('');
+      return K.fold(rid, s.head, facts, `${K.few.tools?.(s, n) || ''}${body}`, false).replace(
+        'class="pfold"',
+        'class="pfold few-row"'
+      );
+    }
+    return (
+      `<div class="few-site"><div class="few-site-top"><p class="few-head">${s.head}</p>${K.few.tools?.(s, n) || ''}</div>${chips ? `<div class="few-facts">${chips}</div>` : ''}` +
+      body +
       '</div>'
     );
+  }
+  // more than 2 sites: a row each, under the protein's name when the sites are of several proteins
+  function siteList(sites, once, total) {
+    const rows = total > 2 && sites.some((s) => (s.sections || []).some((x) => x.body)),
+      pi = (s) => (/^\d+-/.test(String(s.key)) ? +String(s.key).split('-')[0] : null);
+    if (!rows) return sites.map((s) => siteHtml(s, once, total, false)).join('');
+    const prots = new Set(sites.map(pi)),
+      own = new Map();
+    if (prots.size > 1) (picked(true)?.list || []).forEach((m) => own.set(m[0], (own.get(m[0]) || 0) + 1));
+    let last = null;
+    return sites
+      .map((s) => {
+        const i = pi(s);
+        let g = '';
+        if (prots.size > 1 && i != null && i !== last) {
+          const shown = sites.filter((x) => pi(x) === i).length,
+            all = own.get(i) || shown;
+          g = `<h4 class="few-grp">${protLink(i)} <span class="muted">${esc(prot(i)[2] || '')} · ${
+            shown < all ? `${int(shown)} of ${count(all, W.mark)}` : count(all, W.mark)
+          }</span></h4>`;
+        }
+        last = i;
+        return g + siteHtml(s, once, total, true);
+      })
+      .join('');
   }
   function html(o) {
     const sites = o.sites || [],
@@ -75,7 +119,7 @@
           : '') +
       (o.lead || '') +
       (o.legend ? `<p class="muted small">${o.legend}</p>` : '') +
-      sites.map((s) => siteHtml(s, once, total)).join('') +
+      siteList(sites, once, total) +
       '</section>'
     );
   }
@@ -92,7 +136,8 @@
   };
   const protLink = (pi) =>
     `<a href="${esc(K.link('protein', prot(pi)[0]))}"><b>${esc(prot(pi)[1] || prot(pi)[0] || '')}</b></a>`;
-  // the selected sites in protein and position order: { all: how many, list: the first MAX as mark rows [protein, position, ...] }
+  // the selected sites in protein and position order: { all: how many, list: the first MAX as mark rows [protein, position, ...] };
+  // from a selection of several proteins, each protein has its share of the first MAX, so every protein is listed
   function picked(full) {
     const sd = K.sel?.peek?.();
     if (!sd || !K.sel.active()) return null;
@@ -100,7 +145,13 @@
       .map((i) => sd.marks[i])
       .filter(Boolean)
       .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    return { all: all.length, list: full ? all : all.slice(0, MAX) };
+    if (full || all.length <= MAX) return { all: all.length, list: all };
+    const per = new Map();
+    all.forEach((m) => per.set(m[0], [...(per.get(m[0]) || []), m]));
+    const take = new Set();
+    per.forEach((l) => l.slice(0, Math.max(1, Math.floor(MAX / per.size))).forEach((m) => take.add(m)));
+    for (const m of all) if (take.size < MAX) take.add(m);
+    return { all: all.length, list: all.filter((m) => take.has(m)) };
   }
   // the same chip for a count: "3 variants", "1 variant"
   const count = (n, w) => `${int(n)} ${w}${n === 1 ? '' : 's'}`;
@@ -113,6 +164,20 @@
       K.render();
     },
   ]);
+  // a fact chip of a row: opens the row and the section it comes from
+  K.clicks?.push([
+    '[data-few-open]',
+    (el, e) => {
+      e.preventDefault(); // the chip sits in the row's summary: it does not fold the row
+      const row = document.getElementById(el.dataset.fewRow),
+        d = document.getElementById(el.dataset.fewOpen);
+      if (row) row.open = true;
+      if (d) {
+        d.open = true;
+        d.scrollIntoView({ block: 'start' });
+      }
+    },
+  ]);
   const style = document.createElement('style');
   style.id = 'kit-few-css';
   style.textContent = `
@@ -123,6 +188,12 @@
 .few-chip { display: inline-flex; align-items: center; gap: 0.3rem; border: 1px solid var(--line-strong); border-radius: 999px; padding: 0.05rem 0.6rem; font-size: 0.8rem; color: var(--ink-2); background: var(--surface); font-family: inherit; }
 @media (max-width: 40rem) { .few-chip { max-width: 100%; min-width: 0; flex-wrap: wrap; border-radius: 0.9rem; overflow-wrap: anywhere; text-align: left; } .few-chip > * { min-width: 0; } }
 button.few-chip { cursor: pointer; } button.few-chip:hover { background: var(--wash); }
+.few-row > summary { flex-wrap: wrap; row-gap: 0.2rem; padding: 0.5rem 0.8rem; }
+.few-row { margin: 0.4rem 0; box-shadow: none; }
+.few-row > summary h3 { font-size: 1rem; }
+.few-row > summary h3 .muted { font-weight: 400; font-size: 0.88rem; }
+.few-row > summary .fsum { display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; min-width: 0; }
+.few-grp { margin: 1rem 0 0.2rem; font-size: 1rem; }
 .few-secs .pfold { margin: 0.2rem 0; } .few-secs .pfold > summary h3 { font-size: 0.9rem; }
 .few-secs .sc-ix { margin: 0; }
 `;
