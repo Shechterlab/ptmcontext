@@ -88,6 +88,7 @@ MODULES = (
     'kit-fewmap.js',
     'kit-fewfig.js',
     'kit-nucev.js',
+    'kit-sitefig.js',
     'kit-openlink.js',
     'kit-propensity.js',
     'kit-pagepdf.js',

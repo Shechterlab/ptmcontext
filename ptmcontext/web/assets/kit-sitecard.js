@@ -729,18 +729,20 @@
   }
   function evidenceBlock(c) {
     if (!EV.status && !EV.tags && !EV.entries && !(SQ.tables || []).length) return '';
-    const body =
-      (EV.status ? `<p class="sc-status">${badge(c)} ${sentence(c)}</p>` : '') +
-      tags(c) +
-      (K.nuc?.on() ? K.nuc.detail(c) : '') +
-      contactLine(c) +
-      sequences(c) +
-      peptides(c) +
-      around(c) +
-      spanning(c) +
-      wholeProtein(c);
-    return `<section class="sc-ix"><h4>${esc(EV.title || 'Interaction evidence')}${K.methodLink ? '' : ''}</h4>${body}</section>`;
+    const parts = tags(c) + contactLine(c) + sequences(c) + peptides(c) + around(c) + spanning(c) + wholeProtein(c);
+    const body = (EV.status ? `<p class="sc-status">${badge(c)} ${sentence(c)}</p>` : '') + parts;
+    // a card with no evidence under the badge has no section of its own
+    return body.trim()
+      ? `<section class="sc-ix"><h4>${esc(EV.title || 'Interaction evidence')}${K.methodLink ? '' : ''}</h4>${body}</section>`
+      : '';
   }
+  // whether the site has interaction evidence to show: not a status of "none", and something besides the badge's own line
+  const evidenceAny = (c) =>
+    (!EV.status || c.attr(EV.status) !== 'none') &&
+    evidenceBlock(c)
+      .replace(/<h4>.*?<\/h4>|<p class="sc-status">.*?<\/p>/g, '')
+      .replace(/<[^>]+>/g, '')
+      .trim() !== '';
 
   // ---- the methylation state as each source gives it; changes with their counts; perturbation calls --------------
   function states(c, compact) {
@@ -1457,7 +1459,7 @@
           (rs.length
             ? ` <span class="muted">${
                 rs.length > 1 ? Math.min(...rs).toFixed(1) + '–' + Math.max(...rs).toFixed(1) : rs[0].toFixed(1)
-              } Å</span>`
+              }\u00a0Å</span>`
             : '')
       )
       .join('; ');
@@ -1946,10 +1948,12 @@
     const eg = roleGroups('eraser'),
       ex = groupPartners(by, eg);
     if (ex.size)
-      lines.push([
-        lab(RL.eraser || 'Eraser', open(eg).join(','), 'Open the records table'),
-        namesBySpecies([...ex.values()], SUMMARY_MAX, c.isListed, href(open(eg).join(',')), 'eraser').html,
-      ]);
+      lines.push(
+        (lines.eraser = [
+          lab(RL.eraser || 'Eraser', open(eg).join(','), 'Open the records table'),
+          namesBySpecies([...ex.values()], SUMMARY_MAX, c.isListed, href(open(eg).join(',')), 'eraser').html,
+        ])
+      );
     // 3. readers and binders: a count and the first three names, "+N more" opens the table
     // residue-specific binding leads: the roll's own words ("Binds it methylated"), the first structure beside each name
     const rg = roleGroups('reader'),
@@ -1963,14 +1967,13 @@
           'binder'
         ),
         roll = rollOf(rg[0]);
-      lines.push([
-        lab(
-          RC.own_label ? `In a structure with ${RC.own_label}` : roll ? cap(roll.label) : 'Binding proteins',
-          open(rg).join(','),
-          'Open the records table'
-        ),
-        r.n ? `${int(r.n)}: ${r.html}` : r.html,
-      ]);
+      lines.push(
+        (lines.readers = [
+          lab(readersLabel(roll), open(rg).join(','), 'Open the records table'),
+          r.n ? `${int(r.n)}: ${r.html}` : r.html,
+        ])
+      );
+      lines.readers.n = r.n || rx.size;
     }
     // (the structure-contact line, "RNA contact: PDB 5FWE, 3.1 Å", goes here: after the binding proteins, before variants)
     // 4. variants: the variant counter's own line
@@ -1992,15 +1995,138 @@
     if (cv)
       lines.push((lines.conservation = [lab('Conservation', 'p-cons', 'Open the conservation section'), esc(cv)]));
     // 6. marks nearby: the attribute's own text
-    if (o.near) lines.push(['Other modifications nearby', o.near]);
+    if (o.near) lines.push((lines.near = [NEAR_LABEL, o.near]));
     return lines;
   }
+  // ---- the site's facts: one list of rows for the summary block, the site figure and the site table ----------------------
+  // Each row is a fact the card states about the site, in a fixed order: the enzymes that write and erase, the proteins in a
+  // structure, RNA, DNA, variants, conservation, other modifications nearby. A row with nothing recorded has `none` set: the page
+  // leaves it out, the table keeps it as "none recorded". value is the row's text, html what the card draws.
+  const NEAR_LABEL = 'Other modifications nearby',
+    NONE = 'none recorded';
+  const readersLabel = (roll) =>
+    RC.own_label ? `In a structure with ${RC.own_label}` : roll ? cap(roll.label) : 'Binding proteins';
+  // the text of some html: a new block after '; ', what a fold holds after ': ' (no document needed)
+  const ENT = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
+  const plainText = (h) =>
+    String(h)
+      .replace(/<\/summary>/g, ': ')
+      .replace(/<(br|\/div|\/p|\/li|\/dd|\/dt)\b[^>]*>|<(?:div|p|li)\b[^>]*>|<span class="[^"]*\bblk\b[^>]*>/g, '; ')
+      .replace(/<[^>]*>/g, '')
+      .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (m) => ENT[m])
+      .replace(/\s+/g, ' ')
+      .replace(/(?:\s*;)+\s*/g, '; ')
+      .replace(/^[;\s]+|[;\s]+$/g, '');
+  const absUrl = (u) => {
+    try {
+      return new URL(u, location.href).href;
+    } catch (e) {
+      return u;
+    }
+  };
+  function siteFacts(c, o = {}) {
+    const lines = summaryItems(c, o),
+      nuc = Object.fromEntries((K.nuc?.facts?.(c) || []).map((f) => [f.key, f])),
+      href = (open) => K.link('protein', `${c.acc}/${c.label}`, open ? { open } : {}),
+      rows = [];
+    const entries = (h) => [
+      ...new Set([...String(h).matchAll(/data-entry3d="([^"]*)"/g)].map((m) => m[1].toUpperCase()).filter(Boolean)),
+    ];
+    const add = (key, label, line, x = {}) => {
+      const html = line ? line[1] : '',
+        value = line ? plainText(html) : '',
+        ids =
+          x.ids ||
+          (line && ['writer', 'eraser', 'readers'].includes(key)
+            ? [
+                ...new Set([
+                  ...entries(html),
+                  ...(value.match(/\((\d[A-Za-z0-9]{3})\)/g) || []).map((s) => s.slice(1, 5).toUpperCase()),
+                ]),
+              ]
+            : []),
+        ext = line ? (/href="(https?:[^"]+)"/.exec(html) || [])[1] : '',
+        sec = line ? (/^<a href="([^"]*)"/.exec(line[0]) || [])[1] : '';
+      const src = [
+        ...(x.sources ||
+          (line ? [/\(UniProt\)/.test(value) ? 'UniProt' : '', ...(ids.length ? ['PDB'] : [])].filter(Boolean) : [])),
+      ];
+      rows.push({
+        key,
+        label: line ? plainText(line[0]) : label,
+        labelHtml: line ? line[0] : esc(label),
+        html,
+        value: line ? value : NONE,
+        none: !line,
+        count: !line
+          ? ''
+          : (x.count ?? (line && key !== 'variants' && key !== 'conservation' && key !== 'near' ? (line.n ?? '') : '')),
+        source: src.join('; '),
+        id: ids.join('; '),
+        link: line
+          ? absUrl(
+              x.link ||
+                (ids.length && RC.urls?.PDB ? RC.urls.PDB.replace('{id}', ids[0]) : '') ||
+                ext ||
+                (sec ? sec.replace(/&amp;/g, '&') : href(''))
+            )
+          : '',
+        cite: x.cite || [],
+        dois: x.dois || [],
+      });
+    };
+    const roleOn = (g) => roleGroups(g).length > 0;
+    if (lines.writer || roleOn('writer') || RL.writer)
+      add('writer', RL.writer || 'Writer', lines.writer, { cite: ['uniprot'] });
+    if (lines.eraser || roleOn('eraser') || RL.eraser) add('eraser', RL.eraser || 'Eraser', lines.eraser);
+    if (lines.readers || roleOn('reader')) add('readers', readersLabel(), lines.readers, { cite: ['pdb'] });
+    for (const k of ['rna', 'dna']) {
+      const f = nuc[k];
+      if (!f) continue;
+      const line = f.value
+        ? [
+            `<a href="${esc(href('sc-nucleic'))}" title="Open the section behind this line">${esc(f.label)}</a>`,
+            esc(f.value),
+          ]
+        : null;
+      add(k, f.label, line, {
+        count: f.count,
+        sources: f.sources,
+        ids: f.ids,
+        link: f.link,
+        cite: ['nuc'],
+        dois: f.dois,
+      });
+    }
+    const vt = lines.variants ? plainText(lines.variants[1]) : '';
+    add('variants', 'Variants', lines.variants, {
+      sources: [
+        ...(/^[A-Z*]\d+[A-Z*]:/.test(vt) ? ['UniProt'] : []),
+        ...(vt.match(/ClinVar|gnomAD|TCGA|DepMap/g) || []).filter((x, i, a) => a.indexOf(x) === i),
+      ],
+    });
+    add('conservation', 'Conservation', lines.conservation);
+    add('near', NEAR_LABEL, lines.near);
+    return { rows, site: c.label, gene: c.gene, acc: c.acc };
+  }
+  // the facts as the table: gene, site, accession, fact, value, count, source, id, link, data_version
+  function factsTsv(f) {
+    const cell = (v) => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
+    return [
+      ['gene', 'site', 'accession', 'fact', 'value', 'count', 'source', 'id', 'link', 'data_version'].join('\t'),
+      ...f.rows.map((r) =>
+        [f.gene, f.site, f.acc, r.label, r.value, r.count, r.source, r.id, r.link, K.tsvTail()[0]].map(cell).join('\t')
+      ),
+    ].join('\n');
+  }
   function cardSummary(c, o = {}) {
-    const lines = summaryItems(c, o);
-    if (!lines.length) return '';
+    const rows = siteFacts(c, o).rows.filter((r) => !r.none);
+    if (!rows.length) return '';
     return (
       `<section class="sc-sum" aria-label="Summary"><dl class="sc-kv">` +
-      lines.map(([t, d]) => `<div><dt>${/^<a /.test(t) ? t : esc(t)}</dt><dd>${d}</dd></div>`).join('') +
+      rows
+        .map((r) => `<div><dt>${/^<a /.test(r.labelHtml) ? r.labelHtml : esc(r.label)}</dt><dd>${r.html}</dd></div>`)
+        .join('') +
       '</dl></section>'
     );
   }
@@ -2521,6 +2647,7 @@
     calls,
     callsKey,
     evidenceBlock,
+    evidenceAny,
     recordsBlock,
     partnerLists,
     partnerCount: (c) => nPartners(partnerRecs(c)),
@@ -2528,6 +2655,9 @@
     recordsTsv,
     writerBlock,
     cardSummary,
+    siteFacts,
+    factsTsv,
+    readersLabel,
     summaryItems,
     hasWriterRecords: () => has(RC.table) && roleGroups('writer').length > 0,
     uniWriters,
