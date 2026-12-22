@@ -905,14 +905,13 @@
   // a block starts open when the site file says so and the site has something in it; the reader's own choice is kept
   const scOpen = (id, has = true) => (SC_OPEN.has(id) ? SC_OPEN.get(id) : (CC.open || ['site']).includes(id) && has);
   const NOTHING = ' <span class="muted nuc-sum">none recorded</span>';
-  document.addEventListener(
-    'toggle',
-    (e) => {
-      const g = e.target?.dataset?.scGroup;
-      if (g) SC_OPEN.set(g, e.target.open);
-    },
-    true
-  );
+  // the reader's own clicks only: a block the page opens while its data comes in is not a choice
+  document.addEventListener('click', (e) => {
+    const d = e.target.closest?.('summary')?.parentElement,
+      g = d?.dataset?.scGroup;
+    if (g) setTimeout(() => SC_OPEN.set(g, d.open), 0);
+  });
+  (K.onFoldsReset ||= []).push(() => SC_OPEN.clear());
   // what the card's facts take beside the site: UniProt's modified-residue features and its answer, and the marks nearby
   function factsOpts(p, m) {
     const near = SPECS.ctx_near && shownAttrs(m).includes('ctx_near') ? 'ctx_near' : '';

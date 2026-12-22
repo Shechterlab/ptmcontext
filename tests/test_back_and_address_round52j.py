@@ -58,3 +58,9 @@ def test_the_shared_partner_grid_has_a_key_on_the_page():
         'STRING physical associations, score 0.7 or more'
         in (ASSETS.parents[2] / 'sites' / 'methylarginine.yaml').read_text()
     )
+
+
+def test_the_site_card_remembers_the_blocks_the_reader_opened_not_those_the_page_did():
+    js = _src('kit-proteins.js')
+    assert 'if (g) setTimeout(() => SC_OPEN.set(g, d.open), 0);' in js
+    assert js.count('SC_OPEN.set(') == 1
