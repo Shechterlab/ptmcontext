@@ -139,7 +139,7 @@ def test_protein_page_groups_follow_the_overview_order(name):
         'Position in the protein',
         'Structure',
         'Conservation',
-        'All analyses',
+        'Miscellaneous',
     ]
     assert [f for g in protein['groups'] for f in g['folds']] == protein['order']
     assert protein['order'].index('p-ix') < protein['order'].index('p-na')

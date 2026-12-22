@@ -161,3 +161,30 @@ console.log(JSON.stringify(res));"""
     assert out['read'] == [True] * 5 and out['same'] == out['short']
     assert out['old'] == [True, True, False, True, False]  # a link copied earlier still opens its sections
     assert out['itself'] is None  # a section the page opened when its data came in
+
+
+@pytest.mark.skipif(not shutil.which('node'), reason='needs Node')
+def test_an_opened_section_is_a_step_and_closing_it_by_hand_takes_the_step_away():
+    script = f"""
+global.window = {{}}; global.HTMLDetailsElement = class {{}};
+const on = {{}}; let dom = [], ran = null, log = [];
+global.setTimeout = (f, ms) => {{ if (ms === 150) ran = f; return 1; }};
+global.history = {{ state: null, back: () => log.push('back') }};
+global.document = {{ addEventListener: (t, f) => (on[t] = f), querySelector: () => null, querySelectorAll: () => dom, getElementById: (id) => dom.find(d => d.id === id) || null }};
+let at = '#ix';
+const K = {{ S: {{ view: 'ix', arg: '' }}, folds: {{}}, paramsIn: [], hashOut: [], afterRender: [] }};
+K.hashNow = () => {{ const p = new URLSearchParams(); K.hashOut.forEach(f => f(p)); const o = p.get('open'); return '#ix' + (o ? '?open=' + o : ''); }};
+K.writeHash = (push) => {{ const h = K.hashNow(); log.push((push ? 'step ' : 'in place ') + h); if (push) history.state = {{ ptmcFrom: at }}; at = h; }};
+eval(require('fs').readFileSync({json.dumps(str(ASSETS / 'kit-openlink.js'))}, 'utf8')); window.PTMC_MODULES.forEach(m => m(K));
+const mk = (id, open) => Object.assign(new HTMLDetailsElement(), {{ id, open }});
+const click = (d) => {{ d.open = !d.open; on.click(); on.toggle({{ target: d }}); ran(); }};
+dom = [mk('a-x', false), mk('a-y', false)];
+K.paramsIn.forEach(f => f(new URLSearchParams(''))); K.afterRender.forEach(f => f());
+click(dom[0]); click(dom[1]); click(dom[1]);
+const only = K.onlySections('#ix?open=a-x.y', '#ix?open=a-x');
+const after = dom.map(d => d.open);
+console.log(JSON.stringify({{ log, only, after, other: K.onlySections('#ix?q=1&open=a-x', '#ix?open=a-x') }}));"""
+    out = json.loads(subprocess.run(['node', '-e', script], capture_output=True, text=True, check=True).stdout)
+    assert out['log'] == ['step #ix?open=a-x', 'step #ix?open=a-x.y', 'back']
+    assert out['only'] is True and out['after'] == [True, False]
+    assert out['other'] is False  # another search: the page is drawn

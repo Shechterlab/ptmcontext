@@ -2062,7 +2062,7 @@
             regionsHtml(p, rec),
             false
           ) +
-          fold('p-seq', 'Sequence', `${int(shownLen(p, rec))} aa, and as FASTA`, sequenceHtml(p, rec, sel), false) +
+          fold('p-seq', 'Sequence', seqSum(p, rec), sequenceHtml(p, rec, sel), false) +
           (K.s3d ? fold('p-struct', '3D structure', K.s3d.summary(), K.s3d.html(p, rec), false) : '') + // kit-3d.js
           ''
       )
@@ -2186,7 +2186,7 @@
         true
       ) +
       fold('p-sites', esc(cap(W.marks)), `${int(n)} ${esc(K.shown.row())}`, `${table}`, true) +
-      fold('p-seq', 'Sequence', `${int(shownLen(p, rec))} aa, and as FASTA`, sequenceHtml(p, rec, null), false) +
+      fold('p-seq', 'Sequence', seqSum(p, rec), sequenceHtml(p, rec, null), false) +
       (K.s3d ? fold('p-struct', '3D structure', K.s3d.summary(), K.s3d.html(p, rec), false) : '');
     return page;
   }
@@ -2277,7 +2277,7 @@
             true
           )
         : '') +
-      fold('p-seq', 'Sequence', `${int(shownLen(p, rec))} aa, and as FASTA`, sequenceHtml(p, rec, null), false) +
+      fold('p-seq', 'Sequence', seqSum(p, rec), sequenceHtml(p, rec, null), false) +
       (K.s3d ? fold('p-struct', '3D structure', K.s3d.summary(), K.s3d.html(p, rec), false) : '') + // kit-3d.js
       (K.lightFolds || []).map((f) => f(p, null, fold)).join('');
     return page;
@@ -2615,6 +2615,7 @@
       '\n'
     );
   }
+  const seqSum = (p, rec) => `UniProt ${esc(p.acc || PV.acc)} · ${int(shownLen(p, rec))} aa, and as FASTA`;
   function sequenceHtml(p, rec, sel) {
     const seq = rec.seq || '',
       d = dropped(p); // the initiator methionine is left out where the page numbers without it
@@ -2642,7 +2643,7 @@
       lines.push(`<span class="sq-n">${shownPos(p, s)}</span>${blocks.join(' ')}`);
     }
     return (
-      `<div class="card-head"><p class="sub">${int(seq.length - d)} residues (${esc(
+      `<div class="card-head"><p class="sub"><a href="https://www.uniprot.org/uniprotkb/${esc(p.acc || PV.acc)}/entry#sequences">UniProt ${esc(p.acc || PV.acc)}</a> · ${int(seq.length - d)} residues (${esc(
         (D.run.snapshot || {}).release || ''
       )}), the ${esc(W.marks)} in color ` +
       `as on the map. Hover for name, click for card.${d ? ' Initiator Met not counted.' : ''}</p>` +

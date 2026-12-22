@@ -1,4 +1,4 @@
-"""The protein page's closed "All analyses" group: Disease associations, Other modifications and Sequence sit in it, at the
+"""The protein page's closed "Miscellaneous" group: Disease associations, Other modifications and Sequence sit in it, at the
 end of the page, on the four human explorers; a link that opens one of them opens the group."""
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ def protein(site: str) -> dict:
 def test_all_analyses_is_the_last_group_with_the_three_cards():
     for site in HUMAN:
         groups = protein(site)['groups']
-        assert groups[-1]['id'] == 'g-all' and groups[-1]['title'] == 'All analyses', site
+        assert groups[-1]['id'] == 'g-all' and groups[-1]['title'] == 'Miscellaneous', site
         assert groups[-1]['folds'] == MOVED, site
         assert not groups[-1].get('switch'), site
         others = [f for g in groups[:-1] for f in g['folds']]

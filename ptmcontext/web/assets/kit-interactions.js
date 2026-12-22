@@ -2041,7 +2041,9 @@
               .join('')}</tr>`
         )
         .join('') +
-      `</tbody></table></div>`
+      `</tbody></table></div><p class="tfoot">Number: ${esc(W.marked)} proteins that pair with both${b.note ? ` (${esc(b.note)})` : ''}. ` +
+      `Small number: all of that protein’s ${esc(W.marked)} partners. Outlined: 3 or more, and over 1.5× the number expected if independent. ` +
+      `Click a number for its proteins.</p>`
     );
   }
   const pairsTsv = (b) => {

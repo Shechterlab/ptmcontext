@@ -704,7 +704,8 @@
     const home = link('overview', id);
     return cat && /^#overview\//.test(home) ? link('overview', id, { term: cat }) : home;
   };
-  let shown = null; // the address the page is drawn for (onNav skips a change to it)
+  let shown = null, // the address the page is drawn for (onNav skips a change to it)
+    shownFrom = null; // the address its entry was reached from
   // the address the state in S writes
   function hashNow() {
     const p = selParams();
@@ -729,11 +730,13 @@
     if (h !== location.hash)
       (push ? history.pushState : history.replaceState).call(
         history,
-        push ? { ptmcFrom: location.hash, ptmcSeq: ++pushes } : null,
+        // rewritten in place, an entry keeps where it came from
+        push ? { ptmcFrom: location.hash, ptmcSeq: ++pushes } : history.state?.ptmcFrom != null ? history.state : null,
         '',
         h
       );
     shown = location.hash; // the page shows this address: Back to an earlier one draws that one again
+    shownFrom = history.state?.ptmcFrom ?? null;
   }
   const go = (view, extra = {}) => {
     Object.assign(S, { view, arg: '' }, extra);
@@ -6556,6 +6559,13 @@
   }; // before a click changes the address in place: Back returns to this scroll
   const onNav = () => {
     if (location.hash === shown) return;
+    // a step back or forward over an opened section, not a link that lands on one
+    const stepped = shownFrom === location.hash || (history.state?.ptmcFrom ?? null) === shown;
+    shownFrom = history.state?.ptmcFrom ?? null;
+    if (stepped && K.onlySections?.(shown, location.hash)) {
+      shown = location.hash;
+      return;
+    }
     if (shown != null) scrolled[shown] = scrollY;
     const was = pageOf(),
       wasProt = S.view === 'protein' ? S.arg.split('/')[0] : null;

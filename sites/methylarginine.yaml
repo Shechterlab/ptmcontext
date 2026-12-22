@@ -2626,7 +2626,7 @@ website:                  # the look and words of the website (ptmc web); layout
       - {id: g-position, title: Position in the protein, folds: [p-regions, p-cluster]}
       - {id: g-structure, title: Structure, folds: [p-struct]}
       - {id: g-conservation, title: Conservation, folds: [p-cons]}
-      - {id: g-all, title: All analyses, folds: [p-dis, p-ptm, p-seq]}
+      - {id: g-all, title: Miscellaneous, folds: [p-dis, p-ptm, p-seq]}
     headings:              # the cards front end's folds under labeled headings, each fold in its group; "switch" adds the This protein / Dataset context switch
       - {id: h-ix, title: Interactions, folds: [p-cc, p-na]}
       - {id: h-sites, title: Sites and structure, folds: [p-pert, p-exp]}
@@ -3495,7 +3495,7 @@ website:                  # the look and words of the website (ptmc web); layout
               title: PRMTs and Tudor proteins with shared protein partners
               question: Which methylated proteins are bound by both a PRMT and a Tudor-domain protein?
               blocks:
-                - {kind: pairs, table: string, label: partner, rows: {column: classes, value: prmt}, cols: {column: classes, value: tudor}, top: 12}
+                - {kind: pairs, table: string, label: partner, rows: {column: classes, value: prmt}, cols: {column: classes, value: tudor}, top: 12, note: "STRING physical associations, score 0.7 or more"}
             - id: ixs-complexes
               title: Protein complexes
               question: Which complexes have more methylated members than expected?

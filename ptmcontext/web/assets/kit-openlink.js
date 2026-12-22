@@ -2,7 +2,7 @@
    the ids of the folds whose state differs from what the page draws by default, comma-separated and shortened (pack below), an
    id with a leading "-" for one closed that opens by default. It is kept for the page shown (a view, or a protein) and dropped on another, and an
    id the page does not have is ignored. A module of the site kit: it reads the address through K.paramsIn, writes it through
-   K.hashOut, and re-applies the state after every render (folds are drawn again with the page). */
+   K.hashOut (each section opened is one step of the history), and re-applies the state after every render (folds are drawn again with the page). */
 (window.PTMC_MODULES ||= []).push((K) => {
   'use strict';
   const { S } = K;
@@ -131,12 +131,21 @@
     const id = Object.keys(want).find((k) => want[k] && root?.querySelector(`[id="${k}"]`));
     return id ? document.getElementById(id) : null;
   };
-  const save = () => {
+  // a section the reader opens (or closes, when it opens by default) is a step of the history, so Back undoes it; putting it
+  // back by hand takes the step away again
+  let step = false;
+  const save = (away) => {
+    step ||= away;
     clearTimeout(timer);
-    timer = setTimeout(() => K.writeHash(false), 150);
+    timer = setTimeout(() => {
+      const push = step;
+      step = false;
+      if (!push && history.state?.ptmcFrom === K.hashNow?.()) history.back();
+      else K.writeHash(push);
+    }, 150);
   };
-  (K.afterRender ||= []).push(() => {
-    if (key !== pageKey()) reset();
+  // the page's sections put in the state the address gives them
+  const apply = () => {
     document.querySelectorAll('details[id]').forEach((d) => {
       drawn.add(d);
       if (restore && d.id in dflt && !(d.id in want) && d.open !== dflt[d.id]) {
@@ -166,6 +175,23 @@
           }
         }
     });
+  };
+  // Back or Forward to an address that differs in its open sections alone: they open or close, and the page is not drawn again
+  const rest = (h) => {
+    const [path, qs] = String(h).split('?');
+    return [path, ...(qs || '').split('&').filter((x) => x && !/^open=/.test(x))].join('&');
+  };
+  K.onlySections = (from, to) => {
+    if (from == null || key !== pageKey() || rest(from) !== rest(to)) return false;
+    want = parse(new URLSearchParams(String(to).split('?')[1] || '').get('open'));
+    restore = true;
+    apply();
+    dropGone(0);
+    return true;
+  };
+  (K.afterRender ||= []).push(() => {
+    if (key !== pageKey()) reset();
+    apply();
     // arriving by a link that opens a section: the section is scrolled to, below the toolbar (as a section's own address is)
     if (land && document.getElementById(land)) {
       const id = land;
@@ -240,7 +266,7 @@
       if (d.open === dflt[d.id]) delete want[d.id];
       else if (want[d.id] !== d.open) want[d.id] = d.open;
       else if (!inner) return;
-      save();
+      save(d.open !== dflt[d.id]);
     },
     true
   );

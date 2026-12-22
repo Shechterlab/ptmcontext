@@ -41,3 +41,20 @@ def test_domain_names_are_drawn_over_every_box():
     assert 'edges = spans.flatMap(' in js and js.index('edges = spans.flatMap(') > js.index(
         'fill="${C.dom}" stroke="${C.domEdge}"'
     )
+
+
+def test_the_full_sequence_names_its_uniprot_entry():
+    js = _src('kit-proteins.js')
+    assert "fold('p-seq', 'Sequence', seqSum(p, rec)" in js
+    assert '/entry#sequences">UniProt ${esc(p.acc || PV.acc)}</a>' in js
+
+
+def test_the_shared_partner_grid_has_a_key_on_the_page():
+    js = _src('kit-interactions.js')
+    grid = js[js.index('function pairsHtml(') : js.index('const pairsTsv')]
+    assert 'Outlined: 3 or more, and over 1.5× the number expected if independent.' in grid
+    assert 'x.n > 1.5 * x.e && x.n >= 3' in grid  # the rule the key states
+    assert (
+        'STRING physical associations, score 0.7 or more'
+        in (ASSETS.parents[2] / 'sites' / 'methylarginine.yaml').read_text()
+    )

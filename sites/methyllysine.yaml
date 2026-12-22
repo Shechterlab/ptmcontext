@@ -2179,7 +2179,7 @@ website:                  # the look and words of the website (ptmc web); layout
       - {id: g-position, title: Position in the protein, folds: [p-regions, p-cluster]}
       - {id: g-structure, title: Structure, folds: [p-struct]}
       - {id: g-conservation, title: Conservation, folds: [p-cons]}
-      - {id: g-all, title: All analyses, folds: [p-dis, p-ptm, p-seq]}
+      - {id: g-all, title: Miscellaneous, folds: [p-dis, p-ptm, p-seq]}
     headings:              # the cards front end's folds under labeled headings, each fold in its group; "switch" adds the This protein / Dataset context switch
       - {id: h-ix, title: Interactions, folds: [p-cc, p-na]}
       - {id: h-sites, title: Sites and structure, folds: [p-pert, p-exp]}
