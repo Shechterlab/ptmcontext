@@ -11,6 +11,8 @@
     PT = CARD.writer?.partners || null;
   if (!PT || !K.card) return;
   const UI = { tab: 'partners', all: false, rows: matchMedia('(max-width: 700px)').matches ? 3 : 6 };
+  // a row kept out of sight beyond the rows the page shows: the table, its TSV and its row count hold every row
+  const MORE = ' data-more hidden';
   const num = (v) => (v === '' || v == null || !isFinite(+v) ? null : +v);
   const pc = (k, n) => (n ? `${Math.round((100 * k) / n)}%` : '–');
   const IDX = new Map((D.proteins || []).map((p) => [p[0], p]));
@@ -155,7 +157,7 @@
         (who.n
           ? `<p class="sub">Writers or readers on record: ${int(who.n)} of ${int(rec.marks.length)} ${esc(W.marks)}.</p><div class="tbl-card"><table class="tbl compact stackable pix-who"><thead><tr><th>` +
             `Site</th><th>Binding and writing proteins</th><th class="num">Papers</th></tr></thead><tbody>${who.rows
-              .slice(0, UI.all ? 999 : UI.rows)
+              .map((r, i) => (UI.all || i < UI.rows ? r : r.replace(/^<tr/, `<tr${MORE}`)))
               .join('')}</tbody></table>` +
             `</div>` +
             (who.rows.length > UI.rows
@@ -189,14 +191,13 @@
           (`<div class="tbl-card"><table class="tbl compact pix-parts"><thead><tr><th>Protein</th><th class="num">` +
             `STRING score</th><th>${esc(cap(W.marks))}</th><th>Class</th></tr></thead><tbody>`) +
           parts
-            .slice(0, UI.all ? 999 : UI.rows)
             .map(
-              (r) =>
-                `<tr><td>${link(r.partner_accession, r.partner, true)}</td><td ` +
+              (r, i) =>
+                `<tr${UI.all || i < UI.rows ? '' : MORE}><td>${link(r.partner_accession, r.partner, true)}</td><td ` +
                 `class="num">${esc(num(r.score) != null ? num(r.score).toFixed(3) : '')}</td><td>${
                   r.partner_marked === 'true'
                     ? `<span class="yes" ` +
-                      `title="This partner has ${esc(W.marks)} in this dataset">${esc(W.marks)}</span>`
+                      `title="This partner has ${esc(W.marks)} in this dataset">${((n) => (n ? int(n) : esc(W.marks)))(IDX.get(r.partner_accession)?.[4])}</span>`
                     : '<span class="muted">–</span>'
                 }</td><td>${r.classes ? esc(classWord(r.classes)) : '<span class="muted">–</span>'}</td></tr>`
             )
@@ -215,10 +216,9 @@
             `<thead><tr><th>Complex</th><th>Source</th><th class="num">Members</th><th>With ${esc(W.marks)}</th></tr>` +
             `</thead><tbody>` +
             cx
-              .slice(0, UI.all ? 999 : 8)
               .map(
-                (r) =>
-                  `<tr><td>${esc(r[1] || r[0])}</td><td>${esc(
+                (r, i) =>
+                  `<tr${UI.all || i < 8 ? '' : MORE}><td>${esc(r[1] || r[0])}</td><td>${esc(
                     (D.page_tables?.complexes?.columns?.[2]?.values || {})[r[2]] || r[2]
                   )}</td><td ` +
                   `class="num">${int(r[3])}</td><td>${int(r[4])}<span class="muted small"> · ${(r[5] || [])

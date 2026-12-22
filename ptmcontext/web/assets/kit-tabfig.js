@@ -21,6 +21,40 @@
     String(s || '')
       .replace(/\s+/g, ' ')
       .trim();
+  // a cell's text: its child elements are set apart ("R328" and "23 entries" are two words), a cut name ("Amyotrophic…" in a
+  // span that carries the whole name as its title) is given whole, and what the page hides is left out; `laid`: also what the
+  // layout hides (a table read where it is laid out)
+  const cellText = (c, laid) => {
+    const out = [];
+    const walk = (n) => {
+      if (n.nodeType === 3) return out.push(n.nodeValue);
+      if (n.nodeType !== 1 || /^(script|style|svg|template)$/i.test(n.tagName) || n.hidden) return;
+      if (laid && !n.getClientRects().length) return;
+      const t = n.getAttribute('title') || '',
+        own = clean(n.textContent);
+      if (t && !n.children.length && /…$/.test(own) && t.startsWith(own.slice(0, -1).trimEnd()))
+        return out.push(' ', t, ' ');
+      const glue = /^(sub|sup)$/i.test(n.tagName);
+      if (!glue) out.push(' ');
+      n.childNodes.forEach(walk);
+      if (!glue) out.push(' ');
+    };
+    c.childNodes.forEach(walk);
+    return clean(
+      out
+        .join('')
+        .replace(/\s+([,;:.)%\]])/g, '$1')
+        .replace(/([([])\s+/g, '$1')
+    );
+  };
+  // a cell of buttons or "x ↗" links only (3D, Evidence, View, gnomAD ↗): a way to something, not data
+  const ACT = '.row-acts, button.btn, a.btn, a[data-ext="arrow"]';
+  const isAct = (c) => {
+    if (!c.querySelector(ACT)) return false;
+    const q = c.cloneNode(true);
+    q.querySelectorAll(ACT).forEach((e) => e.remove());
+    return !clean(q.textContent);
+  };
   // a small drawing in a cell (the Proteins table's site map): its markup with the page's colors written out, drawn into the figure
   const miniSvg = (c) => {
     const v = c.querySelector('svg.minimap');
@@ -88,14 +122,14 @@
             ? '●'
             : c.querySelector('i.ix-off')
               ? '·'
-              : clean(c.innerText.replace(/\s*[\u25B6\u25B8\u25BE\u25C0\u25C2]\s*/g, ' '));
+              : cellText(c, true).replace(/\s*[\u25B6\u25B8\u25BE\u25C0\u25C2]\s*/g, ' ');
           return [
             {
               t,
               svg: miniSvg(c),
               num: c.classList.contains('num') || /^[+−–-]?[\d.,]+(?:\s?[%×x])?$/.test(t),
               rot: c.classList.contains('ix-vh'),
-              act: !!c.querySelector('.row-acts, button.btn') && !c.classList.contains('ix-vh'),
+              act: isAct(c) && !c.classList.contains('ix-vh'),
             },
             ...Array(n - 1).fill({ t: '', num: false }),
           ];
@@ -370,16 +404,28 @@
       s = h?.tagName === 'SUMMARY' ? h : h?.closest('summary');
     return clean([...(s ? s.querySelectorAll('.muted, .fsum') : [])].map((x) => x.textContent).join(' · '));
   };
+  // every row of the table, shown or kept out of sight beyond the page's first rows (data-more), one line each, without the
+  // columns of buttons and links
   const domTsv = (t, title) => {
-    const row = (r) => [...r.cells].map((c) => clean(c.textContent).replace(/\t/g, ' ')).join('\t');
-    const head = [...(t.tHead?.rows || [])].map(row),
+    const cells = (r) => [...r.cells].map((c) => ({ t: cellText(c).replace(/\t/g, ' '), act: isAct(c) }));
+    const head = [...(t.tHead?.rows || [])].map(cells),
       body = [...t.tBodies]
         .flatMap((b) => [...b.rows])
         .filter((r) => !r.classList.contains('ev-row'))
-        .map(row);
+        .map(cells);
+    const n = Math.max(0, ...head.map((r) => r.length), ...body.map((r) => r.length));
+    const drop = Array.from(
+      { length: n },
+      (_, i) => body.some((r) => r[i]?.act) && body.every((r) => !r[i] || !r[i].t || r[i].act)
+    );
+    const row = (r) =>
+      r
+        .filter((_, i) => !drop[i])
+        .map((c) => c.t)
+        .join('\t');
     return (
       K.preamble(title, `the table "${title}" as shown on the page (${int(body.length)} rows).`) +
-      [...head, ...body].join('\n') +
+      [...head.map(row), ...body.map(row)].join('\n') +
       '\n'
     );
   };

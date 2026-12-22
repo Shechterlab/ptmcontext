@@ -66,6 +66,8 @@
       ps = sd?.protein_sets?.[aid] || sd?.protein_sets_meta?.[aid];
     return ps ? new Set(ps.sets.map((x) => x[0])) : null;
   };
+  // a table row kept out of sight beyond the rows the page shows: it stays in the table, so the table's TSV and row count hold every row
+  const MORE = ' data-more hidden';
   const attrVal = (m, name) => K.cols.markAttr(m, name) ?? '';
   const letter = (rec, pos) => (rec.seq || '')[pos - 1] || '';
   const siteName = (rec, pos, acc) => letter(rec, pos) + (acc && K.prot?.shownPos ? K.prot.shownPos(acc, pos) : pos);
@@ -587,7 +589,19 @@
     for (let i = 0; i < seq.length; i++) if (resSet.has(seq[i])) cands.push(i + 1);
     const pool = CMODE === 'all' ? cands : [...known].filter((q) => seq[q - 1]).sort((a, b) => a - b);
     const letters = [...new Set(pool.map((q) => seq[q - 1]))].sort((a, b) => order(a) - order(b));
-    const tot = (x, q) => CCK.total(CCK.at(tb, x, q));
+    // without hypermutated tumors (the switch), a site changed only in them has no change in a tumor source
+    const sw = K.prop && !K.prop.state.hyper ? propOf(p.acc) : null;
+    const cellsAt = (x, q) => {
+      const v = CCK.at(tb, x, q),
+        s =
+          sw !== null &&
+          K.prop &&
+          !K.prop.state.hyper &&
+          K.prop.sources.find((y) => y.kind === 'somatic' && y.card === x.id),
+        a = v.length && s ? K.prop.at(p.acc, s.id, q) : null;
+      return a && a.nh && a.k === 0 ? [] : v;
+    };
+    const tot = (x, q) => CCK.total(cellsAt(x, q));
     const unitOf = (x) => x.unit || ['record', 'records'];
     const lines = cn
       .map((x) =>
@@ -613,7 +627,7 @@
       .join('');
     // one row per residue with a change, most changes first
     const all = pool
-      .map((q) => ({ q, cells: cn.map((x) => CCK.at(tb, x, q)) }))
+      .map((q) => ({ q, cells: cn.map((x) => cellsAt(x, q)) }))
       .filter((r) => r.cells.some((v) => v.length));
     const per = all;
     const sumOf = (r) => r.cells.reduce((a, v) => a + CCK.total(v), 0);
@@ -657,7 +671,7 @@
         if (n) counts.set(q, n);
       });
       return lollipopFor(p, rec, x, counts, known, (q) => {
-        const v = CCK.at(tb, x, q);
+        const v = cellsAt(x, q);
         return v.length ? ' → ' + v.map((a) => a.alt + (a.n > 1 ? ' ×' + a.n : '')).join(', ') : '';
       });
     });
@@ -680,10 +694,9 @@
             .map((x) => `<th>${esc(x.label)}</th>`)
             .join('')}</tr></thead><tbody>` +
           lines2
-            .slice(0, 12)
             .map(
-              ({ r, g, first }) =>
-                `<tr><td>${known.has(r.q) ? siteLink(p, rec, r.q) : esc(siteName(rec, r.q, p.acc))}</td>${
+              ({ r, g, first }, i) =>
+                `<tr${i >= 12 ? MORE : ''}><td>${known.has(r.q) ? siteLink(p, rec, r.q) : esc(siteName(rec, r.q, p.acc))}</td>${
                   geneOn ? `<td>${g ? geneHtml(g) : '<span class="muted">—</span>'}</td>` : ''
                 }${cn.map((x, k) => `<td>${cellOf(r, k, g, first)}</td>`).join('')}</tr>`
             )
@@ -975,10 +988,10 @@
       return a.q - b.q;
     });
     const open = VMORE.has(x.id),
-      list1 = open ? all : all.slice(0, limit);
+      list1 = all;
     const fields = x.fields || [];
     const geneOn = VCK.showGene(p.acc, tb, x);
-    const row = ({ q, r }) => {
+    const row = ({ q, r }, i) => {
       const l = seq[q - 1],
         hot = VCK.hot(x, r),
         link =
@@ -986,7 +999,7 @@
             ? ext(x.link.url.replace('{}', encodeURIComponent(r[x.link.column])), `${esc(x.label)} ↗`)
             : '';
       return (
-        `<tr${hot ? ' class="vc-hot"' : ''}><td>${known.has(q) ? siteLink(p, rec, q) : esc(siteName(rec, q, p.acc))}</td>` +
+        `<tr${hot ? ' class="vc-hot"' : ''}${!open && i >= limit ? MORE : ''}><td>${known.has(q) ? siteLink(p, rec, q) : esc(siteName(rec, q, p.acc))}</td>` +
         `<td>${esc(l + shown(q) + r[alt])}${hot && x.highlight.label ? ` <span class="tag vc-hot-tag">${K.hlLabel(x.highlight)}</span>` : ''}</td>` +
         (geneOn ? `<td>${r[x.gene] ? geneHtml(r[x.gene]) : '<span class="muted">–</span>'}</td>` : '') +
         fields.map((f) => `<td>${fieldCell(f, r)}</td>`).join('') +
@@ -1009,7 +1022,7 @@
       (all.length
         ? `<div class="tbl-wrap"><table class="pc-tbl"><thead><tr><th>${known1 ? 'Site' : 'Residue'}</th><th>Change</th>${geneOn ? '<th>Gene</th>' : ''}${fields
             .map((f) => `<th>${esc(f.label || f.column)}</th>`)
-            .join('')}<th></th></tr></thead><tbody>${list1.map(row).join('')}</tbody></table></div>` +
+            .join('')}<th></th></tr></thead><tbody>${list1.map((r, i) => row(r, i)).join('')}</tbody></table></div>` +
           (all.length > limit
             ? `<p class="small"><button type="button" class="linkish" data-vc-more="${esc(x.id)}">${
                 open ? 'Show fewer' : `Show all ${int(all.length)} ${esc(unit[1])}`

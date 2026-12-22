@@ -4405,7 +4405,8 @@
   const SET_TEST = 'one-sided hypergeometric test (fold enrichment), q Benjamini-Hochberg';
   const selText = () => (selOn() && K.sel.data() && !smallSel() ? K.sel.describe() || 'selection' : 'whole dataset');
   const TAIL_HEAD = ['data_version', 'selection'];
-  const tail = () => [CIT.version || '', selText()];
+  // the version of the data (the release the explorer reads), not of the app
+  const tail = () => [(D.dataset && D.dataset.version) || CIT.version || '', selText()];
   function cardTsv(aid, m) {
     const a = A[aid];
     // the rows the figure shows: the selection's, or, for one too small to test, the whole dataset's (the preamble says so)
