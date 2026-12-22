@@ -74,8 +74,10 @@ def test_site_card_blocks_are_a_config_list_with_position_open():
     assert 'CC.blocks' in js and "(CC.open || ['site']).includes(id)" in js
     for site in HUMAN:
         card = protein(site)['card']
-        assert card['blocks'] == ['site', 'interactions', 'variants', 'experiments', 'records', 'questions'], site
-        assert card['open'] == ['site'], site
+        assert card['blocks'] == ['interactions', 'rna', 'variants', 'experiments', 'site', 'records', 'questions'], (
+            site
+        )
+        assert card['open'] == ['interactions', 'rna', 'variants', 'experiments', 'site', 'records'], site
 
 
 def test_old_score_links_land_on_the_site_table():

@@ -1035,8 +1035,9 @@
       rows
         ? `<details class="sc-group" data-sc-group="${id}"${id === 'records' ? ' id="sc-uniprot"' : ''}${
             scOpen(id, has) ? ' open' : ''
-          }><summary>${esc(title)}</summary><dl class="sc-kv">${rows}</dl></details>`
+          }><summary>${esc(title)}${has ? '' : NOTHING}</summary><dl class="sc-kv">${rows}</dl></details>`
         : '';
+    const callsHtml = CC.calls ? (ready ? K.card.calls(c) : wait) : '';
     // position: the sequence, the model's confidence, the neighbor and the question rows; the sources' states and calls are the experiments
     const siteRows =
         kv('Sequence (±7 residues)', `<span class="mono">${winHtml(m[1])}</span>`) +
@@ -1047,7 +1048,6 @@
         qrows.join(''),
       expRows = (CC.states || []).length ? kv(esc(CL_WORDS.states), ready ? K.card.states(c) : wait) : '',
       // with the writers, in Interactions; a row with no measurement is left out
-      callsHtml = CC.calls ? (ready ? K.card.calls(c) : wait) : '',
       callsRow = callsHtml && callsHtml !== '<span class="muted">–</span>' ? kv(esc(CL_WORDS.calls), callsHtml) : '';
     const uniRow = kv(
       `UniProt at ${esc(siteOf(p, m[0]))}`,

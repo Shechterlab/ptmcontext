@@ -110,6 +110,10 @@ SITES_UNDER_TEST = [
 ]
 
 
+def _squash(x):
+    return ''.join(str(x).split())
+
+
 def _norm(x):
     return ' '.join(str(x).split())
 
@@ -149,8 +153,11 @@ def test_figure_rows_equal_table_rows_equal_card_rows():
         ]
         fig = [(html.unescape(a), html.unescape(b)) for a, b in fig]
         assert fig == table, key  # the figure draws the table's rows
-        have = [(_norm(a), _norm(b)) for a, b in r['card']]
-        assert have == [x for x in table if x[1] != 'none recorded'], key  # the page leaves out what is not recorded
+        # the page's text runs block ends together; the table puts a space there
+        have = [(_norm(a), _squash(b)) for a, b in r['card']]
+        assert have == [(a, _squash(b)) for a, b in table if b != 'none recorded'], (
+            key
+        )  # the page leaves out what is not recorded
         assert 'none recorded' in [x[1] for x in table] or len(have) == len(table), key
         order = [f for f in r['folds'] if f in ('sc-interactions', 'sc-nucleic', 'sc-variants')]
         assert order == ['sc-interactions', 'sc-nucleic', 'sc-variants'], (key, r['folds'])

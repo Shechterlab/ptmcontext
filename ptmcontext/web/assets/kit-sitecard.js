@@ -727,18 +727,22 @@
     const n = new Set([...st.matchAll(/data-entry3d="([^"]*)"/g)].map((m) => m[1].toLowerCase())).size;
     return `<details class="sp-more"><summary title="PDB entries in this release's interaction records at this residue, with a partner that has a name here. The map counts every entry PDBe-KB lists at an interface along its stretch, with any partner">Structures with a named partner ${int(n)}</summary>${st}</details>`;
   }
-  // the evidence's parts under the badge: tags, the closest contact, bound sequences, peptides, crosslinks around, the protein's structures
-  const evBody = (c) =>
-    tags(c) + contactLine(c) + sequences(c) + peptides(c) + around(c) + spanning(c) + wholeProtein(c);
-  // whether the site has interaction evidence to show: not a status of "none", and something under it
-  const evidenceAny = (c) => (!EV.status || c.attr(EV.status) !== 'none') && !!evBody(c).trim();
   function evidenceBlock(c) {
     if (!EV.status && !EV.tags && !EV.entries && !(SQ.tables || []).length) return '';
-    const body = (EV.status ? `<p class="sc-status">${badge(c)} ${sentence(c)}</p>` : '') + evBody(c);
+    const parts = tags(c) + contactLine(c) + sequences(c) + peptides(c) + around(c) + spanning(c) + wholeProtein(c);
+    const body = (EV.status ? `<p class="sc-status">${badge(c)} ${sentence(c)}</p>` : '') + parts;
+    // a card with no evidence under the badge has no section of its own
     return body.trim()
       ? `<section class="sc-ix"><h4>${esc(EV.title || 'Interaction evidence')}${K.methodLink ? '' : ''}</h4>${body}</section>`
       : '';
   }
+  // whether the site has interaction evidence to show: not a status of "none", and something besides the badge's own line
+  const evidenceAny = (c) =>
+    (!EV.status || c.attr(EV.status) !== 'none') &&
+    evidenceBlock(c)
+      .replace(/<h4>.*?<\/h4>|<p class="sc-status">.*?<\/p>/g, '')
+      .replace(/<[^>]+>/g, '')
+      .trim() !== '';
 
   // ---- the methylation state as each source gives it; changes with their counts; perturbation calls --------------
   function states(c, compact) {
@@ -2002,11 +2006,15 @@
     NONE = 'none recorded';
   const readersLabel = (roll) =>
     RC.own_label ? `In a structure with ${RC.own_label}` : roll ? cap(roll.label) : 'Binding proteins';
-  const plainText = (h) => {
-    const d = document.createElement('div');
-    d.innerHTML = String(h).replace(/<(br|\/div|\/p|\/li|\/dd|\/dt|\/span)\b[^>]*>/g, '$& ');
-    return d.textContent.replace(/\s+/g, ' ').trim();
-  };
+  // the text of some html, block ends and folds' summaries set apart by a space (no document needed)
+  const ENT = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
+  const plainText = (h) =>
+    String(h)
+      .replace(/<(br|\/div|\/p|\/li|\/dd|\/dt|\/summary)\b[^>]*>/g, '$& ')
+      .replace(/<[^>]*>/g, '')
+      .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (m) => ENT[m])
+      .replace(/\s+/g, ' ')
+      .trim();
   const absUrl = (u) => {
     try {
       return new URL(u, location.href).href;
@@ -2025,7 +2033,16 @@
     const add = (key, label, line, x = {}) => {
       const html = line ? line[1] : '',
         value = line ? plainText(html) : '',
-        ids = x.ids || (line ? entries(html) : []),
+        ids =
+          x.ids ||
+          (line && ['writer', 'eraser', 'readers'].includes(key)
+            ? [
+                ...new Set([
+                  ...entries(html),
+                  ...(value.match(/\((\d[A-Za-z0-9]{3})\)/g) || []).map((s) => s.slice(1, 5).toUpperCase()),
+                ]),
+              ]
+            : []),
         ext = line ? (/href="(https?:[^"]+)"/.exec(html) || [])[1] : '',
         sec = line ? (/^<a href="([^"]*)"/.exec(line[0]) || [])[1] : '';
       const src = [
@@ -2044,15 +2061,23 @@
           : (x.count ?? (line && key !== 'variants' && key !== 'conservation' && key !== 'near' ? (line.n ?? '') : '')),
         source: src.join('; '),
         id: ids.join('; '),
-        link: line ? absUrl(x.link || ext || (sec ? sec.replace(/&amp;/g, '&') : href(''))) : '',
+        link: line
+          ? absUrl(
+              x.link ||
+                (ids.length && RC.urls?.PDB ? RC.urls.PDB.replace('{id}', ids[0]) : '') ||
+                ext ||
+                (sec ? sec.replace(/&amp;/g, '&') : href(''))
+            )
+          : '',
         cite: x.cite || [],
         dois: x.dois || [],
       });
     };
     const roleOn = (g) => roleGroups(g).length > 0;
-    if (roleOn('writer') || RL.writer) add('writer', RL.writer || 'Writer', lines.writer, { cite: ['uniprot'] });
-    if (roleOn('eraser') || RL.eraser) add('eraser', RL.eraser || 'Eraser', lines.eraser);
-    if (roleOn('reader')) add('readers', readersLabel(), lines.readers, { cite: ['pdb'] });
+    if (lines.writer || roleOn('writer') || RL.writer)
+      add('writer', RL.writer || 'Writer', lines.writer, { cite: ['uniprot'] });
+    if (lines.eraser || roleOn('eraser') || RL.eraser) add('eraser', RL.eraser || 'Eraser', lines.eraser);
+    if (lines.readers || roleOn('reader')) add('readers', readersLabel(), lines.readers, { cite: ['pdb'] });
     for (const k of ['rna', 'dna']) {
       const f = nuc[k];
       if (!f) continue;

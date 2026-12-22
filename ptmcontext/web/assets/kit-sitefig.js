@@ -42,7 +42,7 @@
         T(P0, y, line, { size: i ? 10.5 : 12, fill: i ? PAL.muted : PAL.ink });
       })
     );
-    y += 22;
+    y += 36;
     // the protein: its length, the domains, the site
     const len = (c.seq || '').length || +c.rec?.length || 0,
       R = len > 1 && c.rec?.units && K.map?.regions ? K.map.regions(c.rec, true) : null,

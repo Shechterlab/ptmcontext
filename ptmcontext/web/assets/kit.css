@@ -12697,7 +12697,8 @@ details.controls[open] > summary::before {
 
 /* RNA and DNA evidence at a site (kit-nucev.js) */
 /* a fold's line says what is in it, or that nothing is recorded; the summary stays a list item so the fold keeps its arrow */
-.sc-vars .nuc-sum {
+.sc-vars .nuc-sum,
+.sc-group .nuc-sum {
   margin-left: 0.75rem;
   font-size: 0.85rem;
   font-weight: 400;
