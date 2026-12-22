@@ -612,6 +612,17 @@
               ...K.tsvTail(),
             ];
           });
+    const chart = K.prop.lollipop({
+      acc: p.acc,
+      id: s.id,
+      seq: rec.seq || '',
+      counts,
+      known,
+      shown: (q) => (K.prot?.shownPos ? K.prot.shownPos(p.acc, q) : q),
+      site: (q) => siteName(rec, q, p.acc) + (altsAt?.(q) || ''),
+      unit: x.unit,
+    });
+    if (!chart) return { html: '', wait: false }; // no change at these residues: the line above says so, no empty chart
     return {
       wait: false,
       html:
@@ -625,16 +636,7 @@
           head: ['site', 'position', 'changed', 'observed_over_expected', 'expected', 'q', ...K.TAIL_HEAD],
           rows: chartRows,
         }) +
-        K.prop.lollipop({
-          acc: p.acc,
-          id: s.id,
-          seq: rec.seq || '',
-          counts,
-          known,
-          shown: (q) => (K.prot?.shownPos ? K.prot.shownPos(p.acc, q) : q),
-          site: (q) => siteName(rec, q, p.acc) + (altsAt?.(q) || ''),
-          unit: x.unit,
-        }) +
+        chart +
         `</div>`,
     };
   }

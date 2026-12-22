@@ -1245,7 +1245,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
         equals: 'true'
     whole_universe: true
     min_size: 5
-    background: the other proteins with eCLIP data that APEX-seq tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs are enriched in the compartment
+    background: the other proteins with eCLIP data that APEX-seq tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs gather in the compartment
     abundance:
       input: abundance
       protein: canonical_UniProtAC
@@ -1254,7 +1254,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     sizes:
       value: odds_ratio
       log2: true
-      background: the log2 odds ratio of the bound RNAs of each other protein APEX-seq tests being in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared
+      background: the log2 odds ratio of the bound RNAs of each other protein APEX-seq tests gathering in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared
     new: true
   - id: eclip_gene_tsaseq
     test: protein_sets
@@ -1274,7 +1274,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
         equals: 'true'
     whole_universe: true
     min_size: 5
-    background: the other proteins with eCLIP data that TSA-seq tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs are enriched in the compartment
+    background: the other proteins with eCLIP data that TSA-seq tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs gather in the compartment
     abundance:
       input: abundance
       protein: canonical_UniProtAC
@@ -1283,7 +1283,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     sizes:
       value: odds_ratio
       log2: true
-      background: the log2 odds ratio of the bound RNAs of each other protein TSA-seq tests being in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared
+      background: the log2 odds ratio of the bound RNAs of each other protein TSA-seq tests gathering in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared
     new: true
   - id: eclip_gene_hic
     test: protein_sets
@@ -1303,7 +1303,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
         equals: 'true'
     whole_universe: true
     min_size: 5
-    background: the other proteins with eCLIP data that Hi-C subcompartments tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs are enriched in the compartment
+    background: the other proteins with eCLIP data that Hi-C subcompartments tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs gather in the compartment
     abundance:
       input: abundance
       protein: canonical_UniProtAC
@@ -1312,7 +1312,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     sizes:
       value: odds_ratio
       log2: true
-      background: the log2 odds ratio of the bound RNAs of each other protein Hi-C subcompartments tests being in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared
+      background: the log2 odds ratio of the bound RNAs of each other protein Hi-C subcompartments tests gathering in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared
     new: true
 controls:
   - id: inidr
