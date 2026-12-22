@@ -464,7 +464,7 @@
     Object.keys(SPECS).some((o) => o !== n && SPECS[o].column === SPECS[n].column && !SPECS[o].present);
   const shownAttrs = (m) =>
     Object.keys(SPECS).filter((n) => !(SPECS[n].present && detailOf(n)) && (attrVal(m, n) !== '' || SPECS[n].colour));
-  // one pill for a value of a category attribute, or for each value of a list (a lysine recorded with several modifications)
+  // one pill for a value of a category attribute, or for each value of a list (a residue recorded with several modifications)
   const pillsOf = (m, k) =>
     SPECS[k].kind === 'list'
       ? attrVal(m, k)
@@ -486,7 +486,7 @@
     );
   };
   // the attribute that names what the site is: the first colored category, else the first colored list that says what the
-  // site is (not how it was found): the modifications recorded at a lysine
+  // site is (not how it was found): the modifications recorded at the residue
   const stateAttr = () =>
     Object.keys(SPECS).find((n) => SPECS[n].colour && SPECS[n].kind === 'category') ||
     Object.keys(SPECS).find((n) => SPECS[n].colour && SPECS[n].kind === 'list' && !SPECS[n].provenance);

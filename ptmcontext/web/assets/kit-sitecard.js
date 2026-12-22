@@ -1171,7 +1171,7 @@
   const RL = C.role_labels || {}; // the site file's names for the enzyme roles (phospho: Kinase, Phosphatase)
   // A record whose modified residue is one of card.records.components (the chemical component PDB models, the first word
   // of state_detail: KCR, PRK ...) takes that state and sits with the partners of the modified residue, not with the
-  // variants: the release lists a modified lysine of another kind as a different residue.
+  // variants: the release lists a residue with another modification as a different residue.
   const recState = (r) => {
     const st = (RC.state_groups || [])[0],
       to = r.state === 'other_residue' && st ? (RC.components || {})[String(r.state_detail || '').split(/\s+/)[0]] : '';
