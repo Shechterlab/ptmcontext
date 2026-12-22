@@ -131,7 +131,7 @@ def test_a_pdb_contact_within_4_angstrom_is_at_this_residue_and_a_site_with_noth
     )
     pdb = next(r for r in out['c']['rows'] if r['id'] == 'pdb_rna')
     assert (
-        pdb['result'] == 'yes' and pdb['position'] == 'PDB 6SNJ, 2.6 Å'
+        pdb['result'] == 'yes' and pdb['position'] == 'PDB 6SNJ, distance 2.6 Å'
     )  # the closest entry; a neighbor's contact (offset) is not the site's
     assert out['c']['levels']['rna'] == 1
     assert out['none'] == 'RNA: none recorded · DNA: none recorded'

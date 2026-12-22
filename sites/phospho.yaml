@@ -2489,7 +2489,7 @@ website:                  # the look and words of the website (ptmc web); layout
           nucleic_acid: contacts in structures, crosslinks and RNA-bound peptides in cells, UniProt DNA-binding regions
           self: homo-oligomer contacts in structures
         labels:              # the headings of the groups (a group the groups attribute does not label); the summary line reads them too
-          binds_modified: Binds the modified residue
+          binds_modified: In a structure with the modified residue
           binds_unmodified: Binds the unmodified residue (PDB)
           binds_other_residue: Binds a mutated or variant residue there (PDB)
           binds_state_not_read: "PDB interface, residue not read"
@@ -2500,10 +2500,12 @@ website:                  # the look and words of the website (ptmc web); layout
           - {label: binds phosphorylated, groups: [binds_modified], role: reader}
         span: {group: binds_unmodified, label: "Structure with a peptide containing {site}"}   # a group drawn closed under this label (the site's own name)
         rollup:              # the groups under two headings: the residue in the site's state, against in any other
-          - {label: Binds the modified residue, groups: [binds_modified]}
-          - {label: "Binds the unmodified residue", groups: [binds_unmodified, binds_other_residue, binds_state_not_read]}
+          - {label: "Binds the unmodified residue", groups: [binds_unmodified]}
         kinds: {self: another copy, rna: RNA, dna: DNA}
         species: Homo sapiens                # partners of another species are named with theirs
+        state_groups: [binds_modified]                 # these groups are listed by the state of the residue bound (the record's own modified-residue field), the explorer's own marks first
+        own_states: [Sph, Tph, Yph]
+        own_label: a phosphorylated residue
         urls: {PDB: "https://www.rcsb.org/structure/{id}"}
         states: {serine: S (unmodified), threonine: T (unmodified), tyrosine: Y (unmodified), Sph: Sph (phosphoserine), Tph: Tph (phosphothreonine), Yph: Yph (phosphotyrosine), other_residue: variant, not_recorded: not recorded, not_read: not read}
   pages:
@@ -2525,11 +2527,12 @@ website:                  # the look and words of the website (ptmc web); layout
         interactions.ids: {label: Structures}
         partner_accession: {label: Partner}
         partner: {label: Partner gene}
-        records.group: {label: Record, values: {binds_modified: Binds the modified residue, binds_unmodified: Binds the unmodified residue, binds_other_residue: Binds a mutant or variant at this residue, binds_state_not_read: Binds it (state not read), nucleic_acid: RNA or DNA, self: Another copy of the protein}}
+        records.group: {label: Record, values: {binds_modified: In a structure with the modified residue, binds_unmodified: Binds the unmodified residue, binds_other_residue: Binds a mutant or variant at this residue, binds_state_not_read: Binds it (state not read), nucleic_acid: RNA or DNA, self: Another copy of the protein}}
         records.source: {label: Evidence}
         records.partner_kind: {label: Partner kind, values: {protein: Protein, rna: RNA, dna: DNA, self: Another copy}}
         records.state: {label: The site in it, values: {serine: S (unmodified), threonine: T (unmodified), tyrosine: Y (unmodified), Sph: Sph (phosphoserine), Tph: Tph (phosphothreonine), Yph: Yph (phosphotyrosine), other_residue: Variant, not_recorded: Not recorded, not_read: Not read}}
-        state_detail: {label: The site in it}
+        state_detail: {label: As modelled}
+        species: {label: Species}
         context: {label: What it shows}
         pubmed: {label: Paper}
         window: {label: "Bound sequence ([contact])"}
@@ -2559,7 +2562,7 @@ website:                  # the look and words of the website (ptmc web); layout
               question: Which proteins bind these sites, in which state of the residue, and how was each found?
               sub: phosphosites with a record
               blocks:
-                - {kind: table, table: records, group_by: group, rollup: [{label: Binds the modified residue, values: [binds_modified]}, {label: "Binds the unmodified residue", values: [binds_unmodified, binds_other_residue, binds_state_not_read]}], columns: [accession, partner_accession, source, method, state_detail, context, pubmed], partner: partner_accession, label: partner, limit: 40}
+                - {kind: table, table: records, group_by: group, rollup: [{label: "Binds the unmodified residue", values: [binds_unmodified]}], columns: [accession, partner_accession, source, species, method, state, state_detail, context, pubmed], partner: partner_accession, label: partner, limit: 40}
             - id: ixs-partners
               title: Protein partners (STRING)
               question: Which kinases, phosphatases and reader-domain proteins associate with the phosphorylated proteins?

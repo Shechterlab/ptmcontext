@@ -111,11 +111,12 @@
     let m = OBJ.get(tb);
     if (!m) OBJ.set(tb, (m = {}));
     const s = tb._s || [];
-    return (m[name] ||= tb[name].map((r) =>
-      Object.fromEntries(
+    return (m[name] ||= tb[name].map((r) => {
+      const o = Object.fromEntries(
         TH[name].columns.map((c, i) => [c, NUMS.has(c) && TH[name].format !== 'protein_records' ? r[i] : str(s, r[i])])
-      )
-    ));
+      );
+      return name === RC.table ? recState(o) : o;
+    }));
   }
   const at = (tb, name, pos) => rows(tb, name).filter((r) => r.position === pos);
   const list = (v) =>
@@ -369,13 +370,13 @@
       'The side chain is closer to the nucleic acid than a hydrogen bond or salt bridge allows (under 2.0 Å between heavy atoms): the model may be misplaced here, as in low-resolution structures';
   const contactClash = (b) => !!b && b.dist < CLASH_A;
   const contactPhrase = (b, kinds) =>
-    `In contact with ${contactWord(b, kinds)} in PDB ${b.entry.toUpperCase()} (${b.dist.toFixed(1)} Å${contactClash(b) ? ', ' + CLASH_WORD : ''})`;
+    `In contact with ${contactWord(b, kinds)} in PDB ${b.entry.toUpperCase()} (distance ${b.dist.toFixed(1)} Å${contactClash(b) ? ', ' + CLASH_WORD : ''})`;
   function contactLine(c) {
     const b = contactBest((SQ.tables || []).filter(has).flatMap((name) => at(c.tb, name, c.pos)));
     if (!b) return '';
     return (
       `<p class="sc-contact"><span class="flabel">${esc(contactWord(b, SQ.kinds))} contact:</span> ` +
-      `${entryBtn(b.entry, c, 'PDB ' + b.entry.toUpperCase())}, ${b.dist.toFixed(1)} Å${
+      `${entryBtn(b.entry, c, 'PDB ' + b.entry.toUpperCase())}, distance ${b.dist.toFixed(1)} Å${
         contactClash(b) ? ` <span class="tag t-flag" title="${esc(CLASH_TIP)}">${CLASH_WORD}</span>` : ''
       }</p>`
     );
@@ -401,7 +402,7 @@
             `<li>${winHtml(w)} ${winMeta(w, c)} <span class="muted small" title="${esc(
               w.names.join('\n') + '\n' + [...w.entries].map((x) => x.toUpperCase()).join(' ')
             )}">${esc(w.names[0] || '')}${w.names[0] ? ' · ' : ''}${entriesWord(w.count)}${
-              w.dist != null ? ` · ${w.dist.toFixed(1)} Å` : ''
+              w.dist != null ? ` · distance ${w.dist.toFixed(1)} Å` : ''
             }</span></li>`
         )
         .join('') +
@@ -724,7 +725,7 @@
     const st = entries(c);
     if (!st) return '';
     const n = new Set([...st.matchAll(/data-entry3d="([^"]*)"/g)].map((m) => m[1].toLowerCase())).size;
-    return `<details class="sp-more"><summary>Structures ${int(n)}</summary>${st}</details>`;
+    return `<details class="sp-more"><summary title="PDB entries in this release's interaction records at this residue, with a partner that has a name here. The map counts every entry PDBe-KB lists at an interface along its stretch, with any partner">Structures with a named partner ${int(n)}</summary>${st}</details>`;
   }
   function evidenceBlock(c) {
     if (!EV.status && !EV.tags && !EV.entries && !(SQ.tables || []).length) return '';
@@ -1168,19 +1169,46 @@
   // ---- who binds it, and how it was found (site_records) ------------------------------------------------------------
   const RC = C.records || {};
   const RL = C.role_labels || {}; // the site file's names for the enzyme roles (phospho: Kinase, Phosphatase)
-  const grpLabel = (g) => {
+  // A record whose modified residue is one of card.records.components (the chemical component PDB models, the first word
+  // of state_detail: KCR, PRK ...) takes that state and sits with the partners of the modified residue, not with the
+  // variants: the release lists a modified lysine of another kind as a different residue.
+  const recState = (r) => {
+    const st = (RC.state_groups || [])[0],
+      to = r.state === 'other_residue' && st ? (RC.components || {})[String(r.state_detail || '').split(/\s+/)[0]] : '';
+    return to ? { ...r, state: to, group: st } : r;
+  };
+  // the groups of RC.state_groups are listed by the state of the residue bound (card.records.own_states: this explorer's
+  // own marks, first); a key is "group__state", the group's code alone for every other group
+  const SPLIT = new Set(RC.state_groups || []);
+  const OWN = RC.own_states || [];
+  const gKey = (r) => (SPLIT.has(r.group) && r.state ? r.group + '__' + r.state : r.group);
+  const gBase = (k) => String(k).split('__')[0];
+  const gState = (k) => (String(k).includes('__') ? String(k).slice(String(k).indexOf('__') + 2) : '');
+  const isOwn = (k) => !gState(k) || OWN.includes(gState(k)) || !OWN.length;
+  const stateName = (s) => (RC.states || {})[s] ?? s;
+  const grpLabel = (k) => {
+    const g = gBase(k),
+      st = gState(k);
+    if (st) return `With ${stateName(st)}`;
     const attr = RC.groups && SPECS[RC.groups] ? RC.groups : '';
     if (attr && (SPECS[attr].values || {})[g] != null) return vLabel(attr, g); // the attribute's label wins
     return (RC.labels || {})[g] || (attr ? vLabel(attr, g) : g.replace(/_/g, ' ')); // the site file's label, else the code
   };
-  const grpOrder = (g) => {
-    const v = Object.keys(SPECS[RC.groups]?.values || {});
-    const k = v.indexOf(g);
-    return k < 0 ? 999 : k;
+  // the order of the groups; a state of a split group follows the explorer's own marks, then the other states as the site file lists them
+  const grpOrder = (k) => {
+    // the groups in the order of the group attribute's values, else of the site file's labels
+    const v = Object.keys(SPECS[RC.groups]?.values || RC.labels || {}),
+      i = v.indexOf(gBase(k)),
+      st = gState(k);
+    if (!st) return i < 0 ? 999 : i * 100;
+    const o = OWN.indexOf(st),
+      all = Object.keys(RC.states || {}),
+      j = o >= 0 ? o : OWN.length + Math.max(0, all.indexOf(st));
+    return (i < 0 ? 999 : i * 100) + Math.min(j, 99);
   };
   // card.records.rollup: [{label, groups: [codes]}] puts the groups of a heading under one line, as "binds it modified"
   // against "binds the residue (unmodified or another state)"; a group no roll names stands alone
-  const rollOf = (g) => (RC.rollup || []).find((x) => (x.groups || []).includes(g));
+  const rollOf = (g) => (gState(g) ? undefined : (RC.rollup || []).find((x) => (x.groups || []).includes(g)));
   const paperKey = (r) => r.pubmed || r.doi || r.citation || '';
   const paperA = (r) => {
     const pml = K.papers.ids(r.pubmed);
@@ -1195,20 +1223,45 @@
       ? `<a href="${esc(url)}" target="_blank" rel="noopener" title="${esc(r.title || '')}">${label}</a>`
       : label;
   };
-  function recordGroups(c, rs) {
-    const by = new Map();
+  // a protein of a PDB entry that shares its chain with another protein (the entry's name for the chain joins them, as
+  // "Maltodextrin-binding protein,YEATS domain-containing protein 4"): the other proteins of the chain, by record
+  function fusionOf(rs) {
+    const chain = new Map();
     for (const r of rs) {
-      if (!by.has(r.group)) by.set(r.group, new Map());
-      const g = by.get(r.group),
+      if (r.source !== Object.keys(RC.urls || {})[0] || !r.id || !r.partner_name || !isProteinRec(r)) continue;
+      const k = [r.id, r.position, r.partner_name].join('|');
+      if (!chain.has(k)) chain.set(k, new Map());
+      chain.get(k).set(partnerKey(r), partnerLabel(r));
+    }
+    return (r) => {
+      const m = chain.get([r.id, r.position, r.partner_name].join('|'));
+      return m && m.size > 1 ? [...m.entries()].filter(([k]) => k !== partnerKey(r)).map(([, v]) => v) : [];
+    };
+  }
+  // the partners of a site's records by group (a split group by the state bound), the site's own species first
+  function recordGroups(c, rs) {
+    const by = new Map(),
+      fus = fusionOf(rs);
+    for (const r of rs) {
+      const gk = gKey(r);
+      if (!by.has(gk)) by.set(gk, new Map());
+      const g = by.get(gk),
         key = [r.partner_kind, r.partner_accession || r.partner || r.partner_name, r.state, r.source, r.species].join(
           '|'
         );
-      if (!g.has(key)) g.set(key, { ...r, ids: [], methods: [], papers: new Map(), n: 0 });
+      if (!g.has(key)) g.set(key, { ...r, ids: [], methods: [], papers: new Map(), n: 0, fusion: [] });
       const x = g.get(key);
       x.n++;
+      fus(r).forEach((n) => !x.fusion.includes(n) && x.fusion.push(n));
       if (r.id && !x.ids.includes(r.id)) x.ids.push(r.id);
       if (r.method && !x.methods.includes(r.method)) x.methods.push(r.method);
       if (paperKey(r)) x.papers.set(paperKey(r), r);
+    }
+    for (const [k, g] of by) {
+      const xs = [...g.entries()].sort(
+        (a, b) => !!otherSpecies(a[1]) - !!otherSpecies(b[1]) || otherSpecies(a[1]).localeCompare(otherSpecies(b[1]))
+      );
+      by.set(k, new Map(xs));
     }
     return [...by.entries()].sort((a, b) => grpOrder(a[0]) - grpOrder(b[0]));
   }
@@ -1222,11 +1275,17 @@
     r.partner_accession ||
     '';
   // the organism of a record's partner when it is not the site's own (RC.species), else ''
+  // (a chain of the entry made from more than one organism, as a fusion construct, is named with all of them: the record
+  // does not say which organism the protein is from)
   const otherSpecies = (r) => {
     const sp = String(r.species || '');
-    return RC.species && sp && !sp.split(/[;,]\s*/).includes(RC.species) ? sp : '';
+    return RC.species && sp && sp.split(/[;,]\s*/).some((x) => x && x !== RC.species) ? sp : '';
   };
-  const speciesShort = (sp) => sp.split(/[;,]/)[0].replace(/^([A-Z])[a-z]+ /, '$1. ');
+  const speciesShort = (sp) =>
+    sp
+      .split(/[;,]\s*/)
+      .map((x) => x.replace(/^([A-Z])[a-z]+ /, '$1. ').replace(/ \(strain .*$| DSM \d+.*$/, ''))
+      .join(', ');
   const speciesTag = (sp) =>
     sp ? ` <span class="sp-species" title="${esc(sp)}">(${esc(speciesShort(sp))})</span>` : '';
   // the protein partners of a site's records by group: group -> name+species -> {name, acc, species}
@@ -1237,10 +1296,10 @@
       if (!isProteinRec(r) && !(self && isSelf)) continue;
       const name = isSelf ? 'another copy' : partnerLabel(r);
       if (!name) continue;
-      if (!by.has(r.group)) by.set(r.group, new Map());
+      if (!by.has(gKey(r))) by.set(gKey(r), new Map());
       const sp = isSelf ? '' : otherSpecies(r),
         k = name + '|' + sp,
-        g = by.get(r.group);
+        g = by.get(gKey(r));
       if (!g.has(k)) g.set(k, { name, acc: isSelf ? '' : r.partner_accession || '', species: sp, self: isSelf });
       // the first structure entry that holds the partner (the one a line can name beside it: "KDM4A (5FWE)")
       const x = g.get(k);
@@ -1261,7 +1320,11 @@
   const COMPLEX = new Set((D.protein_view?.complex_names || []).map(normName));
   const isComplexName = (n) => COMPLEX.has(normName(n));
   const accByName = (n) => (isComplexName(n) ? '' : K.prot?.byName?.(n) || '');
-  function protRef(acc, name, { listed = false, species = '', show = false, title = '', byName = false } = {}) {
+  function protRef(
+    acc,
+    name,
+    { listed = false, species = '', show = false, title = '', byName = false, tag = true } = {}
+  ) {
     if (byName && !acc && name && !species) {
       acc = accByName(name);
       listed = !!acc && !!K.prot?.isListed?.(acc);
@@ -1284,7 +1347,7 @@
         `title="${esc(tip + ' · UniProt')}"><b>${esc(label)}</b></a>`;
     else out = `<b title="${esc(tip)}">${esc(label)}</b>`;
     if (show && acc && acc !== label) out += ` <span class="muted small mono">${esc(acc)}</span>`;
-    return out + speciesTag(species);
+    return out + (tag ? speciesTag(species) : '');
   }
   // names as a line: the first `max`, each linked (here or to UniProt), then how many more
   function namesHtml(xs, max, isListed, moreHref = '') {
@@ -1343,7 +1406,7 @@
     if (!own.length || !other.length) return [namesText(xs)];
     return [`${namesText(own)} +${int(other.length)} in other species`, namesText(other)];
   }
-  function partnerHtml(r, c) {
+  function partnerHtml(r, c, tag = true) {
     const kinds = RC.kinds || {},
       other = otherSpecies(r);
     let name;
@@ -1355,6 +1418,7 @@
         species: other,
         show: true,
         title: r.partner_name || '',
+        tag,
       });
     else
       name = `<b>${esc(kinds[r.partner_kind] || r.partner_kind || '')}</b>${
@@ -1398,10 +1462,23 @@
       )
       .join('; ');
   }
+  // the organism of a record's protein as the entry gives it (the site's own organism is the default and shows as it is)
+  const speciesCell = (x) =>
+    x.species
+      ? `<span class="sp-species" title="${esc(x.species)}">${esc(speciesShort(String(x.species)))}</span>`
+      : '<span class="muted">–</span>';
+  // a protein that shares its chain with another in the entry (a fusion construct): the chain's other proteins
+  const fusionTag = (x) =>
+    x.fusion?.length
+      ? ` <span class="muted small sp-fusion" title="In this entry the chain also holds ${esc(x.fusion.join(', '))}: one construct of more than one protein">fusion chain</span>`
+      : '';
   const stateCell = (x) =>
-    `<span class="sp-state" title="${esc(x.state_detail || '')}">${esc(
-      (RC.states || {})[x.state] ?? x.state ?? ''
-    )}</span>${
+    `<span class="sp-state" title="${esc(x.state_detail || '')}">${esc((RC.states || {})[x.state] ?? x.state ?? '')}${
+      // a residue that is neither the site's own nor modified: the one PDB models there (its chemical component)
+      x.state === 'other_residue' && /^\S+ modelled/.test(x.state_detail || '')
+        ? ` (${esc(x.state_detail.split(' ')[0])})`
+        : ''
+    }</span>${
       x.other_marks
         ? ` <span class="sp-marks" ` +
           `title="Other modifications of the protein in the experiment">+ ${esc(x.other_marks)}</span>`
@@ -1429,12 +1506,15 @@
       papers = new Set(),
       quiet = new Set(RC.not_papers || []);
     rs.forEach((r) => {
-      const roll = rollOf(r.group),
-        k = roll ? roll.label : r.group;
+      // a split group: each state of this explorer's own marks, the other states together
+      const gk = gKey(r),
+        other = !isOwn(gk),
+        roll = rollOf(gk),
+        k = other ? gBase(gk) + '__other' : roll ? roll.label : gk;
       if (!n.has(k))
         n.set(k, {
-          label: roll ? roll.label : grpLabel(r.group),
-          at: grpOrder(roll ? roll.groups[0] : r.group),
+          label: other ? `with other modifications` : roll ? roll.label : grpLabel(gk),
+          at: grpOrder(roll ? roll.groups[0] : gk),
           who: new Set(),
         });
       n.get(k).who.add(partnerKey(r));
@@ -1452,9 +1532,11 @@
   // the fold id of a group's table in the card's records block (an `open=` in an address opens it)
   const recFold = (g) => 'sc-rec-' + g;
   // the partners of some groups, once each, in group order: the one place a line of names is gathered from the records
-  const groupPartners = (by, groups) => {
+  // (a split group gives the partners of this explorer's own states; ownOnly: false gives every state)
+  const groupPartners = (by, groups, ownOnly = true) => {
     const xs = new Map();
-    for (const g of groups || []) for (const [k, x] of by.get(g) || []) xs.set(k, x);
+    for (const [gk, g] of [...by.entries()].sort((a, b) => grpOrder(a[0]) - grpOrder(b[0])))
+      if ((groups || []).includes(gBase(gk)) && (!ownOnly || isOwn(gk))) for (const [k, x] of g) xs.set(k, x);
     return xs;
   };
   // the groups a role names in the records summary (role: writer, eraser or reader in website.protein.card.records.summary)
@@ -1523,19 +1605,19 @@
               who = new Set(xs.map(partnerKey)),
               span = RC.span?.group === g;
             const row = (x) =>
-              `<tr><td data-label="Partner">${partnerHtml(x, c)}</td><td data-label="Evidence">${sourceCell(x, c)}</td><td ` +
-              `data-label="Method">${methodCell(x)}</td><td data-label="Site in it">${stateCell(x)}</td><td ` +
+              `<tr><td data-label="Partner">${partnerHtml(x, c, false)}${fusionTag(x)}</td><td data-label="Evidence">${sourceCell(x, c)}</td><td ` +
+              `data-label="Species">${speciesCell(x)}</td><td data-label="Method">${methodCell(x)}</td><td data-label="State">${stateCell(x)}</td><td ` +
               `data-label="Paper">${papersCell(x)}</td></tr>`;
             return (
               (first
                 ? `<h5 class="sp-roll">${esc(cap(roll.label))} <span class="muted small">${nPartnersTxt(rollWho)}</span></h5>`
                 : '') +
-              `<details class="sp-group" id="${esc(recFold(g))}"${(RC.help || {})[g] ? ` title="${esc(RC.help[g])}"` : ''}${
-                !span && ((RC.open || []).includes(g) || all.length === 1) ? ' open' : ''
+              `<details class="sp-group" id="${esc(recFold(g))}"${(RC.help || {})[gBase(g)] ? ` title="${esc(RC.help[gBase(g)])}"` : ''}${
+                !span && (((RC.open || []).includes(gBase(g)) && isOwn(g)) || all.length === 1) ? ' open' : ''
               }><summary><b>${esc(cap(span ? (RC.span.label || '').replace('{site}', c.label) : grpLabel(g)))}</b> <span ` +
               `class="muted small">${nPartnersTxt(who.size)}</span></summary>` +
               (`<div class="tbl-card"><table class="tbl compact sp-tbl stackable"><thead><tr><th>Partner</th><th>` +
-                `Evidence</th><th>Method</th><th>Site in it</th><th>Paper</th></tr></thead><tbody>${xs.slice(0, 8).map(row).join('')}</tbody>`) +
+                `Evidence</th><th>Species</th><th>Method</th><th>State</th><th>Paper</th></tr></thead><tbody>${xs.slice(0, 8).map(row).join('')}</tbody>`) +
               (xs.length > 8 ? `<tbody class="sp-rest" hidden>${xs.slice(8).map(row).join('')}</tbody>` : '') +
               '</table></div>' +
               (xs.length > 8
@@ -1565,7 +1647,7 @@
                 title: r.partner_name || '',
               })
             : partnerHtml(r, c);
-        return `<span>${who} ${[...e.src].map(([src, ids]) => sourceCell({ source: src, ids }, c)).join('; ')}</span>`;
+        return `<span>${who}${fusionTag(e.x)} ${[...e.src].map(([src, ids]) => sourceCell({ source: src, ids }, c)).join('; ')}</span>`;
       },
       gs = recordGroups(c, rs).map(([g, m]) => {
         const by = new Map();
@@ -1766,7 +1848,42 @@
     }
     return out;
   }
-  // c: the card's context; o: { uni: UniProt features at the site, near: the marks-nearby html (the attribute's own) }
+  // UniProt's text of a feature. UniProt joins "PPP2CA and PPP2R1A" in one entry's text as "PPP2CAANDPPP2R1A" (the text is
+  // the same at rest.uniprot.org): two gene-like words (a digit in each, or a symbol the release lists) joined by AND are
+  // given back their spaces
+  const uniText = (t) =>
+    String(t || '').replace(/\b([A-Z][A-Z0-9-]{2,}?)AND([A-Z][A-Z0-9-]{2,})\b/g, (m, a, b) => {
+      const gene = (x) => /\d/.test(x) || !!K.prot?.byName?.(x);
+      return gene(a) && gene(b) ? `${a} and ${b}` : m;
+    });
+  // UniProt's natural variants at the site that name a disease, as the card writes the variant (K27M) with UniProt's own
+  // text. A disease is one the entry's DISEASE comments list by acronym ("in GLM"), or the text's "sporadic cancer" or
+  // "somatic mutation". j: UniProt's answer for the protein.
+  function uniDiseaseVars(c, j) {
+    const acr = (j?.comments || [])
+      .filter((x) => x.commentType === 'DISEASE')
+      .map((x) => x.disease?.acronym)
+      .filter(Boolean);
+    return (j?.features || [])
+      .filter((f) => {
+        const d = String(f.description || '');
+        return (
+          f.type === 'Natural variant' &&
+          f.location?.start?.value === c.pos &&
+          f.location?.end?.value === c.pos &&
+          (acr.some((a) => new RegExp(`\\b${a}\\b`).test(d.split(/;\s*/)[0])) ||
+            /sporadic cancer|somatic mutation/i.test(d))
+        );
+      })
+      .map((f) => {
+        const a = f.alternativeSequence || {},
+          desc = uniText(f.description)
+            .replace(/;?\s*dbSNP:rs\d+/g, '')
+            .trim();
+        return `<b>${esc(`${a.originalSequence || ''}${c.shown(c.pos)}${(a.alternativeSequences || []).join('/')}`)}</b>: ${esc(desc)}`;
+      });
+  }
+  // c: the card's context; o: { uni: UniProt features at the site, uniJson: UniProt's answer, near: the marks-nearby html (the attribute's own) }
   // Each line has content or is left out; each label links to the section that holds the facts.
   // The summary's items by key (writer, readers, variants, conservation, near), each [label html, value html]; the
   // card draws them as lines and the protein page's site table takes its cells from the same items.
@@ -1776,7 +1893,11 @@
         `<a href="${esc(href(open))}" title="${esc(tip || 'Open the section behind this line')}">${esc(t)}</a>`,
       lines = [];
     const by = has(RC.table) ? partnerGroups(at(c.tb, RC.table, c.pos)) : new Map();
-    const open = (groups) => groups.filter((g) => by.has(g)).map(recFold);
+    const open = (groups) =>
+      [...by.keys()]
+        .filter((k) => groups.includes(gBase(k)) && isOwn(k))
+        .sort((a, b) => grpOrder(a) - grpOrder(b))
+        .map(recFold);
     // 1. writers: the records' writer groups, then UniProt's "by X, Y and Z"
     const wg = roleGroups('writer'),
       wx = groupPartners(by, wg),
@@ -1843,18 +1964,27 @@
         ),
         roll = rollOf(rg[0]);
       lines.push([
-        lab(roll ? cap(roll.label) : 'Binding proteins', open(rg).join(','), 'Open the records table'),
+        lab(
+          RC.own_label ? `In a structure with ${RC.own_label}` : roll ? cap(roll.label) : 'Binding proteins',
+          open(rg).join(','),
+          'Open the records table'
+        ),
         r.n ? `${int(r.n)}: ${r.html}` : r.html,
       ]);
     }
     // (the structure-contact line, "RNA contact: PDB 5FWE, 3.1 Å", goes here: after the binding proteins, before variants)
     // 4. variants: the variant counter's own line
-    const vc = K.card.vc;
-    if ((vc.entries.length && vc.siteVariants(c.tb, c.pos).some((x) => x.n)) || vc.hasChanges(c.tb, c.pos))
+    // UniProt's disease variants at the site come first, with UniProt's own words, then the counts
+    const vc = K.card.vc,
+      uv = uniDiseaseVars(c, o.uniJson),
+      hasCounts = (vc.entries.length && vc.siteVariants(c.tb, c.pos).some((x) => x.n)) || vc.hasChanges(c.tb, c.pos);
+    if (uv.length || hasCounts)
       lines.push(
         (lines.variants = [
           lab('Variants', 'p-germline,p-mutations', 'Open the variant sections'),
-          vc.line(c.tb, c.acc, c.pos, true).replace(/^<a /, '<a title="Open the variants" '),
+          [...uv, hasCounts ? vc.line(c.tb, c.acc, c.pos, true).replace(/^<a /, '<a title="Open the variants" ') : '']
+            .filter(Boolean)
+            .join(' · '),
         ])
       );
     // 5. conservation: from the module's own lookup, once it has arrived
@@ -2401,6 +2531,8 @@
     summaryItems,
     hasWriterRecords: () => has(RC.table) && roleGroups('writer').length > 0,
     uniWriters,
+    uniText,
+    uniDiseaseVars,
     evidenceRow,
     reportedBy,
     citeBox,

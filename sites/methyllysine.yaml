@@ -2432,7 +2432,7 @@ website:                  # the look and words of the website (ptmc web); layout
           nucleic_acid: contacts in structures, crosslinks and RNA-bound peptides in cells, UniProt DNA-binding regions
           self: homo-oligomer contacts in structures
         labels:              # the headings of the groups (a group the groups attribute does not label); the summary line reads them too
-          binds_modified: Binds the modified residue
+          binds_modified: In a structure with the modified residue
           binds_unmodified: Binds the unmodified residue (PDB)
           binds_other_residue: Binds a mutated or variant residue there (PDB)
           binds_state_not_read: "PDB interface, residue not read"
@@ -2443,12 +2443,15 @@ website:                  # the look and words of the website (ptmc web); layout
           - {label: binds methylated or acetylated, groups: [binds_modified], role: reader}
         span: {group: binds_unmodified, label: "Structure with a peptide containing {site}"}   # a group drawn closed under this label (the site's own name)
         rollup:              # the groups under two headings: the residue in the site's state, against in any other
-          - {label: Binds the modified residue, groups: [binds_modified]}
-          - {label: "Binds the unmodified residue", groups: [binds_unmodified, binds_other_residue, binds_state_not_read]}
+          - {label: "Binds the unmodified residue", groups: [binds_unmodified]}
         kinds: {self: another copy, rna: RNA, dna: DNA}
         species: Homo sapiens                # partners of another species are named with theirs
+        state_groups: [binds_modified]                 # these groups are listed by the state of the residue bound (the record's own modified-residue field), the explorer's own marks first
+        own_states: [Kme1, Kme2, Kme3]
+        own_label: Kme1, Kme2 or Kme3
+        components: {KCR: Kcr, PRK: Kpr, BTK: Kbu, LBZ: Kbz, SLL: Ksucc, KHB: Kbhb, D8R: Kla, MYK: Kmyr}      # a modified residue of another kind that PDB names by its chemical component (the first word of state_detail)
         urls: {PDB: "https://www.rcsb.org/structure/{id}"}
-        states: {lysine: K (unmodified), Kme1: Kme1, Kme2: Kme2, Kme3: Kme3, Kac: Kac (acetylated), other_residue: variant, not_recorded: not recorded, not_read: not read}
+        states: {lysine: K (unmodified), Kme1: Kme1, Kme2: Kme2, Kme3: Kme3, Kac: Kac (acetylated), Kcr: Kcr (crotonyl), Kpr: Kpr (propionyl), Kbu: Kbu (butyryl), Kbz: Kbz (benzoyl), Ksucc: Ksucc (succinyl), Kbhb: Kbhb (beta-hydroxybutyryl), Kla: Kla (lactyl), Kmyr: Kmyr (myristoyl), other_residue: variant, not_recorded: not recorded, not_read: not read}
   pages:
     - id: interactions
       tab: Interactions
@@ -2468,11 +2471,12 @@ website:                  # the look and words of the website (ptmc web); layout
         interactions.ids: {label: Structures}
         partner_accession: {label: Partner}
         partner: {label: Partner gene}
-        records.group: {label: Record, values: {binds_modified: Binds the modified residue, binds_unmodified: Binds the unmodified residue, binds_other_residue: Binds a mutant or variant at this residue, binds_state_not_read: Binds it (state not read), nucleic_acid: RNA or DNA, self: Another copy of the protein}}
+        records.group: {label: Record, values: {binds_modified: In a structure with the modified residue, binds_unmodified: Binds the unmodified residue, binds_other_residue: Binds a mutant or variant at this residue, binds_state_not_read: Binds it (state not read), nucleic_acid: RNA or DNA, self: Another copy of the protein}}
         records.source: {label: Evidence}
         records.partner_kind: {label: Partner kind, values: {protein: Protein, rna: RNA, dna: DNA, self: Another copy}}
-        records.state: {label: The site in it, values: {lysine: K (unmodified), Kme1: Kme1, Kme2: Kme2, Kme3: Kme3, Kac: Kac (acetylated), other_residue: Variant, not_recorded: Not recorded, not_read: Not read}}
-        state_detail: {label: The site in it}
+        records.state: {label: The site in it, values: {lysine: K (unmodified), Kme1: Kme1, Kme2: Kme2, Kme3: Kme3, Kac: Kac (acetylated), Kcr: Kcr (crotonyl), Kpr: Kpr (propionyl), Kbu: Kbu (butyryl), Kbz: Kbz (benzoyl), Ksucc: Ksucc (succinyl), Kbhb: Kbhb (beta-hydroxybutyryl), Kla: Kla (lactyl), Kmyr: Kmyr (myristoyl), other_residue: Variant, not_recorded: Not recorded, not_read: Not read}}
+        state_detail: {label: As modelled}
+        species: {label: Species}
         context: {label: What it shows}
         pubmed: {label: Paper}
         window: {label: "Bound sequence ([contact])"}
@@ -2503,7 +2507,7 @@ website:                  # the look and words of the website (ptmc web); layout
               question: Which proteins bind these sites, in which state of the lysine, and how was each found?
               sub: methyllysines with a record
               blocks:
-                - {kind: table, table: records, group_by: group, rollup: [{label: Binds the modified residue, values: [binds_modified]}, {label: "Binds the unmodified residue", values: [binds_unmodified, binds_other_residue, binds_state_not_read]}], columns: [accession, partner_accession, source, method, state_detail, context, pubmed], partner: partner_accession, label: partner, limit: 40}
+                - {kind: table, table: records, group_by: group, rollup: [{label: "Binds the unmodified residue", values: [binds_unmodified]}], columns: [accession, partner_accession, source, species, method, state, state_detail, context, pubmed], partner: partner_accession, label: partner, limit: 40}
             - id: ixs-partners
               title: Protein partners (STRING)
               question: Which methyltransferases, demethylases and reader-domain proteins associate with the methylated proteins?
