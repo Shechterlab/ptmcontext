@@ -1734,7 +1734,7 @@
         P.boxInk,
         (f) => labOf(f.u),
         (f, full) =>
-          `<b>${esc(f.u.type)}</b> ${esc(f.u.description || '')}<br>${rngOf(p.acc, f.a, f.b)}${insideHtml(f.a, f.b, full)}` +
+          `<b>${esc(f.u.type)}</b> ${esc(K.card.uniText(f.u.description))}<br>${rngOf(p.acc, f.a, f.b)}${insideHtml(f.a, f.b, full)}` +
           featureProv(p.acc, f.u, full)
       );
       rowLabel(row[1], c.y + 6, row[3]);
@@ -2199,7 +2199,7 @@
           const names = [...run.names],
             ids = [...run.entries.keys()];
           const tip = (full) =>
-            `<b>${esc(title)}</b> ${span2(run.a, run.b)}<br>${esc(what)} in ${int(ids.length)} PDB entr${ids.length === 1 ? 'y' : 'ies'}${
+            `<b>${esc(title)}</b> ${span2(run.a, run.b)}<br>${esc(what)} in ${int(ids.length)} PDB entr${ids.length === 1 ? 'y' : 'ies'} (PDBe-KB, all partners)${
               k === 'protein'
                 ? '<br>' + esc(names.slice(0, 6).join(', ')) + (names.length > 6 ? ` and ${names.length - 6} more` : '')
                 : ''
@@ -2549,7 +2549,7 @@
           const [s] = fpos(f),
             at = atMark.has(s);
           const tip = (full) =>
-            `<b>${esc(f.description || f.type)}</b> ${esc(resName(s))}${
+            `<b>${esc(f.description ? K.card.uniText(f.description) : f.type)}</b> ${esc(resName(s))}${
               at
                 ? ` · also a ${esc(W.mark)} in this explorer`
                 : ` · <b>not</b>` + ` among the ${esc(W.marks)} of this explorer`

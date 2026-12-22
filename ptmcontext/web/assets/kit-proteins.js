@@ -464,9 +464,18 @@
     Object.keys(SPECS).some((o) => o !== n && SPECS[o].column === SPECS[n].column && !SPECS[o].present);
   const shownAttrs = (m) =>
     Object.keys(SPECS).filter((n) => !(SPECS[n].present && detailOf(n)) && (attrVal(m, n) !== '' || SPECS[n].colour));
-  const pillOf = (m, k) => {
-    const rc = K.map.readable(K.map.attrColour(k, attrVal(m, k)));
-    const txt = String(K.sel?.valueLabel ? K.sel.valueLabel(k, attrVal(m, k)) : attrVal(m, k)),
+  // one pill for a value of a category attribute, or for each value of a list (a lysine recorded with several modifications)
+  const pillsOf = (m, k) =>
+    SPECS[k].kind === 'list'
+      ? attrVal(m, k)
+          .split(SPECS[k].separator || '; ')
+          .filter(Boolean)
+          .map((v) => pillOf(m, k, v))
+          .join(' ')
+      : pillOf(m, k, attrVal(m, k));
+  const pillOf = (m, k, v = attrVal(m, k)) => {
+    const rc = K.map.readable(K.map.attrColour(k, v));
+    const txt = String(K.sel?.valueLabel ? K.sel.valueLabel(k, v) : v),
       // a trailing bracketed note is dropped in compact rows (the dot and the short name stay; the pill keeps it all)
       cut = /^(.*?\S)\s+(\([^()]*\))$/.exec(txt);
     return (
@@ -476,9 +485,14 @@
       }</span>`
     );
   };
+  // the attribute that names what the site is: the first colored category, else the first colored list that says what the
+  // site is (not how it was found): the modifications recorded at a lysine
+  const stateAttr = () =>
+    Object.keys(SPECS).find((n) => SPECS[n].colour && SPECS[n].kind === 'category') ||
+    Object.keys(SPECS).find((n) => SPECS[n].colour && SPECS[n].kind === 'list' && !SPECS[n].provenance);
   const statePill = (m) => {
-    const k = Object.keys(SPECS).find((n) => SPECS[n].colour && SPECS[n].kind === 'category');
-    return k ? pillOf(m, k) : '';
+    const k = stateAttr();
+    return k ? pillsOf(m, k) : '';
   };
   // what a single protein's counts cannot say, in one sentence that points to the dataset-wide tests (one protein's marks
   // are not independent, so the page makes no test of them)
@@ -568,12 +582,19 @@
     // a mark's state as its colored pill and as text (the site's first colored category attribute); '' without one
     statePill: (m) => statePill(m),
     stateLabel: () => {
-      const k = Object.keys(SPECS).find((n) => SPECS[n].colour && SPECS[n].kind === 'category');
+      const k = stateAttr();
       return k ? SPECS[k].label : '';
     },
     stateText: (m) => {
-      const k = Object.keys(SPECS).find((n) => SPECS[n].colour && SPECS[n].kind === 'category');
-      return k ? String(K.sel?.valueLabel ? K.sel.valueLabel(k, attrVal(m, k)) : attrVal(m, k)) : '';
+      const k = stateAttr();
+      if (!k) return '';
+      const vs =
+        SPECS[k].kind === 'list'
+          ? attrVal(m, k)
+              .split(SPECS[k].separator || '; ')
+              .filter(Boolean)
+          : [attrVal(m, k)];
+      return vs.map((v) => String(K.sel?.valueLabel ? K.sel.valueLabel(k, v) : v)).join(', ');
     },
   };
 
@@ -1029,6 +1050,7 @@
     const sumHtml = ready
       ? K.card.cardSummary(c, {
           uni: uniAt.filter((f) => f.type === 'Modified residue'),
+          uniJson: PV.uniJson,
           near: NEAR ? nearCard(p, m) || attrHtml(m, NEAR, true) : '',
         })
       : '';
@@ -1389,7 +1411,8 @@
         ).join('/')}`
       : '';
     const snp = [...new Set((f.featureCrossReferences || []).filter((x) => x.database === 'dbSNP').map((x) => x.id))];
-    const desc = String(f.description || '')
+    const desc = K.card
+      .uniText(f.description)
       .replace(/;?\s*dbSNP:rs\d+/g, '')
       .trim();
     return `${esc(f.type)}${alt ? ' <b>' + esc(alt) + '</b>' : ''}${desc ? ': ' + esc(desc) : ''}${
@@ -1478,11 +1501,15 @@
       if (!uniOf(acc) && !other.noLoad) loadUni(acc); // noLoad: a download asks for what is already read
       return K.card.summaryItems(cardCtx(p, {}, other.m, other.tb, other.attr, { pos, window: other.m[4] }), {
         uni: uniAtPos(uniOf(acc)).get(pos) || [],
+        uniJson: uniOf(acc),
       });
     }
     const m = PV.acc === acc && PV.rec?.marks.find((x) => x[0] === pos);
     if (!p || !m || !PV.tb) return null;
-    return K.card.summaryItems(cardCtx(p, PV.rec, m), { uni: uniAtPos(PV.uniJson).get(pos) || [] });
+    return K.card.summaryItems(cardCtx(p, PV.rec, m), {
+      uni: uniAtPos(PV.uniJson).get(pos) || [],
+      uniJson: PV.uniJson,
+    });
   }
   (K.afterUni ||= []).push(() => K.siteTable?.refresh());
 

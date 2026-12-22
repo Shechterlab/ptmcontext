@@ -54,7 +54,10 @@ def test_the_card_leads_with_residue_evidence_and_keeps_the_structures_closed():
     body = body[: body.index('</section>')]
     assert body.index('around(c)') < body.index('spanning(c)') < body.index('wholeProtein(c)')
     assert 'entries(c) +' not in body
-    assert '<details class="sp-more"><summary>Structures' in js
+    assert (
+        '<details class="sp-more"><summary title="PDB entries in this release' in js
+        and 'Structures with a named partner' in js
+    )
     assert 'WR.partners' in js and 'sg.none' not in js
 
 

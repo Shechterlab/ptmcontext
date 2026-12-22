@@ -3000,11 +3000,12 @@ website:                  # the look and words of the website (ptmc web); layout
           - {label: binds methylated, groups: [binds_methylated], role: reader}
         span: {group: binds_unmodified, label: "Structure with a peptide containing {site}"}   # a group drawn closed under this label (the site's own name)
         rollup:              # the groups under two headings: the residue in the site's state, against in any other
-          - {label: Binds the methylated residue, groups: [binds_methylated]}
-          - {label: "Binds the unmodified residue", groups: [binds_unmodified, binds_other_residue, binds_state_not_read]}
+          - {label: "Binds the unmodified residue", groups: [binds_unmodified]}
         not_papers: [predicted]              # groups whose records are not counted among the papers
         kinds: {self: another copy, rna: RNA, dna: DNA, gene: Gene locus, small_molecule: Small molecule, peptide: Peptide or complex}
         species: Homo sapiens                # partners of another species are named with theirs
+        state_groups: [binds_methylated]                 # these groups are listed by the state of the residue bound (the record's own modified-residue field), the explorer's own marks first
+        own_states: [Rme, Rme1, Rme2, Rme2a, Rme2s]
         urls: {PDB: "https://www.rcsb.org/structure/{id}", IntAct: "https://www.ebi.ac.uk/intact/details/interaction/{id}"}
         states: {arginine: R (unmodified), not_recorded: not recorded, not_read: not read, other_residue: variant, mutated: mutated}
       writer:              # writer and reader: who acts on it (site_records groups), a suggestion from the attributes, partners
@@ -3360,7 +3361,8 @@ website:                  # the look and words of the website (ptmc web); layout
         partner: {label: Partner gene}
         records.group: {label: Record, values: {writes: Methylates it, removes: Demethylates it, binds_methylated: Binds the methylated residue, binds_unmodified: Binds the unmodified residue, binds_other_residue: Binds a mutant or variant at this residue, binds_state_not_read: Binds it (state not read), mutation_changes_binding: Mutating it changes the binding}}
         records.source: {label: Evidence}
-        state_detail: {label: The site in it}
+        state_detail: {label: As modelled}
+        species: {label: Species}
         context: {label: What it shows}
         pubmed: {label: Paper}
         window: {label: "Bound sequence ([contact])"}
@@ -3477,7 +3479,7 @@ website:                  # the look and words of the website (ptmc web); layout
               question: Which proteins methylate these sites, demethylate them, bind them methylated, or bind the residue in another state, and in which experiments?
               sub: methylarginines with a record
               blocks:
-                - {kind: table, table: records, group_by: group, rollup: [{label: Binds the methylated residue, values: [binds_methylated]}, {label: "Binds the unmodified residue", values: [binds_unmodified, binds_other_residue, binds_state_not_read]}], columns: [accession, partner_accession, source, method, state_detail, context, pubmed], partner: partner_accession, label: partner, limit: 40,
+                - {kind: table, table: records, group_by: group, rollup: [{label: "Binds the unmodified residue", values: [binds_unmodified]}], columns: [accession, partner_accession, source, species, method, state, state_detail, context, pubmed], partner: partner_accession, label: partner, limit: 40,
                    where: [{column: group, in: [writes, removes, binds_methylated, binds_unmodified, binds_other_residue, binds_state_not_read, mutation_changes_binding]}]}
             - id: ixs-partners
               title: Protein partners (STRING)

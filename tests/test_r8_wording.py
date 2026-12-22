@@ -21,7 +21,7 @@ def test_partner_and_record_lines_are_short():
     assert 'Writers or readers on record:' in pix and 'STRING physical, score ≥' in pix
     assert 'themselves' not in pix
     assert 'Matched by UniProt accession' in pnet and 'An association is to the whole protein and does not' not in pnet
-    assert "' — ' + esc(RC.help[g])" not in card and 'title="${esc(RC.help[g])}"' in card
+    assert "' — ' + esc(RC.help[g])" not in card and 'title="${esc(RC.help[gBase(g)])}"' in card
 
 
 def test_conservation_structure_and_variant_legends():

@@ -88,7 +88,7 @@
             ? {
                 result: 'yes',
                 level: lane.level,
-                position: `PDB ${best.id.toUpperCase()}, ${best.d.toFixed(1)} Å`,
+                position: `PDB ${best.id.toUpperCase()}, distance ${best.d.toFixed(1)} Å`,
                 distance: 0,
                 sources: [{ code: best.id, label: `PDB ${best.id.toUpperCase()}`, url: entryUrl(best.id) }],
                 marks: [{ a: c.pos, b: c.pos, mark: 'contact' }],
