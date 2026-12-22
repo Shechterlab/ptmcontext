@@ -63,6 +63,14 @@
   // the search to carry: not a site on a residue the other explorer does not hold (it keeps the protein), nor one on another protein
   const qTo = (site, segs) =>
     S.q && K.sel?.qFor ? K.sel.qFor(S.q, { segs, residues: marksOn[site]?.length ? marksOn[site] : null }) : S.q;
+  // the same genes: a search with a term (disease:als) names a filter the other explorer may not have, so the genes of the
+  // selection are carried instead (up to GENES_MAX; a longer list carries the search as it is)
+  const GENES_MAX = 600;
+  const genesTo = (site) => {
+    if (!S.q || !K.sel?.parse?.(S.q)?.terms?.length) return qTo(site, null);
+    const g = [...(K.sel.proteinIds?.() || [])].map((i) => D.proteins[i]?.[1] || D.proteins[i]?.[0]).filter(Boolean);
+    return g.length && g.length <= GENES_MAX ? g.join(' ') : qTo(site, null);
+  };
   const target = (site, name, withProtein) => {
     const p = [],
       q = qTo(site, acc() && withProtein ? [acc()] : null);
@@ -212,7 +220,7 @@
       ? others
           .map(
             (s) =>
-              `<a class="btn small" href="../${encodeURIComponent(s.id)}/#overview?q=${encodeURIComponent(qTo(s.id, null))}" ` +
+              `<a class="btn small" href="../${encodeURIComponent(s.id)}/#overview?q=${encodeURIComponent(genesTo(s.id))}" ` +
               `data-same-genes="${esc(s.id)}">Same genes in ${esc(s.label)}</a>`
           )
           .join('')

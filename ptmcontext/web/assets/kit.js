@@ -5932,7 +5932,21 @@
     $('#q-clear').hidden = !S.q;
     scope();
     const mod = K.views[S.view];
-    const page = mod ? mod.render(S.arg) : S.view === 'method' ? method() : overview();
+    // a selection of no site: the pages of its sites say so once ("No sites match"), not their charts and the dataset's numbers
+    const none =
+      selOn() &&
+      K.sel.data() &&
+      !K.sel.loading?.() &&
+      !K.sel.nMarks() &&
+      ['proteins', 'sites', 'interactions', 'network', 'mutations'].includes(S.view) &&
+      K.tables?.emptyState;
+    const page = none
+      ? `<div class="page-head"><h2>${esc(tabName(S.view, cap(S.view)))}</h2></div>${K.tables.emptyState()}`
+      : mod
+        ? mod.render(S.arg)
+        : S.view === 'method'
+          ? method()
+          : overview();
     $('#view').innerHTML = selLine() + page;
     document.title =
       S.view === 'overview'
