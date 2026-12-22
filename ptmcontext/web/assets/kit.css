@@ -7646,6 +7646,11 @@ details.sc-vars[open] > summary {
   height: 28px;
 }
 
+.fr-track .gl {
+  stroke: var(--line);
+  stroke-width: 1;
+  opacity: 0.55;
+}
 .fr-track .one {
   stroke: var(--line-strong);
   stroke-width: 1.5;

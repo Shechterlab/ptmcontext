@@ -64,3 +64,8 @@ def test_the_site_card_remembers_the_blocks_the_reader_opened_not_those_the_page
     js = _src('kit-proteins.js')
     assert 'if (g) setTimeout(() => SC_OPEN.set(g, d.open), 0);' in js
     assert js.count('SC_OPEN.set(') == 1
+
+
+def test_the_small_charts_keep_their_grid_lines():
+    assert '<line class="gl"' in _src('kit-tile.js')
+    assert '.fr-track .gl {' in (ASSETS / 'kit.css').read_text()
