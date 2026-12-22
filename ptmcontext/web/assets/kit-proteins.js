@@ -56,10 +56,18 @@
   K.foldOrder = FOLD_ORDER;
   // the sections drawn as lists get a Download menu of their rows (kit-tabfig.js: K.lists)
   {
+    // the text of an element, its child elements set apart ("Mixed" and "3 clusters" are two words)
+    const flat = (n) =>
+      n.nodeType === 3
+        ? n.nodeValue
+        : n.nodeType === 1 && !/^(script|style|svg|template)$/i.test(n.tagName)
+          ? ' ' + [...n.childNodes].map(flat).join('') + ' '
+          : '';
     const tx = (e) =>
-      String(e?.textContent || '')
+      (e ? flat(e) : '')
         .replace(/\s+/g, ' ')
         .replace(/\s+([.,;:)])/g, '$1')
+        .replace(/\(\s+/g, '(')
         .trim();
     const all = (el, sel) => [...el.querySelectorAll(sel)];
     K.lists = {
@@ -83,8 +91,8 @@
           ...all(el, '.uni-dis > li').map((e) => ['UniProt', tx(e.querySelector('b')), tx(e.querySelector('.muted'))]),
           ...all(el, '.ot-list > li').map((e) => [
             'Open Targets',
-            tx(e.querySelector('.ot-name')),
-            tx(e.querySelector('.num')),
+            tx(e.querySelector('.ot-name a') || e.querySelector('.ot-name')),
+            [tx(e.querySelector('.num')), tx(e.querySelector('.ot-name .muted'))].filter(Boolean).join(' · '),
           ]),
           ...all(el, 'details[id^="dg-"]').map((e) => [
             'DisGeNET',
