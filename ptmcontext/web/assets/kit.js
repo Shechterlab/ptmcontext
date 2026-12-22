@@ -1824,7 +1824,9 @@
   K.selEffect = () =>
     vsOn()
       ? `Compared with ${S.vs === 'cmp' ? 'the sites of ' + cmpName() : 'the other ' + W.marks}.`
-      : S.m === 'fisher'
+      : selOn() && K.sel.data() && !selTestable()
+        ? 'Not tested.'
+        : S.m === 'fisher'
         ? `Tested against all other ${W.residues}.`
         : S.m === 'study'
           ? `Tested against ${W.marks} from the same studies or databases.`

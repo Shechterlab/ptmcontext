@@ -2430,7 +2430,7 @@ website:                  # the look and words of the website (ptmc web); layout
   pages:
     - id: interactions
       tab: Interactions
-      title: Protein, RNA and DNA contacts
+      title: Interactions
       aliases:             # the Structures group is now Structures and models; Binding proteins also holds the partners and complexes
         ixg-structures: ixg-structures-and-models
         ixg-binding-proteins: ixg-binding-proteins-and-partners
