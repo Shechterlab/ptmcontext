@@ -24,7 +24,7 @@ def test_interface_list_has_a_download_menu():
 
 def test_proteins_figure_waits_for_the_marks():
     t = src('kit-tables.js')
-    assert 'K.sel?.ready' in t and "'[data-ptsv]'" in t
+    assert 'K.sel.ready' in t and "'[data-ptsv]'" in t
 
 
 def test_evidence_grid_names_the_filter_and_the_selection():
