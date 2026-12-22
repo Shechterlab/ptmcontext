@@ -1,5 +1,6 @@
 """The address stays short and true: a search is one Back step, a site keeps its place, `/` reaches the box when it is slid away."""
 
+import re
 from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parents[1] / 'ptmcontext' / 'web' / 'assets'
@@ -77,3 +78,8 @@ def test_localization_opens_with_its_maps_and_keeps_the_statistics_in_methods():
     methods = js[js.index('K.methods.push({') :]
     assert "the effect is Cohen's h of a part's share" in methods and 'evidenceChoice()' in methods
     assert 'F.note?.() || `${keyWords()} ${testWords()}`' in js  # a downloaded figure still carries the full note
+
+
+def test_the_localization_page_starts_with_the_pictures_of_the_cell():
+    js = _src('kit-cell.js')
+    assert re.search(r"colourKey\(\) \+\s+drawings \+\s+regionsBlock \+\s+block\('grid'", js)

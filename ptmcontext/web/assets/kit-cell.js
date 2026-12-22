@@ -3995,8 +3995,8 @@
         : `<p class="small">${esc(C.intro || '')} Red: ${esc(who(scoped))} are more likely to be found there than ${esc(alike)}. Slate: ` +
           `less likely. Gray: no difference.${selNote}</p>`) +
       colourKey() +
-      regionsBlock +
       drawings +
+      regionsBlock +
       block('grid', 'Compartments against maps', 'cell-grid') +
       (at === 'grid' ? dt() : '') +
       (`<div class="cell-block cell-one" id="cell-one"><div class="fig-head"><span class="flabel">One map at a ` +

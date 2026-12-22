@@ -1,4 +1,5 @@
 ## Unreleased
+- Localization: the pictures of the cell and nucleus come first, before the table of regions.
 - Localization: the statistics of the introduction moved to Methods; the color key stays.
 - RNA and DNA contact: the table and figure also show PDB contacts of residues within 5 aa of the site, each with its residue and entry.
 - Localization of one protein: compartment names no longer run past the edge of the map.
