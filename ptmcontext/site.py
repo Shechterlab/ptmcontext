@@ -729,6 +729,7 @@ def website_problems(site: dict) -> list[str]:
     out += (
         cell_problems(site)
         + set_view_problems(site)
+        + figure_cites_problems(site)
         + table_view_problems(site)
         + network_problems(site)
         + propensity_problems(site)
@@ -1103,6 +1104,23 @@ def cell_problems(site: dict) -> list[str]:
     if cell.get('regions') and not any(m.get('regions') for m in cell['maps']):
         out.append('website.cell.regions: no map names its regions question (maps: regions:)')
     return out
+
+
+def figure_cites_problems(site: dict) -> list[str]:
+    """website.figure_cites lists, for a figure of a page, the DOIs of the references it rests on: each must be a reference of
+    the citation file (ptmc check)."""
+    cites = (site.get('website') or {}).get('figure_cites') or {}
+    if not cites:
+        return []
+    from .citation import site_citation
+
+    have = {r['doi'].lower() for r in site_citation(site)['references'] if r.get('doi')}
+    return [
+        f'website.figure_cites, {key!r}: {d!r} is not a reference of the citation file'
+        for key, dois in cites.items()
+        for d in dois
+        if str(d).lower() not in have
+    ]
 
 
 def set_view_problems(site: dict) -> list[str]:

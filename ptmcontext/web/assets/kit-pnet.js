@@ -699,7 +699,7 @@
       // then the interfaces, then the Network (this protein in its cluster, kit-network.js), when the site has one
       const graph =
         `<details class="pn-fold" id="pn-net"><summary>Protein partners (STRING)</summary>` +
-        `<div class="card-head">${K.expBar(['svg', 'png', 'tsv'], 'pnexp', 'protein partners (STRING)').replace(
+        `<div class="card-head">${K.expBar(['pdf', 'svg', 'png', 'tsv'], 'pnexp', 'protein partners (STRING)').replace(
           /<\/div>$/,
           '<button type="button" class="btn small" data-pn-cyto title="The network as ' +
             'Cytoscape tables: edges (File, Import, Network from File) and nodes (Import ' +
@@ -727,7 +727,7 @@
       'protein partners (STRING)',
       netLine(p) +
         `<div class="card-head">` +
-        (`${K.expBar(['svg', 'png', 'tsv'], 'pnexp', 'protein partners (STRING)')}</div>${optionsHtml()}<div class="pn-box" ` +
+        (`${K.expBar(['pdf', 'svg', 'png', 'tsv'], 'pnexp', 'protein partners (STRING)')}</div>${optionsHtml()}<div class="pn-box" ` +
           `id="pn-box" data-acc="${esc(p.acc)}"><p class="muted pn-msg">Asking STRING…</p></div>`) +
         `<div class="pn-legend" id="pn-legend"></div><p class="src pn-src" id="pn-src"></p>` +
         // the cards front end draws the network first and folds its options below it (the graph is what the reader came for)
@@ -1884,7 +1884,7 @@
       `${LN.length} types of evidence, site by site`,
       `<div class="card-head">` +
         (`${K.expBar(
-          ['svg', 'png'],
+          ['pdf', 'svg', 'png'],
           'ccexp',
           'the evidence summary'
         )}</div><div class="pn-cc" id="pn-cc" data-acc="${esc(p.acc)}" style="aspect-ratio:900/${ccH()}"><p class="muted ` +

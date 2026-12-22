@@ -66,6 +66,9 @@
       ps = sd?.protein_sets?.[aid] || sd?.protein_sets_meta?.[aid];
     return ps ? new Set(ps.sets.map((x) => x[0])) : null;
   };
+  const DEP_TITLE = 'Cancer cell dependency (DepMap)';
+  // a table row kept out of sight beyond the rows the page shows: it stays in the table, so the table's TSV and row count hold every row
+  const MORE = ' data-more hidden';
   const attrVal = (m, name) => K.cols.markAttr(m, name) ?? '';
   const letter = (rec, pos) => (rec.seq || '')[pos - 1] || '';
   const siteName = (rec, pos, acc) => letter(rec, pos) + (acc && K.prot?.shownPos ? K.prot.shownPos(acc, pos) : pos);
@@ -560,10 +563,35 @@
     const v = propOf(p.acc);
     if (v === undefined) return { html: K.loading('Loading observed/expected…'), wait: true };
     if (v === null || !v[s.id]) return { html: '', wait: false };
+    const cid = `pcl-${p.acc}-${s.id}`,
+      chartRows = () =>
+        [...counts.keys()]
+          .sort((a, b) => a - b)
+          .map((q) => {
+            const r = K.prop.at(p.acc, s.id, q) || {};
+            return [
+              siteName(rec, q, p.acc),
+              q,
+              counts.get(q),
+              r.o != null ? +Number(r.o).toPrecision(4) : '',
+              r.e != null ? +Number(r.e).toPrecision(4) : '',
+              r.q != null ? +Number(r.q).toPrecision(4) : '',
+              ...K.tsvTail(),
+            ];
+          });
     return {
       wait: false,
       html:
         `<h5 class="pr-h">${esc(s.label)}: changes along the protein, with observed/expected</h5>` +
+        `<div class="pc-chart" data-chart-for="${esc(cid)}">` +
+        K.chartBar(cid, {
+          title: `${s.label} changes`,
+          sub: `${s.label}: ${(x.unit || ['record', 'records'])[1]} with a change at each ${W.residue}, with observed/expected`,
+          svg: () => document.querySelector(`[data-chart-for="${cid}"] svg[viewBox]`),
+          key: '.pr-key .pr-k',
+          head: ['site', 'position', 'changed', 'observed_over_expected', 'expected', 'q', ...K.TAIL_HEAD],
+          rows: chartRows,
+        }) +
         K.prop.lollipop({
           acc: p.acc,
           id: s.id,
@@ -573,7 +601,8 @@
           shown: (q) => (K.prot?.shownPos ? K.prot.shownPos(p.acc, q) : q),
           site: (q) => siteName(rec, q, p.acc) + (altsAt?.(q) || ''),
           unit: x.unit,
-        }),
+        }) +
+        `</div>`,
     };
   }
   function changeCountsSection(p, rec, tb) {
@@ -587,7 +616,19 @@
     for (let i = 0; i < seq.length; i++) if (resSet.has(seq[i])) cands.push(i + 1);
     const pool = CMODE === 'all' ? cands : [...known].filter((q) => seq[q - 1]).sort((a, b) => a - b);
     const letters = [...new Set(pool.map((q) => seq[q - 1]))].sort((a, b) => order(a) - order(b));
-    const tot = (x, q) => CCK.total(CCK.at(tb, x, q));
+    // without hypermutated tumors (the switch), a site changed only in them has no change in a tumor source
+    const sw = K.prop && !K.prop.state.hyper ? propOf(p.acc) : null;
+    const cellsAt = (x, q) => {
+      const v = CCK.at(tb, x, q),
+        s =
+          sw !== null &&
+          K.prop &&
+          !K.prop.state.hyper &&
+          K.prop.sources.find((y) => y.kind === 'somatic' && y.card === x.id),
+        a = v.length && s ? K.prop.at(p.acc, s.id, q) : null;
+      return a && a.nh && a.k === 0 ? [] : v;
+    };
+    const tot = (x, q) => CCK.total(cellsAt(x, q));
     const unitOf = (x) => x.unit || ['record', 'records'];
     const lines = cn
       .map((x) =>
@@ -613,7 +654,7 @@
       .join('');
     // one row per residue with a change, most changes first
     const all = pool
-      .map((q) => ({ q, cells: cn.map((x) => CCK.at(tb, x, q)) }))
+      .map((q) => ({ q, cells: cn.map((x) => cellsAt(x, q)) }))
       .filter((r) => r.cells.some((v) => v.length));
     const per = all;
     const sumOf = (r) => r.cells.reduce((a, v) => a + CCK.total(v), 0);
@@ -657,7 +698,7 @@
         if (n) counts.set(q, n);
       });
       return lollipopFor(p, rec, x, counts, known, (q) => {
-        const v = CCK.at(tb, x, q);
+        const v = cellsAt(x, q);
         return v.length ? ' → ' + v.map((a) => a.alt + (a.n > 1 ? ' ×' + a.n : '')).join(', ') : '';
       });
     });
@@ -680,10 +721,9 @@
             .map((x) => `<th>${esc(x.label)}</th>`)
             .join('')}</tr></thead><tbody>` +
           lines2
-            .slice(0, 12)
             .map(
-              ({ r, g, first }) =>
-                `<tr><td>${known.has(r.q) ? siteLink(p, rec, r.q) : esc(siteName(rec, r.q, p.acc))}</td>${
+              ({ r, g, first }, i) =>
+                `<tr${i >= 12 ? MORE : ''}><td>${known.has(r.q) ? siteLink(p, rec, r.q) : esc(siteName(rec, r.q, p.acc))}</td>${
                   geneOn ? `<td>${g ? geneHtml(g) : '<span class="muted">—</span>'}</td>` : ''
                 }${cn.map((x, k) => `<td>${cellOf(r, k, g, first)}</td>`).join('')}</tr>`
             )
@@ -975,10 +1015,10 @@
       return a.q - b.q;
     });
     const open = VMORE.has(x.id),
-      list1 = open ? all : all.slice(0, limit);
+      list1 = all;
     const fields = x.fields || [];
     const geneOn = VCK.showGene(p.acc, tb, x);
-    const row = ({ q, r }) => {
+    const row = ({ q, r }, i) => {
       const l = seq[q - 1],
         hot = VCK.hot(x, r),
         link =
@@ -986,7 +1026,7 @@
             ? ext(x.link.url.replace('{}', encodeURIComponent(r[x.link.column])), `${esc(x.label)} ↗`)
             : '';
       return (
-        `<tr${hot ? ' class="vc-hot"' : ''}><td>${known.has(q) ? siteLink(p, rec, q) : esc(siteName(rec, q, p.acc))}</td>` +
+        `<tr${hot ? ' class="vc-hot"' : ''}${!open && i >= limit ? MORE : ''}><td>${known.has(q) ? siteLink(p, rec, q) : esc(siteName(rec, q, p.acc))}</td>` +
         `<td>${esc(l + shown(q) + r[alt])}${hot && x.highlight.label ? ` <span class="tag vc-hot-tag">${K.hlLabel(x.highlight)}</span>` : ''}</td>` +
         (geneOn ? `<td>${r[x.gene] ? geneHtml(r[x.gene]) : '<span class="muted">–</span>'}</td>` : '') +
         fields.map((f) => `<td>${fieldCell(f, r)}</td>`).join('') +
@@ -1009,7 +1049,7 @@
       (all.length
         ? `<div class="tbl-wrap"><table class="pc-tbl"><thead><tr><th>${known1 ? 'Site' : 'Residue'}</th><th>Change</th>${geneOn ? '<th>Gene</th>' : ''}${fields
             .map((f) => `<th>${esc(f.label || f.column)}</th>`)
-            .join('')}<th></th></tr></thead><tbody>${list1.map(row).join('')}</tbody></table></div>` +
+            .join('')}<th></th></tr></thead><tbody>${list1.map((r, i) => row(r, i)).join('')}</tbody></table></div>` +
           (all.length > limit
             ? `<p class="small"><button type="button" class="linkish" data-vc-more="${esc(x.id)}">${
                 open ? 'Show fewer' : `Show all ${int(all.length)} ${esc(unit[1])}`
@@ -1094,7 +1134,28 @@
             : ''
         }<b>${int(dn)} of ${int(lines)}</b> ${esc(unit)} depend on ${esc(g)}; median ` +
         `gene effect <b>${fmt3(num(r.median))}</b>.</p>` +
-        (cfg.histogram && bins.length ? histSvg(cfg.histogram, bins, cfg) : '') +
+        (cfg.histogram && bins.length
+          ? `<div class="pc-chart" data-chart-for="pch-${esc(p.acc)}">` +
+            K.chartBar(`pch-${p.acc}`, {
+              title: DEP_TITLE,
+              file: 'gene_effect',
+              sub: `${int(dn)} of ${int(lines)} ${unit} depend on ${g}; median gene effect ${fmt3(num(r.median))}`,
+              svg: () => document.querySelector(`[data-chart-for="pch-${p.acc}"] svg[viewBox]`),
+              head: ['from', 'to', unit, ...K.TAIL_HEAD],
+              rows: () =>
+                bins.map((v, k) => {
+                  const step = (cfg.histogram.to - cfg.histogram.from) / bins.length;
+                  return [
+                    +(cfg.histogram.from + k * step).toFixed(3),
+                    +(cfg.histogram.from + (k + 1) * step).toFixed(3),
+                    +v,
+                    ...K.tsvTail(),
+                  ];
+                }),
+            }) +
+            histSvg(cfg.histogram, bins, cfg) +
+            `</div>`
+          : '') +
         (r.lineages
           ? `<p class="small"><span class="flabel">Most dependent lineages</span> ${list(r.lineages)
               .map((x) => {
@@ -1679,7 +1740,7 @@
   const CARDS = [
     ...(CELLFOLD ? [['location_cell', 'p-cell', 'Localization', cellBuild]] : []),
     ['location', 'p-cond', 'Condensates and HPA location', locationBuild],
-    ['dependency', 'p-dependency', 'Cancer cell dependency (DepMap)', dependencyBuild],
+    ['dependency', 'p-dependency', DEP_TITLE, dependencyBuild],
     ['mutations', 'p-mutations', 'Mutations in tumors and cell lines', mutationsBuild],
     [
       'perturbations',

@@ -128,6 +128,15 @@ references:   # the data sources: cited with every export
     start: D845
     year: 2020
     doi: "10.1093/nar/gkz1021"
+  - type: article
+    authors: [{family-names: Buniello, given-names: A}, {family-names: Suveges, given-names: D}, {family-names: Cruz-Castillo, given-names: C}, {name: "et al."}]
+    title: "Open Targets Platform: facilitating therapeutic hypotheses building in drug discovery"
+    journal: "Nucleic Acids Res"
+    volume: 53
+    start: D1467
+    end: D1475
+    year: 2025
+    doi: "10.1093/nar/gkae1128"
   - type: software   # the Bioconductor DOI, checked on DataCite (1 Nov 2026)
     authors: [{family-names: Carlson, given-names: M}]
     title: "org.Hs.eg.db: Genome wide annotation for Human, R package version 3.22.0"

@@ -335,11 +335,11 @@
     if (!L) return '';
     const s = SRC[o.id];
     const Wd = 720,
-      pl = 30,
+      pl = 44,
       pr = 14,
-      y0 = 100,
-      stick = 62,
-      H = 124;
+      y0 = 78,
+      stick = 56,
+      H = 118;
     const X = (p) => pl + ((p - 0.5) / L) * (Wd - pl - pr);
     const items = [...o.counts.entries()]
       .filter(([, n]) => n > 0)
@@ -354,6 +354,11 @@
       const x = X(t - off);
       axis += `<line class="pr-axis" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y0}" y2="${y0 + 4}"/><text class="pr-t" x="${x.toFixed(1)}" y="${y0 + 16}" text-anchor="middle">${t}</text>`;
     }
+    const u = o.unit || s.unit || ['sample', 'samples'];
+    // the axes' titles: the residue number along, the count up
+    axis +=
+      `<text class="pr-t" x="${((pl + Wd - pr) / 2).toFixed(1)}" y="${y0 + 34}" text-anchor="middle">Residue number</text>` +
+      `<text class="pr-t" transform="rotate(-90 11 ${y0 - 28})" x="11" y="${y0 - 28}" text-anchor="middle">${esc(u[1].charAt(0).toUpperCase() + u[1].slice(1))}</text>`;
     axis += `<text class="pr-t" x="${pl - 6}" y="${y0 + 3}" text-anchor="end">0</text><text class="pr-t" x="${pl - 6}" y="${(y0 - hy(top) + 3).toFixed(1)}" text-anchor="end">${int(top)}</text>`;
     const pts = items
       .map((i) => ({ ...i, r: headR(i.v?.o) }))
@@ -379,21 +384,34 @@
         );
       })
       .join('');
-    const u = o.unit || s.unit || ['sample', 'samples'];
     const key = (r, label) =>
       `<span class="pr-k"><svg width="${2 * r + 4}" height="${2 * r + 4}" aria-hidden="true"><circle class="pr-head known" cx="${r + 2}" cy="${r + 2}" r="${r}"/></svg>${label}</span>`;
+    // the key holds the marks this chart draws
+    const drawn = {
+      size: items.some((i) => i.v?.o != null),
+      ring: !desc(o.id) && items.some((i) => sig({ id: o.id, q: i.v?.q })),
+      fewer: !desc(o.id) && !!s.lower_tail && items.some((i) => i.v?.ql != null && i.v.ql < RING),
+      known: items.some((i) => o.known?.has(i.pos)),
+      other: items.some((i) => !o.known?.has(i.pos)),
+    };
     const legend =
       `<p class="pr-key small muted"><span class="pr-k"><svg width="10" height="22" aria-hidden="true"><line class="pr-stick" x1="5" x2="5" y1="20" y2="2"/></svg>stick height: ${esc(u[1])} with the change</span>` +
-      key(headR(1), 'circle size: observed/expected 1') +
-      key(headR(10), 'observed/expected 10') +
-      (desc(o.id)
-        ? `<span class="pr-k">ClinVar is descriptive: no ring, no q</span>`
+      (drawn.size ? key(headR(1), 'circle size: observed/expected 1') + key(headR(10), 'observed/expected 10') : '') +
+      (desc(o.id) || !drawn.ring
+        ? desc(o.id)
+          ? `<span class="pr-k">ClinVar is descriptive: no ring, no q</span>`
+          : ''
         : `<span class="pr-k"><svg width="30" height="30" aria-hidden="true"><circle class="pr-ring" cx="15" cy="15" r="12"/><circle class="pr-head known" cx="15" cy="15" r="7"/></svg>ring: q &lt; ${RING}, more than expected</span>`) +
-      (s.lower_tail && !desc(o.id)
+      (drawn.fewer
         ? `<span class="pr-k"><svg width="30" height="30" aria-hidden="true"><circle class="pr-ring dash" cx="15" cy="15" r="12"/><circle class="pr-head known" cx="15" cy="15" r="7"/></svg>dashed ring: q &lt; ${RING}, fewer than expected</span>`
         : '') +
-      `<span class="pr-k"><svg width="14" height="14" aria-hidden="true"><circle class="pr-head known" cx="7" cy="7" r="5"/></svg>known ${esc(K.W.mark)}</span>` +
-      `<span class="pr-k"><svg width="14" height="14" aria-hidden="true"><circle class="pr-head other" cx="7" cy="7" r="5"/></svg>other residue</span></p>`;
+      (drawn.known
+        ? `<span class="pr-k"><svg width="14" height="14" aria-hidden="true"><circle class="pr-head known" cx="7" cy="7" r="5"/></svg>known ${esc(K.W.mark)}</span>`
+        : '') +
+      (drawn.other
+        ? `<span class="pr-k"><svg width="14" height="14" aria-hidden="true"><circle class="pr-head other" cx="7" cy="7" r="5"/></svg>other residue</span>`
+        : '') +
+      `</p>`;
     return (
       `<figure class="pr-lol"><svg viewBox="0 0 ${Wd} ${H}" role="group" aria-label="${esc(s.label)}: stick height is the count, ` +
       `circle size is observed/expected${desc(o.id) ? ', count only' : ', a ring means q below ' + RING}">${axis}${pts}</svg>${legend}</figure>`

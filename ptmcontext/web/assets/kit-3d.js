@@ -2590,7 +2590,7 @@
         }
       });
     }
-    const shown = T.pdbAll ? list : list.slice(0, 10);
+    const shown = list; // every row is in the table; those past the first 10 stay hidden, and a download has them all
     const ids = shown.map((x) => x.e.id).filter((id) => !(UP(id) in META));
     if (ids.length)
       meta(ids).then(() => {
@@ -2611,13 +2611,13 @@
         `Resolution</th><th>Chain · residues</th><th>${esc(cap(NOUNS))}</th><th><span class="sr-only">View</span>` +
         `</th></tr></thead><tbody>`) +
       shown
-        .map(({ e, n, mod, at }) => {
+        .map(({ e, n, mod, at }, i) => {
           const en = META[UP(e.id)],
             parts = en ? partnersText(en, base) : [],
             na = res.na.get(e.id);
           const r = RESOLVED[e.id];
           return (
-            `<tr class="${e.id === own ? 'on' : ''}"><td class="wrapok"><a href="https://www.rcsb.org/structure/${esc(UP(e.id))}" title="The entry page at RCSB${
+            `<tr class="${e.id === own ? 'on' : ''}"${!T.pdbAll && i >= 10 ? ' data-more hidden' : ''}><td class="wrapok"><a href="https://www.rcsb.org/structure/${esc(UP(e.id))}" title="The entry page at RCSB${
               site != null && resolvesAt(e.id, site) ? `; View here shows ${esc(rl(site))} in it` : ''
             }"><b>${esc(UP(e.id))}</b></a>${
               mod

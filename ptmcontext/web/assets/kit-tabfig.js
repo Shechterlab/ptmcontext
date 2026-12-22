@@ -13,6 +13,7 @@
     PAD = 20,
     MAXW = 1800,
     MINW = 560,
+    MINW_FULL = 760, // with the site's whole list of sources under it, a figure is wide enough that the list is not most of it
     COLMAX = 560; // wide enough that a name is not cut
   // the widest a figure is laid out: at a print width, the width at which the smallest text (10 units) is 6 pt, so the table
   // wraps its cells instead of shrinking its type
@@ -21,6 +22,40 @@
     String(s || '')
       .replace(/\s+/g, ' ')
       .trim();
+  // a cell's text: its child elements are set apart ("R328" and "23 entries" are two words), a cut name ("Amyotrophic…" in a
+  // span that carries the whole name as its title) is given whole, and what the page hides is left out; `laid`: also what the
+  // layout hides (a table read where it is laid out)
+  const cellText = (c, laid) => {
+    const out = [];
+    const walk = (n) => {
+      if (n.nodeType === 3) return out.push(n.nodeValue);
+      if (n.nodeType !== 1 || /^(script|style|svg|template)$/i.test(n.tagName) || n.hidden) return;
+      if (laid && !n.getClientRects().length) return;
+      const t = n.getAttribute('title') || '',
+        own = clean(n.textContent);
+      if (t && !n.children.length && /…$/.test(own) && t.startsWith(own.slice(0, -1).trimEnd()))
+        return out.push(' ', t, ' ');
+      const glue = /^(sub|sup)$/i.test(n.tagName);
+      if (!glue) out.push(' ');
+      n.childNodes.forEach(walk);
+      if (!glue) out.push(' ');
+    };
+    c.childNodes.forEach(walk);
+    return clean(
+      out
+        .join('')
+        .replace(/\s+([,;:.)%\]])/g, '$1')
+        .replace(/([([])\s+/g, '$1')
+    );
+  };
+  // a cell of buttons or "x ↗" links only (3D, Evidence, View, gnomAD ↗): a way to something, not data
+  const ACT = '.row-acts, button.btn, a.btn, a[data-ext="arrow"]';
+  const isAct = (c) => {
+    if (!c.querySelector(ACT)) return false;
+    const q = c.cloneNode(true);
+    q.querySelectorAll(ACT).forEach((e) => e.remove());
+    return !clean(q.textContent);
+  };
   // a small drawing in a cell (the Proteins table's site map): its markup with the page's colors written out, drawn into the figure
   const miniSvg = (c) => {
     const v = c.querySelector('svg.minimap');
@@ -88,14 +123,14 @@
             ? '●'
             : c.querySelector('i.ix-off')
               ? '·'
-              : clean(c.innerText.replace(/\s*[\u25B6\u25B8\u25BE\u25C0\u25C2]\s*/g, ' '));
+              : cellText(c, true).replace(/\s*[\u25B6\u25B8\u25BE\u25C0\u25C2]\s*/g, ' ');
           return [
             {
               t,
               svg: miniSvg(c),
               num: c.classList.contains('num') || /^[+−–-]?[\d.,]+(?:\s?[%×x])?$/.test(t),
               rot: c.classList.contains('ix-vh'),
-              act: !!c.querySelector('.row-acts, button.btn') && !c.classList.contains('ix-vh'),
+              act: isAct(c) && !c.classList.contains('ix-vh'),
             },
             ...Array(n - 1).fill({ t: '', num: false }),
           ];
@@ -247,7 +282,10 @@
       })
     );
     const Wd = Math.round(
-      Math.min(maxW(), Math.max(MINW, nat + 2 * P + (tables.some((x) => x.head?.some((c) => c.rot)) ? 150 : 0)))
+      Math.min(
+        maxW(),
+        Math.max(o.dois ? MINW : MINW_FULL, nat + 2 * P + (tables.some((x) => x.head?.some((c) => c.rot)) ? 150 : 0))
+      )
     );
     let y = 0,
       shownRows = 0,
@@ -306,6 +344,7 @@
       W: Wd,
       note: [o.note, cut].filter(Boolean).join(' '),
       extra: { figure_kind: 'table', rows_drawn: shownRows },
+      dois: o.dois,
     });
   }
   // the count line under a results page's heading ("1,204 of 3,000 proteins · 4,000 sites"), for a figure's subtitle
@@ -335,8 +374,31 @@
       )
       .filter(Boolean);
   }
+  // the references a table's rows name themselves: when every row links a paper of the citation file (the findings of a study
+  // each), the credit lists those; otherwise the figure's own sources are not known and the whole list stays
+  function rowDois(root) {
+    const refs = new Set((K.CIT.references || []).map((r) => String(r.doi).toLowerCase())),
+      got = new Set();
+    const rows = [...root.querySelectorAll('table tbody tr')].filter((r) => !r.classList.contains('ev-row'));
+    const own = (r) =>
+      [...r.querySelectorAll('a[href*="doi.org/"]')]
+        .map((a) => decodeURIComponent(a.getAttribute('href').replace(/^.*doi\.org\//, '')).toLowerCase())
+        .filter((d) => refs.has(d));
+    for (const r of rows) {
+      const d = own(r);
+      if (!d.length) return null;
+      d.forEach((x) => got.add(x));
+    }
+    return rows.length ? got : null;
+  }
   const tableExport = (kind, btn, root, o, name, tsv) =>
-    K.exportFigure(kind, () => tableFigure(root, { ...o, key: o?.key ?? keyEntries(btn) }), name, btn, tsv);
+    K.exportFigure(
+      kind,
+      () => tableFigure(root, { dois: K.figDois(o?.cite) || rowDois(root), ...o, key: o?.key ?? keyEntries(btn) }),
+      name,
+      btn,
+      tsv
+    );
   // ---- a table with no export of its own (the Method page's, a protein page's fold tables): an export bar before it, TSV of every
   // row and the same drawn figure; found after each render and when a fold draws late ------------------------------------------
   const slug = (t) =>
@@ -349,9 +411,17 @@
   const CONTAINER = 'section, article, .card, .pcard, details, .idr-card';
   // a table's title: the heading of its section; a fold's summary gives its name (its bold or heading part), and the counts beside
   // it ("6 rows, 3 methylarginines") go to the subtitle, so a figure's title and file name carry no counts
+  // the nearest heading above the table in its section: a heading before it, or the summary of a fold that holds it (the
+  // "Show all rows" fold of a list is no name)
   const headOf = (t) => {
-    const c = t.closest(CONTAINER) || document.getElementById('view') || document.body,
-      h = c.querySelector('h2, h3, h4, summary');
+    const c = t.closest(CONTAINER) || document.getElementById('view') || document.body;
+    const named = [...c.querySelectorAll('h2, h3, h4, summary')].filter(
+      (h) =>
+        h.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING &&
+        !h.closest('table, .exp') &&
+        (h.tagName !== 'SUMMARY' || (h.parentElement.contains(t) && !h.parentElement.classList.contains('ix-rows')))
+    );
+    const h = named[named.length - 1] || c.querySelector('h2, h3, h4, summary');
     return h?.tagName === 'SUMMARY' ? h.querySelector('h2, h3, h4, b, strong, .name, [class*=title]') || h : h;
   };
   // a fold's summary with no heading element in it is named by its own words, without the counts and notes beside them
@@ -365,21 +435,43 @@
     const c = t.closest(CONTAINER) || document.getElementById('view') || document.body;
     return (nameOf(headOf(t)) || c.id || clean(document.title)).slice(0, 80);
   };
+  // a protein page's figure names the protein: "GENE: ClinVar"
+  const geneOf = () => {
+    if (K.S.view !== 'protein' || !K.S.arg) return '';
+    const p = K.sel?.byAcc?.[String(K.S.arg).split('/')[0]];
+    return (p && (p.gene || p.acc)) || '';
+  };
+  const withGene = (title) => {
+    const g = geneOf();
+    return g && !new RegExp(`\\b${g.replace(/\W/g, '\\$&')}\\b`).test(title) ? `${g}: ${title}` : title;
+  };
   const subOf = (t) => {
     const h = headOf(t),
       s = h?.tagName === 'SUMMARY' ? h : h?.closest('summary');
     return clean([...(s ? s.querySelectorAll('.muted, .fsum') : [])].map((x) => x.textContent).join(' · '));
   };
+  // every row of the table, shown or kept out of sight beyond the page's first rows (data-more), one line each, without the
+  // columns of buttons and links
   const domTsv = (t, title) => {
-    const row = (r) => [...r.cells].map((c) => clean(c.textContent).replace(/\t/g, ' ')).join('\t');
-    const head = [...(t.tHead?.rows || [])].map(row),
+    const cells = (r) => [...r.cells].map((c) => ({ t: cellText(c).replace(/\t/g, ' '), act: isAct(c) }));
+    const head = [...(t.tHead?.rows || [])].map(cells),
       body = [...t.tBodies]
         .flatMap((b) => [...b.rows])
         .filter((r) => !r.classList.contains('ev-row'))
-        .map(row);
+        .map(cells);
+    const n = Math.max(0, ...head.map((r) => r.length), ...body.map((r) => r.length));
+    const drop = Array.from(
+      { length: n },
+      (_, i) => body.some((r) => r[i]?.act) && body.every((r) => !r[i] || !r[i].t || r[i].act)
+    );
+    const row = (r) =>
+      r
+        .filter((_, i) => !drop[i])
+        .map((c) => c.t)
+        .join('\t');
     return (
       K.preamble(title, `the table "${title}" as shown on the page (${int(body.length)} rows).`) +
-      [...head, ...body].join('\n') +
+      [...head.map(row), ...body.map(row)].join('\n') +
       '\n'
     );
   };
@@ -412,6 +504,7 @@
         )
       );
     });
+    listBars();
   }
   K.tableBars = bars; // a module that paints a table late (the structure lists) calls it, so the bar is there at once
   if (FIGURES) {
@@ -431,20 +524,187 @@
       }
     });
   }
+  // ---- a section drawn as a list (classes, diseases, clustering, other modifications): a Download menu at its head, made of the
+  // rows its spec reads from the section, shown as a table in the figure and as TSV. K.lists[fold id] = {title, head, rows(body)}
+  K.lists = K.lists || {};
+  function listBars() {
+    const root = document.getElementById('view');
+    if (!FIGURES || !root) return;
+    Object.keys(K.lists).forEach((id) => {
+      const f = root.querySelector(`#${id} > .pfold-body`);
+      if (!f || !f.firstElementChild || f.querySelector('[data-listx]')) return;
+      const spec = K.lists[id];
+      if (!spec.rows(f).length) return;
+      f.insertAdjacentHTML(
+        'afterbegin',
+        K.expBar(['pdf', 'svg', 'png', 'tsv'], 'listx', spec.title)
+          .replace(/data-listx="(\w+)"/g, `data-listx="$1" data-list-id="${esc(id)}"`)
+          .replace('class="exp"', 'class="exp" data-for-tx="list"')
+      );
+    });
+  }
+  K.clicks.push([
+    '[data-listx]',
+    (el) => {
+      const spec = K.lists[el.dataset.listId],
+        body = el.closest('.pfold-body');
+      if (!spec || !body) return;
+      const rows = spec.rows(body),
+        title = withGene(spec.title),
+        holder = document.createElement('div');
+      holder.style.cssText = 'position:absolute;left:-99999px;top:0;width:900px';
+      holder.innerHTML = `<table class="tbl"><thead><tr>${spec.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows
+        .map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`)
+        .join('')}</tbody></table>`;
+      document.body.appendChild(holder);
+      const t = holder.querySelector('table');
+      const done = () => holder.remove();
+      K.tableExport(
+        el.dataset.listx,
+        el,
+        holder,
+        { title, cite: slug(spec.title), sub: '', total: rows.length },
+        fileOf(spec.title),
+        () => domTsv(t, title)
+      );
+      setTimeout(done, 8000);
+    },
+  ]);
   K.clicks.push([
     '[data-tblx]',
     (el) => {
       const t = document.querySelector(`table[data-tx="${el.closest('.exp').dataset.forTx}"]`);
       if (!t) return;
       const title = titleOf(t),
+        shown = withGene(title),
         box = t.closest('.tbl-card, .tbl-wrap, .cv-wrap') || t;
       K.tableExport(
         el.dataset.tblx,
         el,
         box,
-        { title, sub: subOf(t), total: [...t.tBodies].reduce((n, b) => n + b.rows.length, 0) },
+        {
+          title: shown,
+          cite: slug(title),
+          sub: subOf(t),
+          total: [...t.tBodies].reduce((n, b) => n + b.rows.length, 0),
+        },
         fileOf(title),
-        () => domTsv(t, title)
+        () => domTsv(t, shown)
+      );
+    },
+  ]);
+  // ---- a chart of the page (a lollipop, a histogram) with the standard Download menu: PDF, SVG and PNG of the drawing as the page shows
+  // it, in the light palette and with the frame's title, subtitle, note and credit; the TSV is the chart's rows --------------------
+  // K.chartBar(id, {title, sub, note, svg: () => the page's <svg>, head: [...], rows: () => [[...]] }) is the menu to place beside it
+  const CHARTS = {};
+  const light =
+    '--ink:#111827;--ink-2:#374151;--muted:#5f6f78;--line:#e0e8eb;--line-strong:#c7d4d9;--surface:#ffffff;--more:#b42318;--less:#334155;';
+  // the drawing's markup with the styles that come from the page's stylesheet written out as attributes
+  function bakedSvg(svg) {
+    const vb = svg.getAttribute('viewBox')
+        ? svg.getAttribute('viewBox').split(/\s+/).map(Number)
+        : [0, 0, +svg.getAttribute('width') || 560, +svg.getAttribute('height') || 200],
+      holder = document.createElement('div');
+    holder.style.cssText = `position:fixed;left:-100000px;top:0;width:${vb[2]}px;${light}--accent:${K.accent()}`;
+    holder.innerHTML = svg.outerHTML;
+    document.body.appendChild(holder);
+    try {
+      holder.querySelectorAll('svg *').forEach((n) => {
+        const cs = getComputedStyle(n);
+        ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'font-size', 'font-weight'].forEach(
+          (q) => {
+            const x = cs.getPropertyValue(q);
+            if (x && !(q === 'stroke-dasharray' && x === 'none')) n.setAttribute(q, x);
+          }
+        );
+        ['class', 'style', 'data-tip', 'tabindex'].forEach((x) => n.removeAttribute(x));
+        if (n.tagName === 'title') n.remove();
+      });
+      return { inner: holder.firstElementChild.innerHTML, W: vb[2], H: vb[3] };
+    } finally {
+      holder.remove();
+    }
+  }
+  // the page's key of a chart, an entry at a time (its mark, then its words), wrapped between entries, as the figure's own key
+  function chartKey(root, sel, Wd) {
+    const KS = 10.5,
+      P = 20,
+      GAP = 22;
+    const items = [...root.querySelectorAll(sel)].map((e) => {
+      const sv = e.querySelector('svg'),
+        label = clean(
+          [...e.childNodes]
+            .filter((n) => n !== sv)
+            .map((n) => n.textContent)
+            .join(' ')
+        ),
+        b = sv ? bakedSvg(sv) : null;
+      return { b, label, w: (b ? b.W + 6 : 0) + K.tw(label, KS) * 1.08 + GAP, h: Math.max(b ? b.H : 0, 16) };
+    });
+    const lines = [];
+    let x = P;
+    items.forEach((it) => {
+      if (!lines.length || (x > P && x + it.w > Wd - P)) {
+        lines.push([]);
+        x = P;
+      }
+      lines[lines.length - 1].push({ ...it, x });
+      x += it.w;
+    });
+    let y = 0;
+    const out = lines.map((ln) => {
+      const h = Math.max(...ln.map((i) => i.h)),
+        g = ln
+          .map(
+            (i) =>
+              `<g transform="translate(${i.x.toFixed(1)},${y})">${i.b ? `<g transform="translate(0,${((h - i.b.H) / 2).toFixed(1)})">${i.b.inner}</g>` : ''}` +
+              `<text x="${i.b ? i.b.W + 6 : 0}" y="${(h / 2 + 3.7).toFixed(1)}" font-size="${KS}" fill="${K.PAL.muted}">${esc(i.label)}</text></g>`
+          )
+          .join('');
+      y += h + 6;
+      return g;
+    });
+    return { svg: out.join(''), h: out.length ? y + 2 : 0 };
+  }
+  K.chartBar = (id, o) => {
+    CHARTS[id] = o;
+    // (data-for-tx: the bar is a chart's, so a table beside it still gets its own bar)
+    return K.expBar(['pdf', 'svg', 'png', 'tsv'], 'chartx', o.title)
+      .replace(/data-chartx="(\w+)"/g, `data-chartx="$1" data-chart-id="${esc(id)}"`)
+      .replace('class="exp"', 'class="exp" data-for-tx="chart"');
+  };
+  K.clicks.push([
+    '[data-chartx]',
+    (el) => {
+      const o = CHARTS[el.dataset.chartId],
+        svg = o?.svg();
+      if (!svg) return;
+      const title = withGene(o.title);
+      K.exportFigure(
+        el.dataset.chartx,
+        () => {
+          const f = bakedSvg(svg),
+            Wd = f.W + 40,
+            key = o.key ? chartKey(svg.closest('[data-chart-for]'), o.key, Wd) : { svg: '', h: 0 };
+          return K.figureFrame({
+            title,
+            sub: o.sub || '',
+            W: Wd,
+            keySvg: key.svg,
+            keyH: key.h,
+            body: `<g transform="translate(20,0)">${f.inner}</g>`,
+            bodyH: f.H,
+            note: (typeof o.note === 'function' ? o.note() : o.note) || '',
+            extra: { figure_kind: 'chart' },
+            dois: K.figDois(slug(o.file || o.title)),
+          });
+        },
+        fileOf(o.file || o.title),
+        el,
+        () =>
+          K.preamble(title, `the chart "${title}" as shown on the page, one row each.`) +
+          [o.head, ...o.rows()].map((r) => r.join('\t')).join('\n') +
+          '\n'
       );
     },
   ]);
