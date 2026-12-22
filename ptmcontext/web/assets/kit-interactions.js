@@ -1322,11 +1322,12 @@
       CW = (Wd - LW) / Math.max(1, md.cols.length),
       RH = 22,
       parts = [],
-      top = 110;
+      // whole names, slanted up and to the left; the header is as tall as the longest name needs
+      top = Math.max(110, Math.ceil(Math.max(0, ...md.cols.map((v) => vlabel(b.attribute, v).length)) * 5.4 * 0.77) + 16);
     md.cols.forEach((v, j) =>
       parts.push(
-        `<text transform="translate(${(LW + j * CW + CW / 2).toFixed(1)},${top - 6}) rotate(-50)" ` +
-          `font-size="9.5" fill="${P.ink}">${esc(vlabel(b.attribute, v).slice(0, 26))}</text>`
+        `<text transform="translate(${(LW + j * CW + CW / 2 + 4).toFixed(1)},${top - 6}) rotate(50)" text-anchor="end" ` +
+          `font-size="9.5" fill="${P.ink}">${esc(vlabel(b.attribute, v))}</text>`
       )
     );
     md.feats.forEach((f, i) => {
@@ -1343,7 +1344,20 @@
           );
         });
     });
-    return { body: parts.join(''), H: top + md.feats.length * RH + 8 };
+    // the key: the colors of the cells
+    const ky = top + md.feats.length * RH + 16;
+    [
+      [P.more, 0.85, 'more often'],
+      [P.less, 0.85, 'less often'],
+      [P.more, 0.18, 'not significant'],
+    ].reduce((x, [c, o, t]) => {
+      parts.push(
+        `<rect x="${x}" y="${ky - 9}" width="12" height="12" fill="${c}" opacity="${o}"/>`,
+        txt(P, x + 17, ky + 1, t, { size: 10, fill: P.muted })
+      );
+      return x + 17 + t.length * 5.6 + 18;
+    }, LW);
+    return { body: parts.join(''), H: ky + 14 };
   }
 
   // ---- checker: is a mark in an interaction? -----------------------------------------------------------------------
