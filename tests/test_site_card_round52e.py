@@ -167,10 +167,13 @@ def test_joined_values_are_set_apart_in_the_figure_and_the_table():
     """A line break or a fold in the card is a separator in the value: never "(-2)Phosphosite with score"."""
     t = (ASSETS / 'kit-sitecard.js').read_text()
     fn = t[t.index('const ENT = {') : t.index('const absUrl')]
-    js = fn + """console.log(JSON.stringify([
+    js = (
+        fn
+        + """console.log(JSON.stringify([
       'S273 (−2)<br><span class="muted">Phosphosite with score ≥ 0.5: none</span>',
       'EZH1 (7TD5) <details><summary>+9 in other species</summary>A612L, Cbx7</details>',
       'a<br><br>b<div></div>', 'plain &amp; simple'].map(plainText)));"""
+    )
     if not shutil.which('node'):
         pytest.skip('needs Node')
     out = json.loads(subprocess.run(['node', '-e', js], capture_output=True, text=True, check=True).stdout)
