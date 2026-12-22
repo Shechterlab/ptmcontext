@@ -4589,6 +4589,7 @@ html.pdf-export .map-ctl {
   table.stackable td[data-label]:not([data-label='']) {
     padding-left: 7.3rem;
     min-height: 2.3rem;
+    display: flow-root; /* the row is as tall as its wrapped label */
   }
   table.stackable td.cw,
   table.stackable td.cwin {
@@ -4597,9 +4598,8 @@ html.pdf-export .map-ctl {
   }
   table.stackable td[data-label]:not([data-label=''])::before {
     content: attr(data-label);
-    position: absolute;
-    left: 0.5rem;
-    top: 0.25rem;
+    float: left;
+    margin: 0.1rem 0 0 -6.8rem;
     width: 6.4rem;
     font-size: 0.75rem;
     font-weight: 700;
@@ -12622,6 +12622,40 @@ details.controls[open] > summary::before {
   }
   .toolbar .tabs .tab {
     padding-inline: 0.5rem;
+  }
+}
+
+/* ---- Phone, with a selection: the selection on one line and the tabs in one row, each scrolling sideways, so the header
+   leaves the first screen to the page ---- */
+@media (max-width: 640px) {
+  body.has-selection .toolbar .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
+  }
+  body.has-selection #scope.scope {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-block: 0.25rem;
+    min-height: 0;
+  }
+  body.has-selection #scope.scope::-webkit-scrollbar {
+    display: none;
+  }
+  body.has-selection #scope.scope > *,
+  body.has-selection #scope .sel-tools {
+    flex: none;
+    white-space: nowrap;
+  }
+  body.has-selection #scope .sel-tools {
+    flex-wrap: nowrap;
+    margin-left: 0;
+  }
+  body.has-selection #scope .sel-flag,
+  body.has-selection #scope .sel-effect {
+    display: none;
   }
 }
 

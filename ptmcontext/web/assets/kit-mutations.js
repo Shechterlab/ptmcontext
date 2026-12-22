@@ -1692,7 +1692,12 @@
       n = int(rows.length);
     const mk = esc(rows.length === 1 ? W.mark : W.marks);
     if (g) return `Tested: ${n} ${mk} with a test for fewer ${esc(s.unit?.[1] || 'variants')} than expected.`;
-    return `Tested: ${n} ${mk} changed in at least one ${esc(s.unit?.[0] || 'sample')}.`;
+    // the tests are of the sites changed in some sample of the data; in the cohort the Samples switch shows, some have no change
+    const k = rows.filter((r) => r.m > 0).length,
+      u = esc(s.unit?.[0] || 'sample');
+    return k === rows.length
+      ? `Tested: ${n} ${mk} changed in at least one ${u}.`
+      : `Tested: ${n} ${mk}, ${int(k)} changed in at least one ${u}.`;
   }
   const fewRows = (l) => !!K.few?.active(l.n) && l.rows.length > 0 && l.rows.length <= K.few.MAX;
   function rankSection(l) {

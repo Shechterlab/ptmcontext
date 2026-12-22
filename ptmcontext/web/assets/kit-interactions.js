@@ -2703,6 +2703,7 @@
   }
   function highlightValue(h) {
     if (h.rows && h.rows.length) {
+      if (selOn() && !ready()) return ['…', '', '…']; // the selection's tests are not in yet: no reading
       const rs = rowsFor(h.rows, 'mantel_haenszel').map(shown).filter(Boolean),
         d = rs.filter((r) => dirOf(r) === 'more' || dirOf(r) === 'less');
       // a tile of several tests quotes the significant ones only, and says how many of them that is
@@ -2995,12 +2996,9 @@
   }
   function ownHtml(pg) {
     if (!ownOn(pg)) return '';
-    const sd = SD(),
-      all = [...(K.sel.compute().marks || [])]
-        .map((i) => sd.marks[i])
-        .filter(Boolean)
-        .sort((a, b) => a[0] - b[0] || a[1] - b[1]),
-      ms = all.slice(0, K.few.MAX),
+    const P = K.few.picked(K.few.isAll());
+    if (!P) return '';
+    const ms = P.list,
       sites = ms.map((m) => {
         const acc = prot(m[0])[0];
         ownNeed(acc);
@@ -3013,10 +3011,11 @@
             };
       });
     return K.few.html({
-      title: `Your selected ${marksWord(all.length)}: interaction evidence`,
+      title: `Your selected ${marksWord(P.all)}: interaction evidence`,
       note: `Partners, solved structures and contacts of each ${W.mark}, as on its site card. The whole-protein line does not describe the ${W.mark}.`,
       sites,
-      more: all.length - ms.length,
+      more: P.all - ms.length,
+      expand: true,
     });
   }
   const keyLine = () =>

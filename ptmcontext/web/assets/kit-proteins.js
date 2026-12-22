@@ -3236,5 +3236,15 @@
     return out.join('<br>');
   }
   K.prot.siteTip = siteTip;
+  // the headline tiles drawn again once the protein's tables are in (a condensate tile counts the section's own list)
+  K.prot.refreshHeadline = () => {
+    const el = document.querySelector('.hl-cards'),
+      p = byAcc[PV.acc];
+    if (!el || !p || !PV.rec) return;
+    const t = document.createElement('div');
+    t.innerHTML = headline(p, PV.rec);
+    const n = t.firstElementChild;
+    if (n && n.innerHTML !== el.innerHTML) el.innerHTML = n.innerHTML;
+  };
   K.tips.push(['[data-msite]', (el) => (el.dataset.pnTip ? '' : siteTip(+el.dataset.msite))]); // a dot with its own hover (the evidence figure's) speaks for itself
 });

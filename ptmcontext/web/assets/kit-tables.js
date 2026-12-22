@@ -321,7 +321,7 @@
       table = 'proteins';
     const on = new Set(K.columns.on(table, cols, defaults)),
       showC = cols.filter((c) => on.has(c.id));
-    const nMarks = sel ? K.sel.nMarks() : D.counts.marks;
+    const nMarks = PS.preset != null ? rows.reduce((a, r) => a + r.n, 0) : sel ? K.sel.nMarks() : D.counts.marks;
     const sorted = (id) => (PS.preset == null && PS.sort === id ? (PS.desc ? 'descending' : 'ascending') : '');
     const head =
       `<div class="page-head results-head"><div><h2>Proteins</h2><p class="cx">${
@@ -336,14 +336,21 @@
           : ''
       }${figuresBtn()}${K.expBar(['pdf', 'svg', 'png', 'tsv'], 'ptsv', 'the protein table', 'data')}</div></div>`;
     if (!rows.length) return head + selectionCard() + emptyState();
+    const chipBtn = (l) =>
+      `<button type="button" class="fchip" data-tpreset="${presets().indexOf(l)}" aria-pressed="${PS.preset === presets().indexOf(l)}"${l.help ? ` title="${esc(l.help)}"` : ''}>${esc(l.title)}</button>`;
+    // a preset with a `where` also filters the rows, so it is labeled Show; the others only sort
+    const chipGroup = (label, list) =>
+      list.length ? `<span class="flabel">${label}</span>${list.map(chipBtn).join('')}` : '';
     const chips = presets().length
-      ? `<div class="fchips preset-chips" id="proteins-presets" role="group" aria-label="Sort the proteins"><span class="flabel">Sort by</span>` +
-        presets()
-          .map(
-            (l, i) =>
-              `<button type="button" class="fchip" data-tpreset="${i}" aria-pressed="${PS.preset === i}"${l.help ? ` title="${esc(l.help)}"` : ''}>${esc(l.title)}</button>`
-          )
-          .join('') +
+      ? `<div class="fchips preset-chips" id="proteins-presets" role="group" aria-label="Sort or show the proteins">` +
+        chipGroup(
+          'Sort by',
+          presets().filter((l) => !l.where)
+        ) +
+        chipGroup(
+          'Show',
+          presets().filter((l) => l.where)
+        ) +
         '</div>'
       : '';
     const tableHtml =

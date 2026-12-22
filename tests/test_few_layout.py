@@ -20,17 +20,28 @@ let on = true, testable = true;
 const K = {{ esc, int: String, W: {{ marks: 'sites' }}, sel: {{ active: () => on, testable: () => testable }},
   fold: (id, t, sum, body, open) => `<details id="${{id}}"${{open ? ' open' : ''}}><h3>${{t}}</h3><i>${{sum}}</i>${{body}}</details>` }};
 eval(require('fs').readFileSync({json.dumps(str(ASSETS / 'kit-few.js'))}, 'utf8')); window.PTMC_MODULES.forEach(m => m(K));
-const html = K.few.html({{ title: 'T', note: 'N', more: 2, sites: [{{ key: 'a/1', head: 'HEAD',
+const one = (more) => K.few.html({{ title: 'T', note: 'N', more, sites: [{{ key: 'a/1', head: 'HEAD',
   facts: [{{ text: '3 partners', to: 'p' }}, {{ text: 'gone', to: 'none' }}, {{ text: 'plain' }}],
   sections: [{{ id: 'p', title: 'Partners', sum: '3 partners', body: '<p>x</p>' }}, {{ id: 'q', title: 'Empty', sum: '', body: '' }}] }}] }});
-console.log(JSON.stringify({{ html, small: K.few.active(3), big: (testable = true, K.few.active(K.few.MAX + 1)),
+const html = one(1), rows = one(2);
+console.log(JSON.stringify({{ html, rows, small: K.few.active(3), big: (testable = true, K.few.active(K.few.MAX + 1)),
   bigUntestable: (testable = false, K.few.active(K.few.MAX + 1)), none: (on = false, K.few.active(3)) }}));"""
     out = json.loads(subprocess.run(['node', '-e', script], capture_output=True, text=True, check=True).stdout)
     h = out['html']
     assert 'HEAD' in h and h.count('<details') == 1 and ' open' not in h  # folded; an empty section is left out
     assert 'data-open-fold="few-a-1-p"' in h and 'id="few-a-1-p"' in h
     assert 'data-open-fold="few-a-1-none"' not in h and '<span class="few-chip">gone</span>' in h
-    assert 'Showing the first 1 of 3.' in h
+    assert 'Showing the first 1 of 2.' in h
+    # more than 2 sites: a row each, the card inside it; its chip opens the row and the section
+    r = out['rows']
+    assert 'class="pfold few-row"' not in h and 'class="few-site"' in h
+    assert (
+        'few-row' in r
+        and 'id="few-a-1-row"' in r
+        and 'data-few-open="few-a-1-p"' in r
+        and 'data-few-row="few-a-1-row"' in r
+    )
+    assert 'Showing the first 1 of 3.' in r
     assert out['small'] and not out['big'] and out['bigUntestable'] and not out['none']
 
 

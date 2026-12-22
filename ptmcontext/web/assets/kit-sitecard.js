@@ -1500,9 +1500,9 @@
     const more =
       !bare && rest.size
         ? `<details class="sp-more"><summary>+${int(rest.size)} more protein${rest.size === 1 ? '' : 's'}</summary>${namesHtml([...rest.values()], rest.size, isListed)} · ${lnk('records')}</details>`
-        : parts.length
+        : parts.length && by.size
           ? lnk('records')
-          : '';
+          : ''; // no link where the site has no record (an indirect writer is not one)
     return [...parts, more].filter(Boolean).join(' · ');
   }
   function recordsBlock(c) {
