@@ -47,9 +47,7 @@ def test_no_tile_tag_says_not_tested_and_tags_name_what_they_test():
         tags = [h.get('tag', '') for h in _highlights(site)]
         assert not any('not tested' in t.lower() for t in tags), site
     hs = _highlights('methylarginine')
-    rna = [
-        h['tag'] for h in hs if h.get('rows') and h['tag'].endswith('in living cells') and h['tag'].startswith('RNA')
-    ]
+    rna = [h['tag'] for h in hs if h.get('rows') and h['tag'].startswith('RNA')]
     assert len(rna) == len(set(rna)) == 2
     counts = [h for h in hs if h.get('counts') and h.get('glyph') == 'structure']
     assert counts and counts[0]['tag'] == 'Experimental structures'

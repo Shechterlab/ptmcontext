@@ -87,6 +87,7 @@ MODULES = (
     'kit-few.js',
     'kit-fewmap.js',
     'kit-fewfig.js',
+    'kit-nucev.js',
     'kit-openlink.js',
     'kit-propensity.js',
     'kit-pagepdf.js',
@@ -1703,6 +1704,10 @@ def build(site_path: str | Path, out_root: str | Path | None = None, log=print, 
     cit = data['citation']
     run = data['run']
     fasta = Path(run.get('inputs', {}).get(site['snapshot']['input'], {}).get('file', ''))
+    from ..snapshot import parse_fasta
+    from . import tables as _T
+
+    _T.set_placed(site, run, parse_fasta(fasta) if fasta.exists() else {})
     (listing, mark_columns, unit_sources, mark_attrs), shards = protein_data(
         folder,
         fasta,

@@ -2977,6 +2977,9 @@
             .join(', '),
           body: lists || tags + entries,
         },
+        ...(K.nuc?.on()
+          ? [{ id: 'nuc', title: 'RNA and DNA contact', sum: K.nuc.summary(c), body: K.nuc.body([c]) }]
+          : []),
         { id: 'contacts', title: 'RNA and DNA contacts', sum: n(nWin, 'bound window'), body: cont },
         { id: 'peptides', title: 'RNA- and DNA-bound peptides', sum: n(nPep, 'peptide'), body: pep },
         { id: 'near', title: 'Around the site', sum: lead(plain(near)), body: near },

@@ -5696,6 +5696,7 @@
       });
       y += 6;
     }
+    const bodyEnd = Math.ceil(y);
     {
       const cs = creditStrip(P, y, Wd, zC, zC * 1.42);
       parts.push(cs.svg);
@@ -5708,7 +5709,7 @@
       `<svg xmlns="http://www.w3.org/2000/svg" width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}" font-family="${FF}">` +
       `<title>${esc(title)}</title><desc>${esc(desc)}</desc><metadata id="ptmcontext-provenance">${esc(meta)}</metadata>` +
       `<rect width="${Wd}" height="${H}" fill="${PAL.bg}"/>${parts.join('')}</svg>`;
-    return { svg, W: Wd, H, title, desc, meta };
+    return { svg, W: Wd, H, title, desc, meta, bodyEnd };
   }
   // one path for every download: the figure made now (at the size K.exp has), then written as SVG, PNG or PDF; or the rows
   // as TSV or CSV. The busy mark goes on the menu's toggle, which is what the reader sees while the menu is closed.

@@ -201,22 +201,24 @@
       return new Set(rs.map(partnerName).filter(Boolean)).size;
     };
     const predVals = vals.filter((v) => pred.has(v));
+    // a crosslink kind whose residue is a neighbor, not the site (the table lists it within a few residues): "nearby", not a crosslink at the site
+    const nearOnly = (v) => !!K.nuc?.on() && K.nuc.crosslinkNearOnly(c, v);
+    const shortOf = (x) => ((tg.short || {})[x] ?? vLabel(tg.attribute, x)) + (nearOnly(x) ? ' nearby' : '');
     for (const v of vals) {
       if (pred.has(v)) continue;
-      const short = (tg.short || {})[v] ?? vLabel(tg.attribute, v),
+      const short = shortOf(v),
         key = short + '|' + ((tg.tone || {})[v] || '');
       if (seen.has(key)) continue;
       seen.add(key);
-      const kinds = vals.filter(
-        (x) =>
-          !pred.has(x) && ((tg.short || {})[x] ?? vLabel(tg.attribute, x)) + '|' + ((tg.tone || {})[x] || '') === key
-      ); // the kinds this tag stands for (data-ev-kind: a page may open them)
+      const kinds = vals.filter((x) => !pred.has(x) && shortOf(x) + '|' + ((tg.tone || {})[x] || '') === key); // the kinds this tag stands for (data-ev-kind: a page may open them)
       const n = countOf(kinds),
         label = short + (n ? ' ' + int(n) : '');
       labs.push(label);
       out.push(
         `<span class="tag t-${esc((tg.tone || {})[v] || 'x')}" data-ev-kind="${esc(kinds.join(','))}" title="${esc(
-          vLabel(tg.attribute, v) + (n ? `: ${int(n)} partner${n === 1 ? '' : 's'}` : '')
+          vLabel(tg.attribute, v) +
+            (nearOnly(v) ? ': at a neighboring residue, not this one' : '') +
+            (n ? `: ${int(n)} partner${n === 1 ? '' : 's'}` : '')
         )}">${esc(label)}</span>`
       );
     }
@@ -411,6 +413,12 @@
   }
   // residue evidence at or near the site: residues within span (each with its offset), and stretches holding the site
   const AR = EV.around || {};
+  // whether the site is only one of several residues a crosslink of this kind may sit on (the table's place of the row at the site)
+  const isCandidate = (c, kind) =>
+    has(AR.table) &&
+    rows(c.tb, AR.table).some(
+      (r) => r.kind === kind && r.start === c.pos && r.end === c.pos && r.place === 'candidate_residue'
+    );
   function aroundRows(c) {
     if (!has(AR.table)) return [];
     const span = AR.span ?? 3,
@@ -426,18 +434,25 @@
     const lab = AR.labels || {},
       short = { ...(EV.tags?.short || {}), ...(AR.short || {}) },
       by = new Map();
+    // a residue that is one of several candidates for a crosslink is its own line: it is not called crosslinked
+    const cand = (r) => r.place === 'candidate_residue' && !!(AR.candidate_labels || {})[r.kind],
+      keyOf = (r) => (cand(r) ? r.kind + '|candidate' : r.kind);
     rs.forEach((r) => {
-      if (!by.has(r.kind)) by.set(r.kind, []);
-      by.get(r.kind).push(r);
+      if (!by.has(keyOf(r))) by.set(keyOf(r), []);
+      by.get(keyOf(r)).push(r);
     });
+    const base = (k) => k.split('|')[0],
+      labOf = (k) => (k.endsWith('|candidate') ? AR.candidate_labels[base(k)] : lab[k]),
+      shortOf = (k) => (short[base(k)] || base(k)) + (k.endsWith('|candidate') ? ' (one of several)' : '');
     const seq = c.seq || '';
     if (compact === 'brief') {
       // one tag and "+n" (the kinds on hover), for a one-line row
       const ks = [...by.keys()],
         first = ks[0];
-      return `<div class="na-meta"><span class="tag t-${esc((EV.tags?.tone || {})[first] || 'x')}" title="${esc(lab[first] || first)}">${esc(short[first] || first)}</span>${
+      return `<div class="na-meta"><span class="tag t-${esc((EV.tags?.tone || {})[base(first)] || 'x')}" title="${esc(labOf(first) || first)}">${esc(shortOf(first))}</span>${
         ks.length > 1
-          ? `<span class="tag ` + `more" title="${esc(ks.map((k) => lab[k] || k).join('\n'))}">+${ks.length - 1}</span>`
+          ? `<span class="tag ` +
+            `more" title="${esc(ks.map((k) => labOf(k) || k).join('\n'))}">+${ks.length - 1}</span>`
           : ''
       }</div>`;
     }
@@ -448,7 +463,7 @@
             .filter((r) => r.start === r.end)
             .map((r) => r.start - c.pos)
             .sort((a, b) => Math.abs(a) - Math.abs(b));
-          return `<span class="tag t-${esc((EV.tags?.tone || {})[k] || 'x')}" title="${esc(lab[k] || k)}">${esc(short[k] || k)}${
+          return `<span class="tag t-${esc((EV.tags?.tone || {})[base(k)] || 'x')}" title="${esc(labOf(k) || k)}">${esc(shortOf(k))}${
             pts.length ? ' ' + (pts[0] === 0 ? 'at i' : rel(pts[0])) : ''
           }</span>`;
         })
@@ -460,10 +475,10 @@
           .filter((r) => r.start === r.end)
           .map((r) => r.start)
           .sort((a, b) => Math.abs(a - c.pos) - Math.abs(b - c.pos));
-        const spans = xs.filter((r) => r.start !== r.end && !drawn.has(k)); // a stretch shown with its sequence above is not repeated
+        const spans = xs.filter((r) => r.start !== r.end && !drawn.has(base(k))); // a stretch shown with its sequence above is not repeated
         if (!pts.length && !spans.length) return '';
         return (
-          `${esc(lab[k] || k)}${
+          `${esc(labOf(k) || k)}${
             pts.length
               ? ': ' +
                 pts
@@ -529,7 +544,7 @@
             return i === hit
               ? `<b class="pep-site" title="the site, ${esc(ch + sh(pos))}">${esc(ch)}</b>`
               : e.mark.has(i)
-                ? `<u class="pep-xl" title="${esc((PK[e.kind] || {}).mark || 'crosslinked residue')} ${esc(ch + sh(e.start + i))}">${esc(ch)}</u>`
+                ? `<u class="pep-xl" title="${esc((e.candidate && (PK[e.kind] || {}).candidate_mark) || (PK[e.kind] || {}).mark || 'crosslinked residue')} ${esc(ch + sh(e.start + i))}">${esc(ch)}</u>`
                 : esc(ch);
           })
           .join('');
@@ -592,7 +607,8 @@
         .filter(Boolean)
         .forEach((x) => o.src.add(x));
       for (const e of peptideList(r.kind, r.detail))
-        if (!o.list.some((x) => x.start === e.start && x.seq === e.seq)) o.list.push(e);
+        if (!o.list.some((x) => x.start === e.start && x.seq === e.seq))
+          o.list.push({ ...e, candidate: isCandidate(c, r.kind) });
     }
     return Object.keys(PK)
       .filter((k) => out.has(k))
@@ -715,6 +731,7 @@
     const body =
       (EV.status ? `<p class="sc-status">${badge(c)} ${sentence(c)}</p>` : '') +
       tags(c) +
+      (K.nuc?.on() ? K.nuc.detail(c) : '') +
       contactLine(c) +
       sequences(c) +
       peptides(c) +

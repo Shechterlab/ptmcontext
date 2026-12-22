@@ -134,6 +134,7 @@ fewer than 10 proteins or 30 marks is shown, not tested. The browser's numbers m
 | `kit-conserve.js` | conservation across species and the selection's sequence logo (`website.protein.conservation`) |
 | `kit-sitetable.js` | the protein page's folded table of its sites and their variants (`website.protein.site_table`) |
 | `kit-fewfig.js` | the evidence grid of the selected sites (`K.fewfig`): a download (PDF, SVG, PNG, TSV) of the facts a tab marks with a key, through the figure frame |
+| `kit-nucev.js` | RNA and DNA evidence at a site (`K.nuc`): one list of rows per site (measured, result, precision, position, distance, source) that the card's summary line, the table, the TSV and the figure all draw from |
 | `kit-few.js` | the "about these sites" layout for a small selection (`K.few`): a header and key-fact chips per site, folded sections |
 | `kit-interactions.js` | pages of sections laid out by the site file (`website.pages`; the Interactions page) |
 | `kit-pcards.js` | the protein page's context cards (`website.protein.cards`) |
