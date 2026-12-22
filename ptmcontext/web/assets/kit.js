@@ -2782,9 +2782,7 @@
         `<p class="vs-say"><b>Too few to test.</b> A ` +
         `comparison with the other ${esc(W.marks)} needs a selection of at least ${K.sel.MIN.proteins} proteins and ${K.sel.MIN.marks} ${esc(W.marks)}; this one has ${int(c.marks.length)} ${esc(
           c.marks.length === 1 ? W.mark : W.marks
-        )} on ${int(c.proteins ? c.proteins.size : 0)} protein${c.proteins?.size === 1 ? '' : 's'}. The shares ` +
-        `below are counts, shown without a p, a q or a reading: a few proteins cannot say what is typical of the ` +
-        `selection.</p>`
+        )} on ${int(c.proteins ? c.proteins.size : 0)} protein${c.proteins?.size === 1 ? '' : 's'}.</p>`
       );
     }
     const meths = [...(noWithin() ? [] : ['mantel_haenszel']), 'fisher', ...(K.sel.STUDY ? ['study'] : [])].filter(
