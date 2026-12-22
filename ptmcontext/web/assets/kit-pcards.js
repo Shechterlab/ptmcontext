@@ -1834,6 +1834,7 @@
       if (fold?.id && r.pic != null) K.pfolds?.set(fold.id, r.pic);
     });
     excludedMenu(p, TB[p.acc]);
+    if (TB[p.acc]) K.prot?.refreshHeadline?.();
     shownNow = nShown();
     if (shownNow !== shownBefore) K.rail?.(); // a card that appeared or hid is in the sidebar
   }
