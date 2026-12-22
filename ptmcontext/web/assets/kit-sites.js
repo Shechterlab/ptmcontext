@@ -822,120 +822,6 @@
     );
   }
 
-  // ---- the evidence popover: what the site's tables say of one kind of evidence at the site --------------------------
-  function evidencePop(acc, pos, kinds) {
-    const p = K.tables.P.find((x) => x.acc === acc),
-      tb = TB[acc] || {},
-      tg = EV.tags || {},
-      AR = EV.around || {},
-      ks = new Set(kinds);
-    const site = siteName(p, pos),
-      shown = (q) => (K.prot?.shownPos ? K.prot.shownPos(acc, q) : q);
-    const ev =
-      tg.partners && K.card.has(tg.partners) ? K.card.at(tb, tg.partners, pos).filter((r) => ks.has(r.kind)) : [];
-    const span = AR.span ?? 3;
-    const res =
-      AR.table && K.card.has(AR.table)
-        ? K.card
-            .rows(tb, AR.table)
-            .filter(
-              (r) =>
-                ks.has(r.kind) && (r.start === r.end ? Math.abs(r.start - pos) <= span : pos >= r.start && pos <= r.end)
-            )
-        : [];
-    const url = (EV.entries || {}).url || '';
-    const idLink = (id) =>
-      url
-        ? `<a class="mono" href="${esc(url.replace('{id}', encodeURIComponent(id)))}" target="_blank" ` +
-          `rel="noopener">${esc(String(id).toUpperCase())}</a>`
-        : esc(id);
-    const lab = (k) => K.sel.valueLabel(tg.attribute, k);
-    const body = [...ks]
-      .map((k) => {
-        const e = ev.filter((r) => r.kind === k),
-          x = res.filter((r) => r.kind === k);
-        if (!e.length && !x.length) return `<li><b>${esc(lab(k))}</b></li>`;
-        return (
-          `<li><b>${esc(lab(k))}</b>${
-            x.length
-              ? `<br>${x
-                  .map(
-                    (r) =>
-                      `${
-                        r.start === r.end
-                          ? `residue ${esc(shown(r.start))}${
-                              r.start === pos
-                                ? ' (the site)'
-                                : ` (i${r.start > pos ? '+' : '−'}${Math.abs(r.start - pos)})`
-                            }`
-                          : `residues ${esc(shown(r.start))}–${esc(shown(r.end))}`
-                      }${r.source ? ` <span class="muted">${esc(String(r.source).replace(/;\s*/g, ', '))}</span>` : ''}`
-                  )
-                  .join('<br>')}`
-              : ''
-          }` +
-          (e.length
-            ? `<br>${e
-                .slice(0, 12)
-                .map((r) =>
-                  [
-                    r.partner ? `<b>${esc(r.partner)}</b>` : '',
-                    String(r.ids || '')
-                      .split(/;\s*/)
-                      .filter(Boolean)
-                      .slice(0, 4)
-                      .map(idLink)
-                      .join(', '),
-                    r.score !== '' && r.score != null ? `score ${esc(Number(r.score).toFixed(2))}` : '',
-                    r.detail
-                      ? `<span class="muted">${esc(
-                          String(r.detail).replace(/[ACDEFGHIKLMNPQRSTVWY]{8,}/g, '…')
-                        )}</span>`
-                      : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')
-                )
-                .join('<br>')}${
-                e.length > 12 ? `<br><span ` + `class="muted">+${int(e.length - 12)} more on the site card</span>` : ''
-              }`
-            : '') +
-          '</li>'
-        );
-      })
-      .join('');
-    return (
-      `<div class="evp-head"><b>${esc(K.tables.pLabel(p))} ${esc(site)}</b><button type="button" ` +
-      `class="linkish" data-evp-close aria-label="Close">×</button></div><ul class="evp-list">${body}</ul>` +
-      `<p><a href="${esc(K.link('protein', acc + '/' + pos))}">Open the site card for ${esc(site)} ›</a></p>`
-    );
-  }
-  function openPop(el) {
-    const tr = el.closest('tr[data-goto]');
-    if (!tr) return;
-    const [acc, pos] = tr.dataset.goto.split('/'),
-      kinds = el.dataset.evKind.split(',');
-    let pop = document.getElementById('evpop');
-    if (!pop) {
-      pop = document.createElement('div');
-      pop.id = 'evpop';
-      pop.className = 'evpop';
-      pop.setAttribute('role', 'dialog');
-      document.body.appendChild(pop);
-    }
-    pop.innerHTML = evidencePop(acc, +pos, kinds);
-    pop.hidden = false;
-    const r = el.getBoundingClientRect(),
-      w = Math.min(380, innerWidth - 16);
-    pop.style.width = w + 'px';
-    pop.style.left = Math.max(8, Math.min(r.left + scrollX, scrollX + innerWidth - w - 8)) + 'px';
-    pop.style.top = r.bottom + scrollY + 6 + 'px';
-  }
-  const closePop = () => {
-    const p = document.getElementById('evpop');
-    if (p) p.hidden = true;
-  };
-
   // ---- the download: the columns website.sites.download names (every protein's tables loaded first) ------------------
   const DL = SV.download || [
     { name: 'accession', value: 'accession' },
@@ -1124,7 +1010,6 @@
     K.render();
     scrollTo(0, y);
   };
-  K.clicks.unshift(['#sites-table [data-ev-kind]', (el) => openPop(el)], ['[data-evp-close]', () => closePop()]);
   K.clicks.push(
     [
       '[data-ssort]',
@@ -1171,16 +1056,11 @@
     [
       'tr[data-goto]',
       (el, e) => {
-        if (!e.target.closest('a, button, summary, input, [data-ev-kind]')) K.go('protein', { arg: el.dataset.goto });
+        if (!e.target.closest('a, button, summary, input')) K.go('protein', { arg: el.dataset.goto });
       },
     ]
   );
-  document.addEventListener('click', (e) => {
-    const p = document.getElementById('evpop');
-    if (p && !p.hidden && !e.target.closest('#evpop, [data-ev-kind]')) p.hidden = true;
-  });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closePop();
     const tr = e.target.closest?.('tr[data-goto]');
     if (tr && e.target === tr && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();

@@ -2217,7 +2217,7 @@
     return (
       `<div class="s3d-focus"><p class="flabel">At this site: <b>${esc(rl(pos))}</b> <a href="${esc(
         K.link('protein', T.acc + '/' + pos)
-      )}">its card</a></p>${contacts}${boundHtml}` +
+      )}" data-s3d-card>its card</a></p>${contacts}${boundHtml}` +
       (!rows.length && !bound.length && (SD.contacts || SD.bound)
         ? `<p class="muted small">No PDB contact at ${esc(rl(pos))}.</p>`
         : '') +
@@ -4492,6 +4492,11 @@
     paintControls();
   });
   K.clicks.push(
+    [
+      // the link to the site's card: the page lands on the card (the viewer is far below it), though the card is already open
+      '[data-s3d-card]',
+      () => K.landOn?.(() => document.getElementById('site-card')),
+    ],
     [
       '[data-s3d-src]',
       (el) => {

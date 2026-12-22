@@ -1119,7 +1119,7 @@
           ps
             .map(
               (i) =>
-                `<a href="${esc(K.link('protein', M.nodes[i].acc))}">${esc(M.nodes[i].gene)}</a> <span class="muted">${int(M.nodes[i].sites)}</span>`
+                `<a href="${esc(K.link('protein', pageArg(M.nodes[i].acc)))}">${esc(M.nodes[i].gene)}</a> <span class="muted">${int(M.nodes[i].sites)}</span>`
             )
             .join(', ') +
           '</td></tr>'
@@ -1648,7 +1648,7 @@
             .slice()
             .sort((a, b) => M.nodes[b].sites - M.nodes[a].sites || (M.nodes[a].gene < M.nodes[b].gene ? -1 : 1))
             .slice(0, 5)
-            .map((i) => `<a href="${esc(K.link('protein', M.nodes[i].acc))}">${esc(M.nodes[i].gene)}</a>`);
+            .map((i) => `<a href="${esc(K.link('protein', pageArg(M.nodes[i].acc)))}">${esc(M.nodes[i].gene)}</a>`);
         return (
           `<tr><th scope="row"><span class="nw-cn"><span class="nw-bdg" style="background:${catVar(x.slot)};color:var(--nw-on-${x.slot + 1})">${x.rank + 1}</span><span>${esc(x.name)}</span></span></th><td class="num">${int(x.n)}</td>` +
           `<td>${x.l.q != null ? `${int(x.l.k)} of ${int(x.n)} carry ${x.term ? 'this term' : 'its best term'}` : '–'}</td><td>${top.join(', ')}</td></tr>`
