@@ -6329,7 +6329,7 @@
     timer = setTimeout(() => {
       qPending = false;
       S.q = e.target.value.trim();
-      if (pasted && K.openList?.()) {
+      if (pasted && (K.openList?.() || openFew())) {
         committed = S.q;
         typing = false;
         return;
@@ -6420,11 +6420,33 @@
     };
   };
   K.toast = toast;
+  // two or more sites named (AKT1 S473 T308, AKT1 S473, AKT1 T308) and nothing else: the Sites view, the selected-sites
+  // layout with exactly those sites; the ones the data has no mark for are said once the marks are in
+  let fewNote = S.view === 'sites' ? S.q : ''; // also a link that arrives at the Sites view with the search
+  (K.afterRender ||= []).push(() => {
+    if (!fewNote || !K.sel?.peek?.()) return;
+    const q = K.sel.parse(fewNote),
+      miss = q.missing;
+    fewNote = '';
+    if (miss.length && new Set(q.sites.map((x) => `${x[0]}:${x[1]}`)).size > 1)
+      toast(`Not available, left out: ${miss.join(', ')}`);
+  });
+  function openFew() {
+    const q = K.sel?.parse(S.q);
+    if (!q || !K.views.sites || q.terms.length || q.words.length || q.unmatched.length) return false;
+    // a protein named again beside its own sites (AKT1 S473 vs AKT1 T308) adds nothing; another one is a list
+    if (q.absent.length || q.ignored.length || new Set(q.sites.map((x) => `${x[0]}:${x[1]}`)).size < 2) return false;
+    if (q.genes.some((g) => !q.sites.some((x) => x[0] === g))) return false;
+    fewNote = S.q;
+    go('sites');
+    return true;
+  }
   // a search that names one protein (and nothing else) opens it; "GENE <site>" opens the site's card
   function openIfOne() {
     const q = K.sel?.parse(S.q);
     if (!q || q.terms.length || q.words.length || q.unmatched.length || q.absent.length || q.ignored.length)
       return false;
+    if (openFew()) return true;
     const prots = [...new Set([...q.genes, ...q.sites.map((x) => x[0])])];
     if (prots.length !== 1 || !K.views.protein) return false;
     const acc = D.proteins[prots[0]][0],
