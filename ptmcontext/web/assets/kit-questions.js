@@ -35,7 +35,6 @@
           `rel="noopener" title="Its own page">${esc(s)} ↗</a>`
       : `<span class="qv-id mono">${esc(s)}</span>`;
   };
-  K.setIdLink = idLink;
   const famCache = {},
     kidCache = {};
   // set -> family, for a question that gathers sets into families (from its gathers: family -> its sets)
@@ -591,7 +590,7 @@
         `<line x1="${X(2 ** k).toFixed(1)}" x2="${X(2 ** k).toFixed(1)}" y1="${top}" y2="${y}" stroke="${k === 0 ? PAL.one : PAL.line}" stroke-width="${k === 0 ? 1.2 : 0.8}"${k === 0 ? '' : ' stroke-dasharray="2 3"'}/>`
       );
     for (let k = lo; k <= hi; k++)
-      T(X(2 ** k), y + 14, (2 ** k >= 1 ? 2 ** k : '1/' + 2 ** -k) + '×', {
+      T(X(2 ** k), y + 14, K.foldLab(k), {
         size: 10,
         anchor: 'middle',
         fill: PAL.muted,

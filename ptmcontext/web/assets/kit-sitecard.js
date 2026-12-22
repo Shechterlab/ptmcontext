@@ -620,11 +620,7 @@
   // selected-sites layout: [{key, label, n?, src?}]; src is the study or database name as the card shows it (a peptide kind that is
   // only a flag, RBDmap and pCLAP, is not in peptidesAt, so it is never named here)
   function gridFacts(c) {
-    const text = (h) =>
-        String(h)
-          .replace(/<[^>]*>/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim(),
+    const text = K.plain,
       recs = partnerRecs(c),
       pk = peptidesAt(c),
       pst = new Map();
@@ -2111,7 +2107,7 @@
   }
   // the facts as the table: gene, site, accession, fact, value, count, source, id, link, data_version
   function factsTsv(f) {
-    const cell = (v) => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
+    const cell = K.tsvCell;
     return [
       ['gene', 'site', 'accession', 'fact', 'value', 'count', 'source', 'id', 'link', 'data_version'].join('\t'),
       ...f.rows.map((r) =>

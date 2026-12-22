@@ -318,13 +318,7 @@
       }
     );
   }
-  const AF_BINS = [
-    [90, '#0053d6', 'very high (pLDDT > 90)'],
-    [70, '#65cbf3', 'confident (70–90)'],
-    [50, '#ffdb13', 'low (50–70)'],
-    [0, '#ff7d45', 'very low (< 50)'],
-  ];
-  const afColour = (v) => AF_BINS.find(([t]) => v > t || t === 0)[1];
+  const afColour = (v) => K.map.afColour(v); // the pLDDT band colors are kit-map.js's (AF_BINS)
   const mapCtx = () => ({
     p: byAcc[PV.acc] || PV.lightP,
     rec: PV.rec,
@@ -530,15 +524,7 @@
     const own = Object.values(D.inputs || {})
       .filter((x) => x.record)
       .map((x) => ({
-        label:
-          (String(x.version || '').match(/^[^\d(]+/) || [''])[0].trim() ||
-          (() => {
-            try {
-              return new URL(x.record).host;
-            } catch (e) {
-              return 'source';
-            }
-          })(),
+        label: K.map.sourceName(x),
         url: x.record,
       }));
     const all = [
@@ -568,6 +554,7 @@
   const siteOf = (p, pos) => `${resAt(p, pos) || ''}${shownPos(p, pos)}`;
   // for other modules (the map, the 3D viewer): a position as this site shows it, and a site's name
   K.prot = {
+    uniModRes,
     // a protein's gene where the release lists it, else ''; and whether it has a page
     gene: (acc) => byAcc[acc]?.gene || '',
     isListed: (acc) => !!byAcc[acc],
@@ -1419,19 +1406,21 @@
   }
   // the UniProt "Modified residue" features by position, built once per UniProt answer
   const uniIdx = new WeakMap();
+  // the "Modified residue" features of a UniProt answer by position (K.prot.uniModRes; kit-sites.js reads it too)
+  function uniModRes(j) {
+    const by = new Map();
+    for (const f of j.features || []) {
+      const a = f.location?.start?.value;
+      if (f.type === 'Modified residue' && a != null && a === f.location?.end?.value) {
+        if (!by.has(a)) by.set(a, []);
+        by.get(a).push(f);
+      }
+    }
+    return by;
+  }
   const uniAtPos = (j) => {
     if (!j) return new Map();
-    if (!uniIdx.has(j)) {
-      const by = new Map();
-      for (const f of j.features || []) {
-        const a = f.location?.start?.value;
-        if (f.type === 'Modified residue' && a != null && a === f.location?.end?.value) {
-          if (!by.has(a)) by.set(a, []);
-          by.get(a).push(f);
-        }
-      }
-      uniIdx.set(j, by);
-    }
+    if (!uniIdx.has(j)) uniIdx.set(j, uniModRes(j));
     return uniIdx.get(j);
   };
   // the rows of a site's mutations block that every page shows alike: the changes in cancers, the inherited variants, and the

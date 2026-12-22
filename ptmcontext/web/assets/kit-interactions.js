@@ -515,9 +515,7 @@
       parts.unshift(
         `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${top}" y2="${y}" stroke="${k === 0 ? P.ink : P.line}" stroke-width="${k === 0 ? 1 : 0.8}"${k === 0 ? '' : ' stroke-dasharray="2 3"'}/>`
       );
-      parts.push(
-        txt(P, x, y + 13, `${2 ** k >= 1 ? 2 ** k : '1/' + 2 ** -k}×`, { size: 9.5, anchor: 'middle', fill: P.muted })
-      );
+      parts.push(txt(P, x, y + 13, K.foldLab(k), { size: 9.5, anchor: 'middle', fill: P.muted }));
     }
     return { body: parts.join(''), H: y + 20 };
   }
@@ -565,10 +563,7 @@
         { length: sc.hi - sc.lo + 1 },
         (_, k) => sc.lo + k
       )
-        .map(
-          (k) =>
-            `<text x="${X(2 ** k)}" y="11" ` + `text-anchor="middle">${2 ** k >= 1 ? 2 ** k : '1/' + 2 ** -k}×</text>`
-        )
+        .map((k) => `<text x="${X(2 ** k)}" y="11" ` + `text-anchor="middle">${K.foldLab(k)}</text>`)
         .join('')}</svg><span></span><span>` + `</span><span></span><span></span><span></span></div>`;
     const head =
       `<div class="ixf-row ixf-head"><span>${esc(cap(W.residue))} is…</span><span title="${esc(K.GLOSS['odds ratio'])}">Odds ratio ` +
@@ -724,7 +719,7 @@
     for (let k = sc.lo; k <= sc.hi; k++)
       parts.push(
         `<line x1="${ML}" x2="${ML + PW}" y1="${Y(2 ** k).toFixed(1)}" y2="${Y(2 ** k).toFixed(1)}" stroke="${k === 0 ? P.ink : P.line}" stroke-width="${k === 0 ? 1 : 0.8}"${k ? ' stroke-dasharray="2 3"' : ''}/>`,
-        txt(P, ML - 6, Y(2 ** k) + 3.5, `${2 ** k >= 1 ? 2 ** k : '1/' + 2 ** -k}×`, {
+        txt(P, ML - 6, Y(2 ** k) + 3.5, K.foldLab(k), {
           size: 9.5,
           anchor: 'end',
           fill: P.muted,
@@ -1810,7 +1805,7 @@
         'dataset_url',
         'n_records',
       ],
-      plain = (x) => String(x ?? '').replace(/[\t\r\n]+/g, ' ');
+      plain = K.tsvCell;
     const lines = [];
     blockRows(t, b).forEach((r) => {
       const x = pepOf(t, r),
@@ -2929,11 +2924,7 @@
     const k = t.lastIndexOf(' · ', max);
     return (k > 0 ? t.slice(0, k) : t.slice(0, max)) + ' …';
   };
-  const plain = (h) =>
-    h
-      .replace(/<[^>]*>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+  const plain = K.plain;
   // one site's sections, from the site card's own blocks, and the key facts that open them
   function ownSite(m, tb) {
     const c = ownCtx(m, tb),

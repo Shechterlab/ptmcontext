@@ -881,7 +881,7 @@
     );
   });
   // the whole list of a source, every candidate residue of the protein, as a TSV (the gene column kept whenever the table has it)
-  const tsvCell = (v) => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
+  const tsvCell = K.tsvCell;
   function listDownload(key) {
     const [kind, a, b] = key.split(':'),
       acc = kind === 'cc' ? a : b,

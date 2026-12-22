@@ -141,10 +141,7 @@
       aro: { F: '#3FB5CF', Y: '#A98BE0', W: '#D9A548' },
     },
   };
-  const isDark = () => {
-    const t = document.documentElement.dataset.theme;
-    return t === 'dark' || (t !== 'light' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches);
-  };
+  const isDark = K.isDark;
   function pal(ex) {
     const css = (v) => (ex ? '' : getComputedStyle(document.documentElement).getPropertyValue(v).trim());
     const dark = !ex && isDark();
@@ -506,12 +503,7 @@
   })();
   const mode = () => MODES.find((x) => x.id === M.colour) || MODES[0];
   // a mark's values of an attribute, as a list (a category is one value; none is an empty list)
-  const valsOf = (m, name) => {
-    const s = SPECS[name];
-    if (!s) return [];
-    const v = String(m[3]?.[attrIdx(name)] ?? '');
-    return v === '' ? [] : s.kind === 'list' ? v.split(s.separator || '; ') : [v];
-  };
+  const valsOf = K.cols.markVals;
   const RX = {};
   const holds = (m, c) => {
     if (!SPECS[c.attribute]) return false; // an attribute these marks lack: the condition never holds
@@ -3973,6 +3965,8 @@
     fileName,
     siteColour,
     attrColour,
+    afColour,
+    sourceName,
     textOn,
     readable,
     modes: () => MODES.map((md) => ({ id: md.id, label: md.label })),

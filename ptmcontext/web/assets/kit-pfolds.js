@@ -298,7 +298,6 @@
     }
     return out.join('');
   }
-  K.pfoldsCtx = () => CTX.mode;
   K.clicks.push([
     '[data-pctx]',
     (el) => {

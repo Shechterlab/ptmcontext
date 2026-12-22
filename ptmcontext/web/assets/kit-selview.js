@@ -97,7 +97,7 @@
       // the label, then the question it is from: each cut to the width the left column has, in the width of its text
       const main = r.label + (r.related ? ` +${r.related}` : '') + (r.circular ? ' (restates the list)' : ''),
         q = qTitle(r),
-        qs = ` · ${q.length > 26 ? q.slice(0, 25) + '…' : q}`,
+        qs = ` · ${K.clip(q, 26)}`,
         room = L - 6,
         qw = Math.min(K.tw(qs, 12) * 1.12, room * 0.4),
         mainFit = K.fit(main, room - qw, 12),
@@ -172,7 +172,6 @@
       `Comparing…</span></summary><div id="apart-body"></div></details>`
     );
   });
-  K.apartLine = () => (memo.key === selKey() && memo.rows ? (memo.rows.length ? summaryText(memo) : '') : '');
   // the comparison with every other mark is long on a large site: it is made when the reader opens it, not on every draw
   K.apartOpen = () => !!memo.open;
   function fillApart() {

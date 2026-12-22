@@ -136,7 +136,7 @@
     for (let t = lo; t <= hi; t++) {
       parts.push(
         `<line x1="${X(2 ** t).toFixed(1)}" x2="${X(2 ** t).toFixed(1)}" y1="${top - 6}" y2="${top + fs.length * RH}" stroke="${t === 0 ? P.strong : P.line}" stroke-width="${t === 0 ? 1.6 : 0.7}"/>`,
-        txt(P, X(2 ** t), top - 12, t >= 0 ? `${2 ** t}×` : `1/${2 ** -t}×`, {
+        txt(P, X(2 ** t), top - 12, K.foldLab(t), {
           size: 10.5,
           anchor: 'middle',
           fill: P.muted,
