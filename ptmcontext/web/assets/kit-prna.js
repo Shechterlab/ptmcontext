@@ -79,9 +79,12 @@
           sites: list(get(r, 'regions', 'sites')).map((x) => x.split(':').pop()),
         }))
         .sort((x, y) => x.a - y.a);
-      const xl = [
-        ...new Set(xls.filter((r) => r.start === r.end && kindOf('crosslinks', r.kind) === k).map((r) => r.start)),
-      ].sort((x, y) => x - y);
+      // a crosslink placed on one residue, and the residues that are one of several candidates for one (never called crosslinked)
+      const xr = xls.filter((r) => r.start === r.end && kindOf('crosslinks', r.kind) === k),
+        xl = [...new Set(xr.filter((r) => r.place !== 'candidate_residue').map((r) => r.start))].sort((x, y) => x - y),
+        xc = [...new Set(xr.filter((r) => r.place === 'candidate_residue').map((r) => r.start))]
+          .filter((q) => !xl.includes(q))
+          .sort((x, y) => x - y);
       const xlSites = marks.filter((q) => xl.some((x) => Math.abs(x - q) <= span));
       const fl = NC.flags && forKind('flags', k) ? flags(rec) : [];
       const sel = (part) => (NC[part] && forKind(part, k) ? rowsOf(tb, part) : []);
@@ -91,6 +94,7 @@
         iface,
         reg,
         xl,
+        xc,
         xlSites,
         flags: fl,
         motifs: sel('motifs'),
@@ -104,6 +108,7 @@
         iface.size ||
         reg.length ||
         xl.length ||
+        xc.length ||
         fl.length ||
         m.motifs.length ||
         m.rbns.length ||
@@ -148,9 +153,10 @@
             : '') +
           ' in structures'
       );
+    if (m.xc.length) parts.push(`${plural(m.xc.length, 'candidate residue')} for a crosslink`);
     if (m.xl.length)
       parts.push(
-        `${plural(m.xl.length, 'residue')} crosslinked in cells${
+        `${plural(m.xl.length, 'residue')} with a crosslink placed on them${
           m.xlSites.length
             ? ` (${plural(m.xlSites.length, 'site')} within ${NC.crosslinks?.span ?? 5} residues of one)`
             : ''
@@ -268,10 +274,16 @@
     );
   }
   function cellsHtml(p, rec, k, m) {
-    if (!m.xl.length && !m.flags.length) return '';
+    if (!m.xl.length && !m.xc.length && !m.flags.length) return '';
     const span = NC.crosslinks?.span ?? 5;
+    const xc = m.xc.length
+      ? `<p>${plural(m.xc.length, 'residue')} that ${m.xc.length === 1 ? 'is' : 'are'} one of several candidates for a crosslink to ${esc(word(k))}.</p><p class="small">${m.xc
+          .slice(0, 40)
+          .map((q) => `<span class="mono muted">${esc(resName(p, rec, q))}</span>`)
+          .join(' ')}${m.xc.length > 40 ? ` <span class="muted">+${m.xc.length - 40}</span>` : ''}</p>`
+      : '';
     const xl = m.xl.length
-      ? `<p>${plural(m.xl.length, 'residue')} crosslinked to ${esc(word(k))} in living cells${
+      ? `<p>${plural(m.xl.length, 'residue')} with a crosslink to ${esc(word(k))} placed on them${
           m.xlSites.length ? `, ${plural(m.xlSites.length, 'site')} within ${span} residues of one` : ''
         }.</p>` +
         `<p class="small">${m.xl
@@ -293,12 +305,12 @@
       : '';
     const fl = m.flags.length
       ? `<p class="flabel" title="${esc(NC.flags.help || '')}">${esc(
-          NC.flags.label || `${cap(W.marks)} inside RNA-bound ` + `peptides or fragments`
+          NC.flags.label || `${cap(W.marks)} inside RNA-bound ` + `fragments`
         )}</p><p class="small">${m.flags
           .map(([q, v]) => `${siteLink(p, rec, q)} <span class="muted">${esc(v.join(', '))}</span>`)
           .join(' · ')}</p>`
       : '';
-    return `<section class="na-sec"><h4>${esc(word(k))} crosslinked in cells</h4>${xl}${fl}</section>`;
+    return `<section class="na-sec"><h4>${esc(word(k))} crosslinks</h4>${xl}${xc}${fl}</section>`;
   }
   function motifsHtml(m, k) {
     if (!m.motifs.length) return '';
@@ -396,6 +408,59 @@
     );
   }
 
+  // the level of every marked site and the figure and table of nearby ones (K.nuc, kit-nucev.js): the sites in clusters of
+  // sites within 40 residues of the one before, a cluster at a time
+  const CL = { k: 0 };
+  const ctxOf = (p, rec, m, tb) => ({
+    p,
+    rec,
+    m,
+    tb,
+    acc: p.acc,
+    pos: m[0],
+    gene: p.gene || p.acc,
+    label: resName(p, rec, m[0]),
+    seq: rec.seq || '',
+    window: m[1],
+    shown: (q) => shown(p.acc, q),
+    attr: (n) => K.cols.markAttr(m, n) ?? '',
+  });
+  function levelsHtml(p, rec) {
+    const tb = K.prot.tables(p.acc);
+    if (!K.nuc?.on() || !tb || !(rec.marks || []).length) return '';
+    const ms = [...rec.marks].sort((a, b) => a[0] - b[0]),
+      cl = [];
+    ms.forEach((m) => {
+      const last = cl[cl.length - 1];
+      if (last && m[0] - last[last.length - 1][0] <= 40) last.push(m);
+      else cl.push([m]);
+    });
+    CL.k = Math.min(CL.k, cl.length - 1);
+    const cs = cl[CL.k].map((m) => ctxOf(p, rec, m, tb)),
+      pick =
+        cl.length > 1
+          ? `<label class="small">Sites <select data-prna-cl>${cl
+              .map(
+                (g, i) =>
+                  `<option value="${i}"${i === CL.k ? ' selected' : ''}>${esc(
+                    g.length === 1
+                      ? resName(p, rec, g[0][0])
+                      : `${resName(p, rec, g[0][0])} to ${resName(p, rec, g[g.length - 1][0])}`
+                  )}</option>`
+              )
+              .join('')}</select></label>`
+          : '';
+    return (
+      `<section class="na-sec nuc-sec"><h4>${esc(cap(W.marks))}: RNA and DNA contact</h4>` +
+      `<ul class="sc-na">${ms
+        .map(
+          (m) =>
+            `<li>${siteLink(p, rec, m[0])} <span class="muted">${esc(K.nuc.summary(ctxOf(p, rec, m, tb)))}</span></li>`
+        )
+        .join('')}</ul>${pick}${K.nuc.body(cs)}</section>`
+    );
+  }
+
   function bodyHtml(p, rec, M) {
     const k = M[UI.kind]?.any || !KINDS.some((x) => M[x].any) ? UI.kind : KINDS.find((x) => M[x].any);
     UI.kind = k;
@@ -407,6 +472,7 @@
     const m = M[k];
     return (
       `<div class="card-head"></div>` +
+      levelsHtml(p, rec) +
       tabs +
       `<div class="na-body">${
         [
@@ -442,6 +508,12 @@
   };
   K.prnaModel = (p, rec, tb) => model(p, rec, tb); // the pictures in the protein page's fold headers (kit-pfolds.js)
   K.prnaWord = word;
+  document.addEventListener('change', (e) => {
+    const el = e.target?.closest?.('[data-prna-cl]');
+    if (!el) return;
+    CL.k = +el.value || 0;
+    repaint();
+  });
   K.clicks.push(
     [
       '[data-prna-tab]',

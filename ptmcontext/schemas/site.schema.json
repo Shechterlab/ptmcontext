@@ -6412,6 +6412,20 @@
                   "additionalProperties": false
                 }
               },
+              "placed": {
+                "type": "object",
+                "description": "a residue_evidence table: rows of `kind` (in the column `type_column`) whose `column` says `was` stay so only where the role's units (a site role: units.combine) place the crosslink on that residue; the others read `becomes` (a candidate). Derived at web-build time from the role's inputs (the unique_within rule), never a new table",
+                "additionalProperties": false,
+                "required": ["role", "kind", "type_column", "column", "was", "becomes"],
+                "properties": {
+                  "role": {"type": "string"},
+                  "kind": {"type": "string"},
+                  "type_column": {"type": "string"},
+                  "column": {"type": "string"},
+                  "was": {"type": "string"},
+                  "becomes": {"type": "string"}
+                }
+              },
               "include_any": {
                 "type": "array",
                 "items": {

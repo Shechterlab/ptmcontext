@@ -215,12 +215,12 @@
     [
       'RNA-contact',
       /RNA-contact/,
-      'a residue or peptide whose signal drops after UV crosslinking to RNA in cells (RBR-ID; Oksuz et al. 2023).',
+      'a peptide whose signal drops after UV crosslinking to RNA in cells (RBR-ID; Oksuz et al. 2023).',
     ],
     [
       'CAPRI',
       /\bCAPRI\b/,
-      'an RNA crosslinking method (Panhale et al. 2019): peptides crosslinked to RNA in living cells.',
+      'an RNA crosslinking method (Panhale et al. 2019): peptides crosslinked to RNA (XL) and peptides next to a crosslink (ADJ).',
     ],
     ['FCR', /\bFCR\b/, 'fraction of charged residues: positive plus negative.'],
     ['NCPR', /\bNCPR\b/, 'net charge per residue: positive minus negative.'],

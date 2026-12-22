@@ -338,11 +338,11 @@ marks:
         rna_crosslink: RNA-crosslinked residue
         rbdmap_fragment: RBDmap RNA-bound fragment
         capri_xl_peptide: CAPRI RNA-crosslinked peptide (XL)
-        capri_adj_peptide: CAPRI RNA-bound peptide (ADJ)
-        pclap_peptide: pCLAP RNA-binding peptide
+        capri_adj_peptide: CAPRI peptide next to an RNA crosslink (ADJ)
+        pclap_peptide: pCLAP RNA-bound fragment
         pclap_lysc_region: pCLAP RNA-binding region
-        rbrid_residue: RNA-contact residue (RBR-ID)
-        rbrid_residue_published_rule: RNA-contact residue (RBR-ID) (published rule)
+        rbrid_residue: RNA-contact peptide (RBR-ID)
+        rbrid_residue_published_rule: RNA-contact peptide (RBR-ID) (published rule)
         rbrid_region: RBR-ID region
         dna_crosslink: DNA-crosslinked residue
         dna_binding_region: UniProt DNA-binding region (annotation)
@@ -679,9 +679,9 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
            background: other reviewed human proteins the experiment measured}
         - {set: rna_capri, name: Peptide next to an RNA crosslink (CAPRI), units: [capri_measured_adjacent, capri_adj], universe_units: capri_measured,
            background: other reviewed human proteins the experiment measured}
-        - {set: rna_pclap, name: RNA-binding peptide (pCLAP), units: pclap_peptides, universe_units: [pclap_measured, pclap_peptides],
+        - {set: rna_pclap, name: RNA-bound fragment (pCLAP), units: pclap_peptides, universe_units: [pclap_measured, pclap_peptides],
            background: other reviewed human proteins the experiment measured}
-        - {set: rna_rbrid, name: RNA-contact residue (RBR-ID), units: rbrid_residues, universe_units: rbrid_quantified,
+        - {set: rna_rbrid, name: RNA-contact peptide (RBR-ID), units: rbrid_residues, universe_units: rbrid_quantified,
            background: other reviewed human proteins the experiment measured}
         - {set: dna_xl, name: DNA-crosslinked residue or peptide (Trendel 2025), units: [dna_crosslink_candidates, dna_crosslinked_peptides],
            background: other reviewed human proteins}
@@ -1142,14 +1142,14 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       - {category: pclap_lysc_region, inside: pclap_lysc_regions, proteins_with: pclap_lysc_regions, label: pCLAP RNA-binding region}
       - {category: pclap_lysc_region_outside_rg, inside: pclap_lysc_regions, proteins_with: pclap_lysc_regions, unless: *rg, label: "pCLAP region, outside RG/GR"}
       - {category: pclap_peptide, inside: pclap_peptides, proteins_with: pclap_peptides, label: "pCLAP peptide, among all arginines of proteins with one"}
-      - {category: rbrid_residue, inside: rbrid_residues, proteins_with: rbrid_residues, label: "RNA-contact residue (RBR-ID), among all arginines of proteins with one"}
-      - {category: rbrid_residue_outside_rg, inside: rbrid_residues, proteins_with: rbrid_residues, unless: *rg, label: "RNA-contact residue (RBR-ID), outside RG/GR"}
-      - {category: rbrid_residue_published_rule, inside: rbrid_residues_published_rule, proteins_with: rbrid_residues_published_rule, label: "RNA-contact residue (RBR-ID), published rule"}
+      - {category: rbrid_residue, inside: rbrid_residues, proteins_with: rbrid_residues, label: "RNA-contact peptide (RBR-ID), among all arginines of proteins with one"}
+      - {category: rbrid_residue_outside_rg, inside: rbrid_residues, proteins_with: rbrid_residues, unless: *rg, label: "RNA-contact peptide (RBR-ID), outside RG/GR"}
+      - {category: rbrid_residue_published_rule, inside: rbrid_residues_published_rule, proteins_with: rbrid_residues_published_rule, label: "RNA-contact peptide (RBR-ID), published rule"}
       - {category: rbrid_region, inside: rbrid_regions, proteins_with: rbrid_regions, label: RNA-contact region (RBR-ID)}
       - {category: pclap_peptide_among_measured, inside: pclap_peptides, proteins_with: pclap_peptides, covered_by: pclap_measured, label: "pCLAP peptide, among arginines pCLAP measured"}
       - {category: capri_adj_peptide_among_measured, inside: capri_measured_adjacent, proteins_with: capri_measured_adjacent, covered_by: capri_measured, label: "CAPRI adjacent peptide, among arginines CAPRI measured"}
       - {category: rbdmap_peptide_among_measured, inside: rbdmap_measured_bound, proteins_with: rbdmap_measured_bound, covered_by: rbdmap_measured, label: "RBDmap peptide, among arginines RBDmap measured"}
-      - {category: rbrid_residue_among_measured, inside: rbrid_residues, proteins_with: rbrid_residues, covered_by: rbrid_quantified, label: "RNA-contact residue (RBR-ID), among arginines RBR-ID measured"}
+      - {category: rbrid_residue_among_measured, inside: rbrid_residues, proteins_with: rbrid_residues, covered_by: rbrid_quantified, label: "RNA-contact peptide (RBR-ID), among arginines RBR-ID measured"}
   - id: sequence_proximity
     title: Distance along the chain to RNA evidence
     question: "Are methylarginines near RNA-crosslinked residues along the sequence?"
@@ -1164,7 +1164,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       - {category: capri_adj_peptide, inside: capri_adj, proteins_with: capri_adj, label: CAPRI adjacent peptide}
       - {category: capri_xl_peptide, inside: capri_xl, proteins_with: capri_xl, label: RNA-crosslinked peptide (CAPRI)}
       - {category: pclap_peptide, inside: pclap_peptides, proteins_with: pclap_peptides, label: pCLAP peptide}
-      - {category: rbrid_residue, inside: rbrid_residues, proteins_with: rbrid_residues, label: RNA-contact residue (RBR-ID)}
+      - {category: rbrid_residue, inside: rbrid_residues, proteins_with: rbrid_residues, label: RNA-contact peptide (RBR-ID)}
     strata:
       - {stratum: within_0_residues, within: 0}
       - {stratum: within_3_residues, within: 3}
@@ -1631,11 +1631,11 @@ website:                  # the look and words of the website (ptmc web); layout
     glossary:
       "IDR": "an intrinsically disordered region, a stretch with no fixed fold."
       "PRMT": "a protein arginine methyltransferase, an enzyme that adds methyl groups to arginines."
-      "CAPRI": "the RNA crosslinking method of Panhale et al. 2019: peptides crosslinked to RNA in living cells. Not the protein-docking assessment."
-      "RBR-ID": "residues whose peptides drop after UV crosslinking to RNA in cells."
+      "CAPRI": "the RNA crosslinking method of Panhale et al. 2019: peptides crosslinked to RNA (XL) and peptides released next to a crosslink (ADJ). Not the protein-docking assessment."
+      "RBR-ID": "peptides whose signal drops after UV crosslinking to RNA in cells."
       "pDockQ": "confidence of a predicted protein-protein interface (AlphaFold); 0.23 or more suggests a real interface, 0.5 or more a stronger one."
-      "pCLAP": "peptides crosslinked to RNA in cells (summary test only)."
-      "RBDmap": "protein fragments that stay crosslinked to RNA (summary test only)."
+      "pCLAP": "peptides enriched from UV-crosslinked RNA-protein complexes. A site inside one is marked yes; the peptide is not shown."
+      "RBDmap": "protein fragments that stay crosslinked to RNA. A site inside one is marked yes; the fragment is not shown."
       "methylarginine": "an arginine carrying one methyl group (Rme1) or two (Rme2a asymmetric, Rme2s symmetric), added by PRMT enzymes."
       "RGG": "RGG / RG: arginine-glycine(-glycine) repeats, a common PRMT motif."
     examples:
@@ -2008,9 +2008,9 @@ website:                  # the look and words of the website (ptmc web); layout
       residues:
         key: incell
         label: Crosslinked residue at the site or nearby
-        help: "A residue UV-crosslinked to RNA or DNA in living cells, or a bound region, at or near the site"
+        help: "A residue crosslinked to RNA or DNA, or a bound region, at or near the site"
         kinds: {rna_crosslink: RNA-crosslinked residue, dna_crosslink: DNA-crosslinked residue,
-                capri_xl_peptide: RNA-crosslinked peptide (CAPRI), capri_adj_peptide: RNA-bound peptide (CAPRI), rbrid_residue: RNA-contact residue (RBR-ID), rbrid_region: RNA-contact region (RBR-ID),
+                capri_xl_peptide: RNA-crosslinked peptide (CAPRI), capri_adj_peptide: Peptide next to an RNA crosslink (CAPRI), rbrid_residue: RNA-contact peptide (RBR-ID), rbrid_region: RNA-contact region (RBR-ID),
                 dna_binding_region: UniProt DNA-binding region}
         within: [0, 3, 5]
     partners:                # the proteins' physical partners (a protein_partners table)
@@ -2408,12 +2408,14 @@ website:                  # the look and words of the website (ptmc web); layout
     residues:
       input: methylarginine_residue_evidence_v1_5_1
       format: residue_evidence
-      columns: {accession: uniprot_accession, start: start, end: end, kind: evidence_type, source: sources}
+      columns: {accession: uniprot_accession, start: start, end: end, kind: evidence_type, source: sources, place: localisation}
+      placed: {role: rna_crosslinks_single, kind: rna_crosslink, type_column: evidence_type, column: localisation, was: at_residue, becomes: candidate_residue}
       include: [{column: evidence_type, in: [rna_crosslink, dna_crosslink, capri_xl_peptide, capri_adj_peptide, rbrid_residue, rbrid_region, dna_binding_region]}]
     chain_evidence:        # the 3D viewer's colorings along the chain: each run's kind with where it falls (RBDmap and pCLAP left out:
       input: methylarginine_residue_evidence_v1_5_1      # their extents may not be republished: marks.attributes.evidence.presence_only)
       format: residue_evidence
       columns: {accession: uniprot_accession, start: start, end: end, kind: [evidence_type, localisation], source: sources}
+      placed: {role: rna_crosslinks_single, kind: rna_crosslink, type_column: evidence_type, column: localisation, was: at_residue, becomes: candidate_residue}
       include: [{column: evidence_type, in: [rna_crosslink, dna_crosslink, capri_xl_peptide, capri_adj_peptide, rbrid_residue, rbrid_region,
                                              dna_binding_region, pdb_rna, pdb_dna, pdb_protein, pdb_self]}]
     records:
@@ -2770,13 +2772,13 @@ website:                  # the look and words of the website (ptmc web); layout
           - id: crosslinks
             label: RNA/DNA crosslinks (cells)
             none: No crosslink recorded
-            help: "Residues crosslinked to RNA or DNA in living cells, and the fragments and peptides found bound"
+            help: "Residues crosslinked to RNA or DNA, and the fragments and peptides found bound"
             classes:
               - {id: both, label: Crosslinked to RNA and to DNA, colour: ev, all: [rna, dna]}
-              - {id: rna, label: RNA-crosslinked residue, colour: rna, where: [{column: kind, contains: "rna_crosslink;"}]}
+              - {id: rna, label: RNA-crosslinked residue, colour: rna, where: [{column: kind, equals: "rna_crosslink; at_residue"}]}
               - {id: dna, label: DNA-crosslinked residue, colour: dna, where: [{column: kind, equals: "dna_crosslink; at_residue"}]}
-              - {id: rna_bound, label: "RNA-bound peptide or region (CAPRI, RBR-ID)", colour: rna_pale,
-                 where: [{column: kind, in: ["capri_xl_peptide; in_peptide", "capri_adj_peptide; in_fragment", "rbrid_residue; in_region", "rbrid_region; in_region"]}]}
+              - {id: rna_bound, label: "RNA crosslink on one of several residues, RNA-bound peptide or region (CAPRI, RBR-ID)", colour: rna_pale,
+                 where: [{column: kind, in: ["rna_crosslink; candidate_residue", "capri_xl_peptide; in_peptide", "capri_adj_peptide; in_fragment", "rbrid_residue; in_region", "rbrid_region; in_region"]}]}
               - {id: dna_bound, label: "DNA-bound peptide or region (crosslink, DNA-binding)", colour: dna_pale,
                  where: [{column: kind, in: ["dna_crosslink; candidate_residue", "dna_crosslink; in_peptide", "dna_binding_region; in_region"]}]}
           - id: interfaces
@@ -2819,7 +2821,7 @@ website:                  # the look and words of the website (ptmc web); layout
       - {analysis: disorder, classes: [disordered], label: in disordered regions, kind: Position in the protein, glyph: wave, opens: p-regions}
       - {attribute: evidence, values: [rna_crosslink, rbdmap_fragment, capri_xl_peptide, capri_adj_peptide, pclap_peptide, pclap_lysc_region, rbrid_residue, rbrid_residue_published_rule, rbrid_region],
          label: RNA-bound in cells, kind: RNA binding, glyph: squiggle, opens: p-sites,
-         tip: "Crosslinked to RNA in living cells, or in an RNA-bound peptide or fragment (RBDmap, CAPRI, pCLAP, RBR-ID). Not a structural contact: the RNA and DNA interactions section counts sites within 4 Å of a nucleic acid in a PDB structure"}
+         tip: "Crosslinked to RNA, in an RNA-bound fragment (RBDmap, pCLAP) or peptide (CAPRI, RBR-ID). Not a structural contact: the RNA and DNA interactions section counts sites within 4 Å of a nucleic acid in a PDB structure"}
       - {analysis: condensate_proteome, best: true, label: "CD-CODE condensates, with {class}", kind: Condensates, glyph: drops, opens: p-kinds}
       - {analysis: disease_ontology, branches: true, label: Disease Ontology branches, kind: Disease, glyph: cross, opens: p-kinds, hide_in: cards}
     card:                  # the site card: its blocks, each reading an attribute or a table above (a block without its data is absent)
@@ -2875,16 +2877,33 @@ website:                  # the look and words of the website (ptmc web); layout
             rna_crosslink: {label: RNA-crosslinked peptide, format: crosslink, mark: crosslinked residue}
             dna_crosslink: {label: DNA-crosslinked peptide, format: range, sources: [Trendel2025], mark: residue the crosslink may sit on}
             capri_xl_peptide: {label: RNA-crosslinked peptide (CAPRI), format: range, sources: [CAPRI]}
-            capri_adj_peptide: {label: RNA-bound peptide (CAPRI), format: range, sources: [CAPRI]}
+            capri_adj_peptide: {label: Peptide next to an RNA crosslink (CAPRI), format: range, sources: [CAPRI]}
             rbrid_residue: {label: RNA-contact peptide (RBR-ID), format: range, sources: [RBR-ID]}
           columns: {sequence: Sequence, study: Study, dataset: Dataset}
         around:                              # a residue_evidence table: crosslinks and RNA-bound stretches at or near the site
           table: residues
           span: 3
-          labels: {rna_crosslink: UV-crosslinked to RNA in living cells, dna_crosslink: UV-crosslinked to DNA in living cells,
+          labels: {rna_crosslink: UV-crosslinked to RNA, dna_crosslink: UV-crosslinked to DNA in cells,
                    capri_xl_peptide: inside CAPRI RNA-crosslinked peptide,
-                   capri_adj_peptide: inside CAPRI RNA-bound peptide (ADJ), rbrid_residue: under an RNA-contact peptide (RBR-ID), rbrid_region: inside an RBR-ID region,
+                   capri_adj_peptide: inside CAPRI peptide next to an RNA crosslink (ADJ), rbrid_residue: under an RNA-contact peptide (RBR-ID), rbrid_region: inside an RBR-ID region,
                    dna_binding_region: inside a UniProt DNA-binding region}
+        levels:                              # the RNA and DNA level of a site (K.nuc): the best level of each, and the rows behind it, for the card, the figure and the table
+          table: residues                    # a residue_evidence table: the crosslinks (place: at_residue or candidate_residue), peptides and regions along the chain
+          flags: evidence                    # the attribute whose values mark a site inside an RBDmap fragment or a pCLAP peptide: a yes only, never an extent
+          span: 10
+          words: [at this residue, one of several residues, in a peptide, in or beside a bound fragment]
+          lanes:
+            - {id: pdb_rna, nucleic: rna, group: Structure, name: RNA, how: contact, kind: rna, level: 1, label: "RNA in a PDB structure, side chain within 4 Å", precision: residue}
+            - {id: pdb_dna, nucleic: dna, group: Structure, name: DNA, how: contact, kind: dna, level: 1, label: "DNA in a PDB structure, side chain within 4 Å", precision: residue}
+            - {id: xl_rna, nucleic: rna, group: Residue, name: RNA crosslink, how: residue, kinds: [rna_crosslink], label: RNA crosslink at the residue, near: "RNA crosslinks within {span} aa", precision: residue}
+            - {id: xl_dna, nucleic: dna, group: Residue, name: DNA crosslink, how: residue, kinds: [dna_crosslink], label: DNA crosslink at the residue, near: "DNA crosslinks within {span} aa", precision: residue}
+            - {id: pep_xl_rna, nucleic: rna, group: Peptide, name: CAPRI XL, how: span, kinds: [capri_xl_peptide], level: 3, label: RNA-crosslinked peptide (CAPRI XL), precision: peptide}
+            - {id: pep_rbrid, nucleic: rna, group: Peptide, name: RBR-ID, how: span, kinds: [rbrid_residue], level: 3, label: RNA-contact peptide (RBR-ID), precision: peptide}
+            - {id: pep_xl_dna, nucleic: dna, group: Peptide, name: DNA crosslink, how: span, kinds: [dna_crosslink], places: [in_peptide], level: 3, label: DNA-crosslinked peptide, precision: peptide}
+            - {id: reg_rbrid, nucleic: rna, group: Region, name: RBR-ID, how: span, kinds: [rbrid_region], level: 4, label: RNA-contact region (RBR-ID), precision: region}
+            - {id: reg_adj, nucleic: rna, group: Region, name: CAPRI, how: span, kinds: [capri_adj_peptide], level: 4, label: Next to an RNA crosslink (CAPRI), precision: region}
+            - {id: yes_rbdmap, nucleic: rna, group: Yes or no, name: RBDmap, how: flag, values: [rbdmap_fragment], sources: [RBDmap], level: 4, label: In an RNA-bound fragment (RBDmap), precision: fragment}
+            - {id: yes_pclap, nucleic: rna, group: Yes or no, name: pCLAP, how: flag, values: [pclap_peptide, pclap_lysc_region], sources: [pCLAP], level: 4, label: In an RNA-bound fragment (pCLAP), precision: fragment}
         protein:                             # the whole protein (proteins.attributes), labeled so it is not read as site evidence
           title: "Whole protein (not specific to {site})"
           values:
@@ -3214,7 +3233,7 @@ website:                  # the look and words of the website (ptmc web); layout
           link: "https://depmap.org/portal/gene/{gene}?tab=overview"   # the page the protein card already links; checked 2026-11-03: the page answers
         - id: rna_cells
           title: RNA in cells
-          help: "Residues UV-crosslinked to RNA in living cells (pepR-MS compendium: Kramer 2014 re-analysis, XRNAX, RBS-ID, pRBS-ID, pepR-MS), CAPRI RNA-bound peptides (Panhale et al. 2019, HEK293; paler for ADJ-peptides next to a crosslink). RBDmap (Castello et al. 2016, HeLa) and pCLAP (Mullari et al. 2017) are flags at sites inside their fragments or peptides only"
+          help: "Residues UV-crosslinked to RNA (pepR-MS compendium: Kramer 2014 re-analysis, XRNAX, RBS-ID, pRBS-ID, pepR-MS), CAPRI peptides next to an RNA crosslink (Panhale et al. 2019, HEK293; paler for ADJ-peptides next to a crosslink). RBDmap (Castello et al. 2016, HeLa) and pCLAP (Mullari et al. 2017) are flags at sites inside their fragments or peptides only"
           after: ptm
           from:
             - role: residue_evidence
@@ -3222,12 +3241,12 @@ website:                  # the look and words of the website (ptmc web); layout
               include: [{column: evidence_type, in: [rna_crosslink, capri_xl_peptide, capri_adj_peptide]}]
             - {marks: true, columns: {class: interaction_evidence}, split: "; ", classes: [rbdmap_fragment, pclap_peptide, pclap_lysc_region]}   # the site table's flags (presence_only): no extents
           classes:
-            capri_adj_peptide: {label: "CAPRI RNA-bound peptide (ADJ)", mark: box, opacity: 0.16, help: "a Lys-C peptide released next to an RNA crosslink (Panhale et al. 2019, HEK293)"}
+            capri_adj_peptide: {label: "CAPRI peptide next to an RNA crosslink (ADJ)", mark: box, opacity: 0.16, help: "a Lys-C peptide released next to an RNA crosslink (Panhale et al. 2019, HEK293)"}
             rbdmap_fragment: {label: "In an RBDmap RNA-bound fragment (site only)", mark: dot, opacity: 0.5, sources: [RBDmap], help: "the site lies in an RNA-bound proteolytic fragment (Castello et al. 2016, HeLa); the fragment is not shown"}
             capri_xl_peptide: {label: "CAPRI RNA-crosslinked peptide (XL)", mark: box, opacity: 0.45, help: "identified with an RNA adduct (Panhale et al. 2019, HEK293)"}
-            pclap_lysc_region: {label: "In a pCLAP RNA-binding region (site only)", mark: dot, opacity: 0.4, sources: [pCLAP], help: "the site lies in the Lys-C peptide around a pCLAP RNA-binding peptide (Mullari et al. 2017, HEK293); the region is not shown"}
-            pclap_peptide: {label: "In a pCLAP RNA-binding peptide (site only)", mark: dot, opacity: 0.85, sources: [pCLAP], help: "the site lies in a peptide enriched from UV-crosslinked RNA-protein complexes (Mullari et al. 2017, HEK293); the peptide is not shown"}
-            rna_crosslink: {label: RNA-crosslinked residue, mark: tick, help: "a residue UV-crosslinked to RNA in living cells"}
+            pclap_lysc_region: {label: "In a pCLAP RNA-bound region (site only)", mark: dot, opacity: 0.4, sources: [pCLAP], help: "the site lies in the Lys-C peptide around a pCLAP RNA-bound fragment (Mullari et al. 2017, HEK293); the region is not shown"}
+            pclap_peptide: {label: "In a pCLAP RNA-bound fragment (site only)", mark: dot, opacity: 0.85, sources: [pCLAP], help: "the site lies in a peptide enriched from UV-crosslinked RNA-protein complexes (Mullari et al. 2017, HEK293); the peptide is not shown"}
+            rna_crosslink: {label: RNA-crosslinked residue, mark: tick, help: "a residue UV-crosslinked to RNA"}
           colour: "#7B4FBF"
           colour_dark: "#A98BE0"
         - id: rbrid
@@ -3240,7 +3259,7 @@ website:                  # the look and words of the website (ptmc web); layout
             include: [{column: evidence_type, in: [rbrid_region, rbrid_residue]}]
           classes:
             rbrid_region: {label: RBR-ID region, mark: box, opacity: 0.18}
-            rbrid_residue: {label: RNA-contact residues (RBR-ID), mark: box, opacity: 0.55}
+            rbrid_residue: {label: RNA-contact peptides (RBR-ID), mark: box, opacity: 0.55}
           colour: "#7B4FBF"
           colour_dark: "#A98BE0"
         - id: dna_cells
@@ -3314,7 +3333,7 @@ website:                  # the look and words of the website (ptmc web); layout
         ix-ix-ex: ixg-rna-and-dna
         ix-prox: ixs-cells
         ixg-protein-partners-and-complexes: ixg-binding-proteins-and-partners
-      sub: "Methylarginines against the other arginines of their protein that the evidence could reach: in living cells (crosslinks, RNA-bound peptides), in experimental structures and in predicted complexes. Also the proteins and partners with such evidence."
+      sub: "Methylarginines against the other arginines of their protein that the evidence could reach: from crosslinks and bound fragments, in experimental structures and in predicted complexes. Also the proteins and partners with such evidence."
       method: |
         Each residue test compares the methylarginines with the other arginines of the same proteins, as the release does, but each against the arginines its evidence could have reached: the proteins with that kind of evidence, the residues a PDB structure observed (SIFTS), or the residues an experiment measured. Within each protein: a Mantel–Haenszel odds ratio with its 95% CI, each protein analyzed on its own; pooled: Fisher's exact test. In these questions every candidate arginine counts in the pooled test, as in the release. q is Benjamini–Hochberg within each question and test.
 
@@ -3334,7 +3353,7 @@ website:                  # the look and words of the website (ptmc web); layout
 
         RBDmap (Castello et al., Mol Cell 63:696 (2016), doi:10.1016/j.molcel.2016.06.029; PRIDE PXD000883) and pCLAP (Mullari et al., J Proteome Res 16:2762 (2017), doi:10.1021/acs.jproteome.7b00042; PRIDE PXD005739): shown as flags only. Their peptides, fragments and extents are not shown here.
       columns:             # how the page shows the tables' columns (a table's own: <table>.<column>)
-        interactions.kind: {label: Evidence, values: {rna_crosslink: RNA-crosslinked residue, rbdmap_fragment: RBDmap RNA-bound fragment, capri_xl_peptide: RNA-crosslinked peptide (CAPRI), capri_adj_peptide: RNA-bound peptide (CAPRI), pclap_peptide: pCLAP peptide, pclap_lysc_region: pCLAP region, rbrid_residue: RNA-contact residue (RBR-ID), dna_crosslink: DNA crosslink, dna_binding_region: UniProt DNA-binding region, pdb_protein: PDB protein interface, pdb_rna: PDB RNA interface, pdb_dna: PDB DNA interface, pdb_self: PDB interface with another copy, predicted_interface: Predicted interface (ProtVar), predicted_contact: Contact in a predicted model, intact_mutation: IntAct mutation, intact_binding_region: IntAct binding region, intact_methylated: IntAct records it methylated}}
+        interactions.kind: {label: Evidence, values: {rna_crosslink: RNA-crosslinked residue, rbdmap_fragment: RBDmap RNA-bound fragment, capri_xl_peptide: RNA-crosslinked peptide (CAPRI), capri_adj_peptide: Peptide next to an RNA crosslink (CAPRI), pclap_peptide: pCLAP RNA-bound fragment, pclap_lysc_region: pCLAP RNA-bound region, rbrid_residue: RNA-contact peptide (RBR-ID), dna_crosslink: DNA crosslink, dna_binding_region: UniProt DNA-binding region, pdb_protein: PDB protein interface, pdb_rna: PDB RNA interface, pdb_dna: PDB DNA interface, pdb_self: PDB interface with another copy, predicted_interface: Predicted interface (ProtVar), predicted_contact: Contact in a predicted model, intact_mutation: IntAct mutation, intact_binding_region: IntAct binding region, intact_methylated: IntAct records it methylated}}
         interactions.ids: {label: Structures or models}
         interactions.score: {label: Interface confidence (pDockQ), help: "pDockQ of a predicted model"}
         partner_accession: {label: Partner}
@@ -3376,22 +3395,22 @@ website:                  # the look and words of the website (ptmc web); layout
         tf_family: {label: Family}
         matrix_id: {label: JASPAR profile}
       answer:
-        more: "In living cells, {marks} are found {list} more often than the other {residues} of the same proteins."
-        none: "In living cells, {marks} are not enriched at RNA or DNA contacts."
+        more: "From crosslinks and bound fragments, {marks} are found {list} more often than the other {residues} of the same proteins."
+        none: "From crosslinks and bound fragments, {marks} are not enriched at RNA or DNA contacts."
         rows:
-          - {analysis: crosslink, category: capri_adj_peptide_among_measured, phrase: in RNA-bound peptides}
-          - {analysis: crosslink, category: pclap_peptide_among_measured, phrase: in RNA-bound peptides}
-          - {analysis: crosslink, category: rbdmap_peptide_among_measured, phrase: in RNA-bound peptides}
+          - {analysis: crosslink, category: capri_adj_peptide_among_measured, phrase: next to an RNA crosslink (CAPRI)}
+          - {analysis: crosslink, category: pclap_peptide_among_measured, phrase: in a pCLAP RNA-bound fragment}
+          - {analysis: crosslink, category: rbdmap_peptide_among_measured, phrase: in an RBDmap RNA-bound fragment}
           - {analysis: crosslink, category: dna_crosslink_or_candidate, phrase: at DNA crosslinks}
           - {analysis: crosslink, category: rbrid_residue_among_measured, phrase: in RNA-bound residues}
           - {analysis: crosslink, category: rna_crosslink, phrase: at RNA-crosslinked residues}
       highlights:
         - {share: {table: string, of: partner_accession, flag: partner_marked}, label: of their partners are methylated (22% of human proteins), tag: Protein partners, section: ixs-partners, glyph: protein}
         - {rows: [{analysis: crosslink, category: capri_adj_peptide_among_measured}, {analysis: crosslink, category: pclap_peptide_among_measured}, {analysis: crosslink, category: rbdmap_peptide_among_measured}, {analysis: crosslink, category: rbrid_residue_among_measured}],
-           label: in RNA-bound peptides and residues, tag: RNA-bound · in living cells, section: ixs-cells, glyph: rna}
+           label: at RNA crosslinks and in RNA-bound fragments or peptides, tag: RNA-bound, section: ixs-cells, glyph: rna}
         - {rows: [{analysis: crosslink, category: dna_crosslink_or_candidate}], label: at DNA-crosslinked residues, tag: DNA · in living cells, section: ixs-cells, glyph: dna}
-        - {rows: [{analysis: crosslink, category: rna_crosslink}], label: at the crosslinked residue itself, tag: RNA-crosslinked · in living cells, section: ixs-cells, glyph: rna}
-        - {counts: [{attribute: nucleic_acid, values: [rna_at]}, {attribute: nucleic_acid, values: [dna_at]}], label: methylarginines in contact with RNA · with DNA, tag: Experimental structures, section: ix-na, glyph: structure}
+        - {rows: [{analysis: crosslink, category: rna_crosslink}], label: at the crosslinked residue itself, tag: RNA-crosslinked, section: ixs-cells, glyph: rna}
+        - {counts: [{attribute: nucleic_acid, values: [rna_at]}, {attribute: nucleic_acid, values: [dna_at]}], label: methylarginines within 4 Å of RNA · of DNA in PDB structures, tag: Experimental structures, section: ix-na, glyph: structure}
       overview:
         section: RNA and DNA binding
         title: Interactions and binding
@@ -3400,7 +3419,7 @@ website:                  # the look and words of the website (ptmc web); layout
         lead: experimental
         checker: [interaction, evidence, nucleic_acid, partner_class]
         findings:          # the explorer's four, each said with its direction, significant or not (the first three on the tile)
-          - {lead: In living cells, section: ixs-cells, rows: [{analysis: crosslink, category: rna_crosslink, phrase: the residue crosslinked to RNA}]}
+          - {lead: Crosslinks and bound fragments, section: ixs-cells, rows: [{analysis: crosslink, category: rna_crosslink, phrase: the residue crosslinked to RNA}]}
           - {lead: In PDB structures, section: ixs-pdb, rows: [{analysis: pdb_interface, category: protein, label: Protein interface, phrase: at protein interfaces},
                                                                {analysis: pdb_interface, category: rna, label: RNA interface, phrase: at RNA interfaces}]}
           - {lead: In predicted interfaces, section: ixs-predicted, rows: [{analysis: predicted_interface, category: pdockq_0.23, label: Predicted interface, phrase: "at the interface (AlphaFold-Multimer models, pDockQ ≥ 0.23)"}]}
@@ -3408,12 +3427,12 @@ website:                  # the look and words of the website (ptmc web); layout
         rows:
           - {analysis: pdb_interface, category: protein, label: Protein interface (PDB), group: Protein contacts, phrase: at a protein interface in PDB structures}
           - {analysis: predicted_interface, category: pdockq_0.23, label: Predicted interface, group: Protein contacts, phrase: at the interface of a predicted complex}
-          - {analysis: crosslink, category: rna_crosslink, group: In living cells, phrase: the residue crosslinked to RNA}
-          - {analysis: crosslink, category: capri_adj_peptide_among_measured, group: In living cells, phrase: inside a CAPRI RNA-bound peptide (among the arginines CAPRI measured)}
-          - {analysis: crosslink, category: pclap_peptide_among_measured, group: In living cells, phrase: inside a pCLAP RNA-binding peptide (among the arginines pCLAP measured)}
-          - {analysis: crosslink, category: rbdmap_peptide_among_measured, group: In living cells, phrase: inside an RBDmap RNA-bound peptide (among the arginines RBDmap measured)}
-          - {analysis: crosslink, category: rbrid_residue_among_measured, group: In living cells, phrase: an RNA-contact residue (RBR-ID) (among the arginines RBR-ID measured)}
-          - {analysis: crosslink, category: dna_crosslink_or_candidate, group: In living cells, phrase: at a DNA crosslink or one of its candidate residues}
+          - {analysis: crosslink, category: rna_crosslink, group: Crosslinks and bound fragments, phrase: the residue crosslinked to RNA}
+          - {analysis: crosslink, category: capri_adj_peptide_among_measured, group: Crosslinks and bound fragments, phrase: next to a CAPRI RNA crosslink (among the arginines CAPRI measured)}
+          - {analysis: crosslink, category: pclap_peptide_among_measured, group: Crosslinks and bound fragments, phrase: inside a pCLAP RNA-bound fragment (among the arginines pCLAP measured)}
+          - {analysis: crosslink, category: rbdmap_peptide_among_measured, group: Crosslinks and bound fragments, phrase: inside an RBDmap RNA-bound fragment (among the arginines RBDmap measured)}
+          - {analysis: crosslink, category: rbrid_residue_among_measured, group: Crosslinks and bound fragments, phrase: an RNA-contact peptide (RBR-ID) (among the arginines RBR-ID measured)}
+          - {analysis: crosslink, category: dna_crosslink_or_candidate, group: Crosslinks and bound fragments, phrase: at a DNA crosslink or one of its candidate residues}
       groups:
         - name: Summary
           sections:
@@ -3532,30 +3551,30 @@ website:                  # the look and words of the website (ptmc web); layout
               blocks:
                 - kind: forest
                   rows:
-                    - {analysis: crosslink, category: rna_crosslink, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: rna_crosslink_single_residue, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: rna_crosslink_outside_rg, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: rna_crosslink_within_3, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: rbdmap_fragment, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: rbdmap_fragment_outside_rg, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: rbdmap_peptide_among_measured, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: capri_adj_peptide, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: capri_adj_peptide_outside_rg, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: capri_adj_peptide_among_measured, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: capri_xl_peptide, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: capri_xl_peptide_outside_rg, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: pclap_lysc_region, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: pclap_lysc_region_outside_rg, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: pclap_peptide, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: pclap_peptide_among_measured, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: rbrid_residue, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: rbrid_residue_outside_rg, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: rbrid_residue_among_measured, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: rbrid_residue_published_rule, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: rbrid_region, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: dna_crosslink, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: dna_crosslink_or_candidate, group: "In cells: crosslinking mass spectrometry"}
-                    - {analysis: crosslink, category: dna_crosslinked_peptide, group: "In cells: crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: rna_crosslink, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: rna_crosslink_single_residue, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: rna_crosslink_outside_rg, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: rna_crosslink_within_3, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: rbdmap_fragment, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: rbdmap_fragment_outside_rg, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: rbdmap_peptide_among_measured, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: capri_adj_peptide, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: capri_adj_peptide_outside_rg, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: capri_adj_peptide_among_measured, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: capri_xl_peptide, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: capri_xl_peptide_outside_rg, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: pclap_lysc_region, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: pclap_lysc_region_outside_rg, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: pclap_peptide, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: pclap_peptide_among_measured, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: rbrid_residue, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: rbrid_residue_outside_rg, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: rbrid_residue_among_measured, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: rbrid_residue_published_rule, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: rbrid_region, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: dna_crosslink, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: dna_crosslink_or_candidate, group: "Crosslinking mass spectrometry"}
+                    - {analysis: crosslink, category: dna_crosslinked_peptide, group: "Crosslinking mass spectrometry"}
                     - {analysis: pdb_interface, category: rna, label: At an RNA interface (PDBe-KB), group: "In structures: PDB"}
                     - {analysis: pdb_interface, category: dna, label: At a DNA interface (PDBe-KB), group: "In structures: PDB"}
                     - {analysis: nucleic_acid_distance, category: rna_within_4a, label: Side chain within 4 Å of RNA, group: "In structures: PDB"}
@@ -3591,7 +3610,7 @@ website:                  # the look and words of the website (ptmc web); layout
                   series: [rna_crosslink, rbdmap_fragment, capri_adj_peptide, capri_xl_peptide, pclap_peptide, rbrid_residue]
                   x: {within_0_residues: 0, within_3_residues: 3, within_5_residues: 5, within_10_residues: 10, within_20_residues: 20}
                   x_label: within this many residues of the evidence (aa)
-                  sentence: {residue: rna_crosslink, inside: inside RNA-bound peptides}
+                  sentence: {residue: rna_crosslink, inside: inside RNA-bound fragments or peptides}
                   fold: Show by distance
                 - {kind: table, table: interactions, title: The crosslinks and RNA-bound peptides at each site, chips: kind, columns: [accession, kind, sequence, study, dataset], limit: 25,
                    peptides: true, labels: {accession: Site}, download: Download all (TSV),

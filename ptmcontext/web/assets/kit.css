@@ -12656,3 +12656,78 @@ details.controls[open] > summary::before {
 .ix-sets tr.ix-focus > td {
   background: var(--surface-2, rgba(128, 128, 128, 0.12));
 }
+
+/* RNA and DNA evidence at a site (kit-nucev.js) */
+.sc-nuc > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+.sc-nuc .nuc-sum {
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+.nuc-head {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0.25rem 0;
+}
+.nuc-fig {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line, #e3e8ea);
+  border-radius: 6px;
+  background: #fff;
+}
+.nuc-fig svg {
+  display: block;
+  width: 100%;
+  min-width: 520px;
+  height: auto;
+}
+.nuc-site {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 0.95rem;
+}
+.nuc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  margin: 0.5rem 0;
+}
+.nuc-table th,
+.nuc-table td {
+  text-align: left;
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid var(--line, #e3e8ea);
+  vertical-align: top;
+}
+.nuc-table th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.nuc-table .nuc-y {
+  font-weight: 700;
+}
+.nuc-table .nuc-n {
+  color: var(--muted, #5b6770);
+}
+.nuc-table td:nth-child(2) {
+  white-space: nowrap;
+}
+.sc-nuc .tbl-wrap {
+  overflow-x: auto;
+}
+.nuc-table {
+  min-width: 520px;
+}
+.nuc-table {
+  min-width: 700px;
+}
+.nuc-table td:first-child {
+  min-width: 11rem;
+}
+.nuc-table td:nth-child(4) {
+  min-width: 8rem;
+}
