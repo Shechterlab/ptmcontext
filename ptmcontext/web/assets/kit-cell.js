@@ -3991,7 +3991,7 @@
       `<div class="card-body cell-page"><p class="cell-lead">${lead(regs, up, scoped, false)}</p>` +
       (HAS_PCT ? `<div class="cell-viewbar">${viewSwitch()}</div>` : '') +
       (pctOn()
-        ? `<p class="small">${esc(C.intro || '')} ${esc(keyWords())}${selNote}</p>`
+        ? `<p class="small">${esc(C.intro || '')}${selNote}</p>`
         : `<p class="small">${esc(C.intro || '')} Red: ${esc(who(scoped))} are more likely to be found there than ${esc(alike)}. Slate: ` +
           `less likely. Gray: no difference.${selNote}</p>`) +
       colourKey() +
@@ -4049,9 +4049,11 @@
               (m) => `<a href="${esc(K.link('method', 'q-' + m.regions))}">${esc(DS(m.regions).name)}</a>`
             ).join(', ')}`
           : ''
-      }. ${esc(testWords('fold'))}</p>` +
+      }. ${esc(testWords('fold'))} Gray: no difference, the maps disagree, fewer than ${READ.min_maps} maps agree, or too few proteins.</p>` +
       (HAS_PCT
-        ? `<p>The percent view colors each part by the share of its proteins that carry a ${esc(W.mark)}. ${esc(testWords('percent'))}</p><p>${esc(evidenceChoice())}</p>`
+        ? `<p>The percent view colors each part by the share of its proteins that carry a ${esc(W.mark)}. ${esc(testWords('percent'))}</p><p>${esc(
+            `In the average view, the effect is Cohen's h of a part's share with a ${W.mark} from the share among all mapped proteins; about 0.2 is small, 0.5 medium, 0.8 large. Filled where q ≤ ${Q_MAX} and |effect| ≥ ${MIN_H}; outlined where significant but smaller; hatched where not significant.`
+          )} ${esc(evidenceChoice())}</p>`
         : '') +
       (`<p>Each grid row is mapped to a compartment of each map and to the part of the ` +
         `drawings it colors. A selection is tested again in the browser, map by map, the same way${

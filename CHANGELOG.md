@@ -1,4 +1,5 @@
 ## Unreleased
+- Localization: the statistics of the introduction moved to Methods; the color key stays.
 - RNA and DNA contact: the table and figure also show PDB contacts of residues within 5 aa of the site, each with its residue and entry.
 - Localization of one protein: compartment names no longer run past the edge of the map.
 - Interactions: the grid of proteins with shared partners has a key on the page: what each number counts and what the outline means.

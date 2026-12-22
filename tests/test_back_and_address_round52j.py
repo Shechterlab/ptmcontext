@@ -69,3 +69,11 @@ def test_the_site_card_remembers_the_blocks_the_reader_opened_not_those_the_page
 def test_the_small_charts_keep_their_grid_lines():
     assert '<line class="gl"' in _src('kit-tile.js')
     assert '.fr-track .gl {' in (ASSETS / 'kit.css').read_text()
+
+
+def test_localization_opens_with_its_maps_and_keeps_the_statistics_in_methods():
+    js = _src('kit-cell.js')
+    assert "${esc(C.intro || '')}${selNote}</p>`" in js
+    methods = js[js.index('K.methods.push({') :]
+    assert "the effect is Cohen's h of a part's share" in methods and 'evidenceChoice()' in methods
+    assert 'F.note?.() || `${keyWords()} ${testWords()}`' in js  # a downloaded figure still carries the full note
