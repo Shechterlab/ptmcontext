@@ -4,6 +4,7 @@
    built with it); data without it falls back to the list's own order. A module of the site kit:
    K.cols.cls(name), K.cols.attr(name), K.cols.protein(name): the place, or -1 for a name the site does not have;
    K.cols.markClass(m, name), K.cols.markAttr(m, name): a mark's value, or undefined for a name the site does not have;
+   K.cols.markVals(m, name): a mark's values of an attribute as a list (a category is one value; none, or an unknown name, is []);
    K.cols.field(p, name): a field of a row of D.proteins (accession, gene, name, length, marks, candidates, entry). */
 (window.PTMC_MODULES ||= []).push((K) => {
   'use strict';
@@ -27,6 +28,13 @@
     markAttr: (m, name) => {
       const i = attr(name);
       return i < 0 ? undefined : m[3]?.[i];
+    },
+    markVals: (m, name) => {
+      const s = (D.attribute_specs || {})[name];
+      if (!s) return [];
+      const i = attr(name),
+        v = String((i < 0 ? undefined : m[3]?.[i]) ?? '');
+      return v === '' ? [] : s.kind === 'list' ? v.split(s.separator || '; ') : [v];
     },
     field: (p, name) => {
       const i = protein(name);

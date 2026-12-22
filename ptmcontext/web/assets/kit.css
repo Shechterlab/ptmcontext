@@ -346,10 +346,7 @@ select {
   gap: 0.75rem 1.5rem;
   flex-wrap: wrap;
 }
-.brand h1 {
-  font-size: clamp(1.7rem, 1.2rem + 2vw, 2.6rem);
-  line-height: 1.15;
-}
+
 .brand h1 a {
   color: inherit;
   text-decoration: none;
@@ -434,7 +431,6 @@ select {
   line-height: 1.45;
   color: rgba(255, 255, 255, 0.82);
 }
-.lede-cite,
 .lede-note {
   font-size: 0.8rem;
   line-height: 1.45;
@@ -447,27 +443,7 @@ select {
 .lede a:hover {
   color: var(--accent-soft);
 }
-.doi-badge {
-  display: inline-flex;
-  vertical-align: 0.05em;
-  border-radius: 3px;
-  overflow: hidden;
-  font-size: 0.75rem;
-  line-height: 1.6;
-  white-space: nowrap;
-  text-decoration: none;
-}
-.doi-badge span {
-  padding: 0 0.4rem;
-  color: #fff;
-}
-.doi-badge span:first-child {
-  background: #555;
-  font-weight: 600;
-}
-.doi-badge span:last-child {
-  background: #1d6fb8;
-}
+
 .hero-stats {
   display: flex;
   flex-wrap: wrap;
@@ -785,16 +761,7 @@ main.wrap {
   color: var(--muted);
   font-weight: 500;
 }
-.axis-note {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 7.5rem 4.3rem;
-  gap: 0.6rem;
-  font-size: 0.75rem;
-  color: var(--muted);
-}
-.axis-note span:nth-child(2) {
-  text-align: center;
-}
+
 .empty {
   color: var(--muted);
   padding: 2rem 0;
@@ -956,8 +923,7 @@ footer.site .wrap {
   .brand-links {
     display: none;
   }
-  .drow,
-  .axis-note {
+  .drow {
     grid-template-columns: minmax(0, 1fr) 5.5rem 3.9rem;
   }
 }
@@ -1007,15 +973,6 @@ footer.site .wrap {
   background: var(--wash);
   border-radius: 4px;
 }
-.axis-note svg {
-  width: 100%;
-  height: 14px;
-  overflow: visible;
-}
-.axis-note text {
-  fill: var(--muted);
-  font-size: 12px;
-}
 
 /* downloads: the same four on every card; each file carries its citation and provenance */
 .exp {
@@ -1045,11 +1002,7 @@ footer.site .wrap {
   opacity: 0.6;
   cursor: progress;
 }
-.exp-doc {
-  margin-left: auto;
-  font-size: 0.78rem;
-  color: var(--muted);
-}
+
 #cite ul {
   margin: 0.2rem 0 0.6rem;
   padding-left: 1.2rem;
@@ -1091,18 +1044,7 @@ footer.site .wrap {
   font-size: 0.85rem;
   justify-self: start;
 }
-.hub-legend {
-  margin: 0 0 0.8rem;
-  font-size: 0.85rem;
-  color: var(--muted);
-  max-width: 64rem;
-}
-.hub-legend .how-text {
-  display: block;
-  margin-top: 0.35rem;
-  color: var(--ink-2);
-  line-height: 1.5;
-}
+
 .am {
   display: inline-block;
   width: 1.05em;
@@ -1119,30 +1061,14 @@ footer.site .wrap {
 .am.ns {
   color: var(--muted);
 }
-.hub-legend .am {
-  margin-left: 0.4rem;
-}
-.hub-legend .am:first-child {
-  margin-left: 0;
-}
-.hub-head,
+
 details.score > summary {
   display: grid;
   grid-template-columns: 1.4rem minmax(0, 1.35fr) minmax(9rem, 13rem) minmax(0, 1.25fr) 1.2rem;
   gap: 0.9rem;
   align-items: center;
 }
-.hub-head {
-  padding: 0 1rem 0.35rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.hub-head > span:first-child {
-  grid-column: 1 / 3;
-}
+
 .hub {
   display: grid;
   gap: 0.5rem;
@@ -1307,9 +1233,6 @@ details.score[open] .go {
   margin: 0.2rem 0 0;
 }
 @media (max-width: 52rem) {
-  .hub-head {
-    display: none;
-  }
   details.score > summary {
     grid-template-columns: 1.4rem minmax(0, 1fr) 1.2rem;
     grid-template-areas: 'pm tq go' '. glance .' '. ans .';
@@ -1342,31 +1265,9 @@ details.score[open] .go {
   text-transform: uppercase;
   color: var(--muted);
 }
-.hub-head + .sec-label {
-  margin-top: 0.2rem;
-}
-.scope-all {
-  font-size: 0.82rem;
-}
 
 /* ---- Proteins and a protein's page ---- */
-.ptbl tbody tr {
-  cursor: pointer;
-}
-.crumb {
-  margin: 0 0 0.4rem;
-  font-size: 0.85rem;
-}
-.prot-head h2 {
-  font-size: clamp(1.4rem, 1.1rem + 1.2vw, 2rem);
-}
-.prot-head h2 small {
-  font-family: var(--font-body);
-  font-weight: 400;
-  font-size: 0.55em;
-  color: var(--muted);
-  margin-left: 0.35rem;
-}
+
 .prot-head p {
   margin: 0.25rem 0 1rem;
   font-size: 0.88rem;
@@ -1465,11 +1366,7 @@ details.score.small > summary {
 details.score.small .tq .t {
   font-size: 0.95rem;
 }
-.live-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
-  gap: 0 1rem;
-}
+
 .live p {
   margin: 0.2rem 0 0.5rem;
   font-size: 0.9rem;
@@ -1486,15 +1383,7 @@ details.score.small .tq .t {
   gap: 0.4rem 0.6rem;
   margin: 0.1rem 0 0.5rem;
 }
-.af3d {
-  position: relative;
-  width: 100%;
-  height: 26rem;
-  border: 1px solid var(--line);
-  border-radius: 0.6rem;
-  overflow: hidden;
-  background: #fff;
-}
+
 @media (max-width: 52rem) {
   details.score.small > summary {
     grid-template-columns: 1.4rem minmax(0, 1fr) 1.2rem;
@@ -1601,11 +1490,7 @@ body.rail-open .rail-scrim {
 .rail-body {
   padding: 0.6rem 0.9rem 1rem;
 }
-.rail-note {
-  font-size: 0.82rem;
-  color: var(--muted);
-  margin: 0.5rem 0 0.6rem;
-}
+
 .rail-sel {
   font-size: 0.84rem;
   display: flex;
@@ -1724,9 +1609,7 @@ body.rail-open .rail-scrim {
   opacity: 0.45;
   border-style: dashed;
 }
-.fchip.zero:hover {
-  opacity: 0.8;
-}
+
 .fctl select {
   width: 100%;
   padding: 0.3rem 0.4rem;
@@ -1994,10 +1877,7 @@ body.has-selection .tabs {
   font-size: 0.86rem;
   min-height: 1.6rem;
 }
-.trow .lab {
-  line-height: 1.2;
-  overflow-wrap: break-word; /* a break at a space or hyphen; a word only when it is longer than the column */
-}
+
 .trow svg {
   width: 100%;
   height: 1.5rem;
@@ -2433,20 +2313,7 @@ body.has-selection .tabs {
 .site-card h3 {
   font-size: 1.3rem;
 }
-.deflist {
-  display: grid;
-  grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr);
-  gap: 0.3rem 1rem;
-  margin: 0.6rem 0 0;
-  font-size: 0.9rem;
-}
-.deflist dt {
-  color: var(--muted);
-}
-.deflist dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
+
 .state-pill {
   display: inline-block;
   font-family: var(--font-body);
@@ -2664,10 +2531,7 @@ html[data-density='compact'] .stbl .state-pill .sp-x {
   margin-right: 0.25rem;
   overflow: visible;
 }
-.map-legend .lg-break {
-  flex-basis: 100%;
-  height: 0;
-}
+
 .map-ctl .map-size {
   font-size: 0.8rem;
   color: var(--muted);
@@ -2691,13 +2555,7 @@ html[data-density='compact'] .stbl .state-pill .sp-x {
     max-height: 70vh;
     overflow: auto;
   }
-  .deflist {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.1rem;
-  }
-  .deflist dt {
-    margin-top: 0.4rem;
-  }
+
   .pfold .card-head {
     flex-wrap: wrap;
   }
@@ -2766,67 +2624,11 @@ html[data-density='compact'] .stbl .state-pill .sp-x {
   min-height: 80vh;
 } /* the page is drawn by script: the footer waits below the fold instead of jumping down when it fills */
 
-/* comparisons (kit-compare.js) */
-.cmp-sides {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 0.8rem;
-  margin: 0.6rem 0;
-}
-.cmp-side {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  padding: 0.7rem 0.9rem;
-}
-.cmp-tag {
-  display: inline-block;
-  min-width: 1.4rem;
-  text-align: center;
-  border-radius: 4px;
-  font-weight: 700;
-  color: #fff;
-  margin-right: 0.3rem;
-}
-.cmp-a {
-  background: #2a78d6;
-}
-.cmp-b {
-  background: #a23b12;
-}
-.cmp-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-  gap: 0.8rem;
-}
-.cmp-tbl td.num .val {
-  font-weight: 700;
-}
-.cmp-tbl .val.more {
-  color: var(--more);
-}
-.cmp-tbl .val.less {
-  color: var(--less);
-}
-.cmp-tbl .val.ns,
-.cmp-tbl .val.same {
-  color: var(--muted);
-}
-.cmp-tbl tr.pick {
-  cursor: pointer;
-}
-.cmp-tbl tr.pick:hover td {
-  background: var(--hover, rgba(0, 0, 0, 0.03));
-}
 .steps {
   margin: 0.4rem 0 0.8rem 1.2rem;
 }
 
 /* protein page: kinds of protein, regions, sequence */
-.kinds-head {
-  margin: 0.9rem 0 0.2rem;
-  font-size: 1rem;
-}
 .kinds-note {
   margin: 0 0 0.6rem;
 }
@@ -2888,9 +2690,7 @@ a.chip:hover {
 .kinds .tile.kind {
   margin: 0;
 }
-.fr-row.in-set .fr-lab {
-  font-weight: 650;
-}
+
 .kinds-none {
   margin: 0.6rem 0 0;
 }
@@ -2950,9 +2750,7 @@ pre.seq {
   border-radius: 4px;
   margin: 0.5rem 0;
 }
-.sec-label.caveat {
-  color: var(--muted);
-}
+
 .trow.share {
   grid-template-columns: minmax(0, 1fr) 4.4rem 5.4rem;
 }
@@ -3055,20 +2853,7 @@ pre.seq {
   display: block;
   margin-top: 0.15rem;
 }
-.toc a.sub-page {
-  padding-left: 1rem;
-}
-.fact-more {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  max-width: 18rem;
-  margin-top: 0.2rem;
-  font-size: 0.76rem;
-  line-height: 1.35;
-  color: var(--muted);
-}
+
 /* the IDRs page (kit-idrs.js): the diagram of states, the regions compared, κ, and every IDR */
 .idr-card {
   scroll-margin-top: calc(var(--sticky-h, var(--toolbar-h, 0px)) + 0.75rem);
@@ -3536,18 +3321,7 @@ a.exp-btn {
   height: 0.55rem;
   border-radius: 2px;
 }
-.sw.bar.more {
-  background: var(--more);
-}
-.sw.bar.less {
-  background: var(--less);
-}
-.sw.bar.same {
-  background: var(--same);
-}
-.sw.bar.ns {
-  border: 1.3px solid var(--muted);
-}
+
 .sw.ci {
   width: 1rem;
   height: 0.45rem;
@@ -4947,11 +4721,7 @@ html.pdf-export .map-ctl {
 .sites-tbl .win {
   font-size: 0.8rem;
 }
-.sites-tbl td,
-.sites-tbl th {
-  padding-left: 0.5rem;
-  padding-right: 0.5rem;
-}
+
 .t-card .tbl th {
   white-space: normal;
   vertical-align: bottom;
@@ -5396,9 +5166,7 @@ kbd {
 .help-doc section {
   scroll-margin-top: calc(var(--sticky-h, var(--toolbar-h, 0px)) + 1rem);
 }
-.help-doc .help-starts {
-  margin: 0.5rem 0;
-}
+
 .key-list {
   list-style: none;
   padding: 0;
@@ -5629,209 +5397,6 @@ th[data-sort] {
   margin-bottom: 0.6rem;
 }
 
-/* ---- the entry pictures (kit-glance.js, and the landing page's cards): series colors follow the class, text stays in ink ---- */
-:root {
-  --s1: #2a78d6;
-  --s2: #eb6834;
-  --s3: #1baf7a;
-  --gl-dom: #6b7a82;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --s1: #3987e5;
-    --s2: #d95926;
-    --s3: #199e70;
-    --gl-dom: #93a8b0;
-  }
-}
-:root[data-theme='dark'] {
-  --s1: #3987e5;
-  --s2: #d95926;
-  --s3: #199e70;
-  --gl-dom: #93a8b0;
-}
-.gl {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 1rem 2rem;
-  margin: 0.7rem 0 0.2rem;
-  align-items: start;
-}
-.gl-col {
-  display: grid;
-  gap: 0.9rem;
-  align-content: start;
-  min-width: 0;
-}
-.gl-lead {
-  margin: 0 0 0.35rem;
-  color: var(--ink-2);
-}
-.gl-big {
-  font-family: var(--serif, inherit);
-  font-size: 2rem;
-  line-height: 1;
-  color: var(--ink);
-  font-weight: 700;
-  margin-right: 0.2rem;
-}
-.gl-bar {
-  display: flex;
-  gap: 2px;
-  height: 10px;
-}
-.gl-seg {
-  display: block;
-  min-width: 2px;
-  border-radius: 3px;
-}
-.gl-seg.s1,
-.gl-sw.s1 {
-  background: var(--s1);
-}
-.gl-seg.s2,
-.gl-sw.s2 {
-  background: var(--s2);
-}
-.gl-seg.s3,
-.gl-sw.s3 {
-  background: var(--s3);
-}
-.gl-seg.s0,
-.gl-sw.s0 {
-  background: var(--same);
-}
-.gl-sw.dom {
-  background: transparent;
-  border: 1.5px solid var(--gl-dom);
-}
-.gl-sw.mk {
-  background: var(--accent);
-  width: 4px;
-  border-radius: 2px;
-}
-.gl-legend {
-  list-style: none;
-  margin: 0.4rem 0 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.2rem 1rem;
-  font-size: 0.85rem;
-  color: var(--ink-2);
-}
-.gl-legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-.gl-sw {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  flex: none;
-}
-.gl-legend b {
-  font-weight: 600;
-  color: var(--ink);
-}
-.gl-finds {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.15rem;
-}
-.gl-finds a {
-  display: grid;
-  grid-template-columns: minmax(7rem, 14rem) minmax(5rem, 1fr) 6.5rem 6rem;
-  gap: 0.2rem 0.7rem;
-  align-items: center;
-  min-height: 32px;
-  color: var(--ink);
-  text-decoration: none;
-  padding: 0.1rem 0.3rem;
-  border-radius: 0.4rem;
-}
-.gl-finds a:hover {
-  background: var(--wash);
-}
-.gl-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.gl-axis {
-  position: relative;
-  height: 8px;
-  background: linear-gradient(var(--line-strong), var(--line-strong)) center / 1px 100% no-repeat;
-}
-.gl-fill {
-  position: absolute;
-  top: 1px;
-  height: 6px;
-  border-radius: 3px;
-}
-.gl-fill.more {
-  background: var(--more);
-}
-.gl-fill.less {
-  background: var(--less);
-}
-.gl-val {
-  font-weight: 600;
-  white-space: nowrap;
-}
-.gl-q {
-  color: var(--muted);
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-.gl-prot {
-  min-width: 0;
-}
-.gl-map {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 400 / 44;
-}
-.gl-dis {
-  fill: var(--s1);
-}
-.gl-dom {
-  fill: none;
-  stroke: var(--gl-dom);
-  stroke-width: 1.2;
-}
-.gl-mk {
-  stroke: var(--accent);
-  stroke-width: 1.4;
-}
-.gl-mkc {
-  fill: var(--accent);
-}
-@media (max-width: 900px) {
-  .gl {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 560px) {
-  .gl-finds a {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .gl-name {
-    grid-column: 1 / -1;
-  }
-  .gl-axis {
-    grid-column: 1 / 2;
-  }
-  .gl-q {
-    display: none;
-  }
-}
-
 /* ==== UI pass: one type scale, one legend, one auto-fit grid, tap targets (these rules come last on purpose) ============ */
 /* headings: page 30, section 22, card 17 */
 .brand h1 {
@@ -5887,9 +5452,7 @@ details.score.small .tq .t,
 .qq,
 .ans .an,
 .taxis,
-.axis-note,
 .qkey,
-.gl-q,
 .tag,
 .src,
 .sel-and,
@@ -5899,18 +5462,13 @@ details.score.small .tq .t,
 .badge {
   font-size: max(var(--fs-cap), 0.75rem);
 }
-.ans {
-  font-size: 0.875rem;
-  color: var(--ink);
-}
+
 .ans b,
 .ans .big {
   color: var(--ink);
 }
-.lede-cite,
 .lede-note,
 .brand-mark small,
-.doi-badge,
 .stat span {
   font-size: var(--fs-cap);
 }
@@ -5918,11 +5476,9 @@ details.score.small .tq .t,
 /* ---- one legend component: dots, 13px, the same on every page --------------------------------------------------------- */
 .key,
 .qkey,
-.gl-legend,
 .key-list,
 .legend,
-.cell-keys,
-.hub-legend {
+.cell-keys {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -5941,7 +5497,6 @@ details.score.small .tq .t,
 }
 .key > span,
 .qkey > span,
-.gl-legend li,
 .key-list li,
 .legend > span,
 .cell-key {
@@ -5950,7 +5505,6 @@ details.score.small .tq .t,
   gap: 0.4rem;
 }
 .kd,
-.gl-sw,
 .sw.bar,
 .legend i,
 .cg-k {
@@ -5962,16 +5516,7 @@ details.score.small .tq .t,
   margin: 0;
   vertical-align: middle;
 }
-.gl-sw.mk {
-  width: 3px;
-  height: 0.8rem;
-  border-radius: 1px;
-}
-.gl-sw.dom {
-  width: 0.85rem;
-  height: 0.6rem;
-  border-radius: 3px;
-}
+
 .sw.bar.more {
   background: var(--more);
 }
@@ -6038,23 +5583,6 @@ details.score.small .tq .t,
 .trow.share + .taxis {
   grid-template-columns: minmax(7rem, 38%) minmax(0, 1fr) 5.4rem;
 }
-.gl-ax a,
-.gl-ax {
-  display: grid;
-  grid-template-columns: minmax(7rem, 14rem) minmax(5rem, 1fr) 6.5rem 6rem;
-  gap: 0.2rem 0.7rem;
-  font-size: var(--fs-cap);
-  color: var(--muted);
-}
-.gl-ax .gl-axcap {
-  display: flex;
-  justify-content: space-between;
-  border-top: 1px solid var(--line);
-}
-.gl-ax .gl-axcap b {
-  color: var(--ink-2);
-  font-weight: 600;
-}
 
 /* ---- the tile flow: a grid of cards at least 340px wide (about three across on a desktop, one on a phone); a count
    card (bars, a long axis) takes two columns where there are three; tiles keep their height ------------------------- */
@@ -6064,21 +5592,12 @@ details.score.small .tq .t,
   align-items: start;
   gap: 1rem;
 }
-.grid-auto {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 1rem;
-}
+
 .tiles > * {
   min-width: 0;
   max-width: 34rem;
 }
-.grid-auto > * {
-  flex: 1 1 min(var(--grid-min, 17rem), 100%);
-  max-width: 46rem;
-  min-width: 0;
-}
+
 @media (min-width: 60rem) {
   .tiles > .cnt-card {
     grid-column: span 2;
@@ -6368,15 +5887,6 @@ table.tbl td .zero {
   opacity: 1;
 }
 
-/* ---- random proteins on the Overview ---------------------------------------------------------------------------------------- */
-.rand-card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  padding: 0.6rem 1rem 0.8rem;
-  margin-bottom: 1.2rem;
-}
 .rand-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -6423,15 +5933,6 @@ table.tbl td .zero {
 @media (max-width: 640px) {
   .links-list {
     justify-content: flex-start;
-  }
-}
-@media (max-width: 560px) {
-  .gl-ax,
-  .gl-card-finds .gl-ax {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .gl-ax > span:not(.gl-axcap) {
-    display: none;
   }
 }
 
@@ -7044,23 +6545,7 @@ a[href^='http']:hover::after {
   color: var(--accent);
   text-decoration: underline;
 }
-.pick-hint {
-  margin: 0.6rem 0 0.2rem;
-  padding: 0.45rem 0.7rem;
-  border-left: 3px solid var(--accent);
-  background: var(--wash);
-  border-radius: 4px;
-  font-size: 0.88rem;
-}
-.pick-hint .linkish {
-  margin-left: 0.4rem;
-}
-.tab-hint {
-  margin: -0.3rem 0 0.7rem;
-  color: var(--muted);
-  font-size: 0.92rem;
-  max-width: 62rem;
-}
+
 .cell-tile-fig {
   margin: 0.2rem 0 0.4rem;
 }
@@ -7084,13 +6569,7 @@ a[href^='http']:hover::after {
 .scope .filter-btn .badge {
   margin-left: 0.15rem;
 }
-.rail-what {
-  font-size: 0.84rem;
-  color: var(--ink-2);
-}
-.rail-what .muted {
-  color: var(--muted);
-}
+
 .fgroup .gcount {
   margin-left: auto;
   font-size: 0.74rem;
@@ -7267,14 +6746,6 @@ abbr.gloss {
   text-decoration: underline dotted var(--muted);
   text-underline-offset: 2px;
   cursor: help;
-}
-.gloss-line {
-  color: var(--ink-2);
-  font-size: 0.9rem;
-}
-.gl-base {
-  margin: 0.3rem 0 0;
-  font-size: 0.8rem;
 }
 
 /* ---- density: compact rows (the default, one line each) or comfortable (wrapped), the toggle beside Columns ------- */
@@ -7723,44 +7194,12 @@ body.slim .hero .brand {
   flex: 1 1 auto;
 }
 
-/* ---- The first view: one headline, one action (search). The introduction is the big number, one bar and the findings;
-   its example protein is behind "Show an example"; the row hint is one small inline line, shown once. */
-.start-panel .gl {
-  grid-template-columns: minmax(0, 1fr);
-  margin-top: 0.5rem;
-}
-.sp-example {
-  margin: 0.5rem 0 0;
-}
-.sp-example > summary {
-  display: inline-block;
-  cursor: pointer;
-  color: var(--accent-dark);
-  font-size: 0.8125rem;
-  text-decoration: underline;
-  min-height: 24px;
-}
-.sp-example[open] > summary {
-  margin-bottom: 0.4rem;
-}
 .sp-show {
   margin: 0 0 0.6rem;
   text-align: right;
   font-size: 0.85rem;
 }
-.pick-hint {
-  margin: 0.3rem 0 0.4rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  border-radius: 0;
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-.pick-hint b {
-  font-weight: 600;
-  color: var(--ink-2);
-}
+
 .rand-tools {
   margin: 0 0 0.3rem;
   font-size: 0.85rem;
@@ -7768,9 +7207,7 @@ body.slim .hero .brand {
 .rand-rows {
   display: grid;
 }
-.rand-card {
-  display: none;
-}
+
 .l2-fold {
   margin: 0.6rem 0;
 }
@@ -7814,7 +7251,6 @@ body.slim .hero .brand {
 .brand-links summary,
 .rail-fab,
 .hero-intro,
-.scope-all,
 .search-field + .scope {
   font-size: 0.8125rem;
 }
@@ -7837,9 +7273,7 @@ button.tab,
 .stat b {
   font-size: 1.4rem;
 }
-.gl-big {
-  font-size: var(--fs-page);
-}
+
 @media (max-width: 560px) {
   .stat b {
     font-size: 1.15rem;
@@ -7850,7 +7284,6 @@ button.tab,
   font-size: 0.8125rem;
 }
 @media (max-width: 560px) {
-  body:not(.slim) .lede-cite,
   body:not(.slim) .lede-note {
     display: none;
   }
@@ -7909,15 +7342,7 @@ button.tab,
   display: block;
   overflow: visible;
 }
-.fr-track .one {
-  stroke: var(--line-strong);
-  stroke-width: 1;
-}
-.fr-track .ci {
-  stroke: var(--muted);
-  stroke-width: 1.5;
-  opacity: 0.8;
-}
+
 .fr-track .stem {
   stroke-width: 2;
   stroke: var(--same, #8a96a0);
@@ -7977,12 +7402,7 @@ button.tab,
 .fr-q.desc {
   background: transparent;
 }
-.fr-mk {
-  font-style: normal;
-  font-size: 0.72rem;
-  margin-left: 2px;
-  color: var(--muted);
-}
+
 .fr-n {
   color: var(--muted);
   font-size: 0.78rem;
@@ -8006,18 +7426,6 @@ button.tab,
   position: absolute;
   transform: translateX(-50%);
   font-style: normal;
-}
-.fr-ax .fr-nh {
-  grid-column: 4;
-  justify-self: end;
-  white-space: nowrap;
-  font-size: 0.7rem;
-  color: var(--muted);
-}
-.fr-cnote {
-  margin: 0.35rem 0 0;
-  font-size: 0.78rem;
-  color: var(--muted);
 }
 
 /* ---- the pathway view (kit-pathway.js) ---- */
@@ -8196,20 +7604,6 @@ details.sc-vars[open] > summary {
   font-size: 0.92rem;
   color: var(--muted);
 }
-.print-only {
-  display: none;
-}
-@media print {
-  .print-only {
-    display: block;
-    margin: 0 0 0.6rem;
-    font-size: 9pt;
-    color: #333;
-  }
-  .print-only p {
-    margin: 0 0 0.15rem;
-  }
-}
 
 /* ======== phone chrome and navigation: one block, apart from the protein and site page kits ======== */
 /* the less-often bars of a question page: the "less" color, filled (they were drawn pale, like "no difference") */
@@ -8251,11 +7645,7 @@ details.sc-vars[open] > summary {
 .fr-track {
   height: 28px;
 }
-.fr-track .gl {
-  stroke: var(--line);
-  stroke-width: 1;
-  opacity: 0.55;
-}
+
 .fr-track .one {
   stroke: var(--line-strong);
   stroke-width: 1.5;
@@ -8315,9 +7705,7 @@ details.sc-vars[open] > summary {
 .fr-ax .tk {
   margin-top: 0.05rem;
 }
-.fr-cnote {
-  font-size: 0.75rem;
-}
+
 .fr-exp {
   margin-top: 0.5rem;
   display: flex;
@@ -8352,109 +7740,11 @@ details.sc-vars[open] > summary {
   grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
   gap: 0.6rem;
 } /* the classic site card has its own .sc-grid (above) */
-.sc-tile {
-  display: grid;
-  align-content: start;
-  gap: 0.25rem;
-  padding: 0.6rem 0.7rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card, 0.7rem);
-  background: var(--surface);
-  color: var(--ink);
-  text-decoration: none;
-  min-height: 44px;
-  min-width: 0;
-}
-.sc-tile:hover {
-  border-color: var(--accent);
-  box-shadow: var(--shadow-hover);
-}
-.sc-t {
-  font-size: 0.95rem;
-}
-.sc-mini {
-  width: 100%;
-  height: 22px;
-  display: block;
-  overflow: visible;
-}
-.sc-mini .one {
-  stroke: var(--line-strong);
-  stroke-width: 1.5;
-}
-.sc-mini .dot {
-  fill: var(--same, #8a96a0);
-  stroke: var(--surface);
-  stroke-width: 1;
-}
-.sc-mini .dot.more {
-  fill: var(--more);
-}
-.sc-mini .dot.less {
-  fill: var(--less);
-}
-.sc-mini .dot.ns {
-  fill: var(--surface);
-  stroke: var(--same, #8a96a0);
-  stroke-width: 1.4;
-}
-.sc-bars {
-  display: grid;
-  gap: 3px;
-}
-.sc-bars i {
-  display: block;
-  height: 5px;
-  border-radius: 2px;
-  background: var(--brand-ink);
-  opacity: 0.75;
-}
-.sc-f {
-  font-size: 0.8rem;
-  color: var(--ink-2);
-  line-height: 1.3;
-}
-.sc-n {
-  font-size: 0.72rem;
-  color: var(--muted);
-}
-.sc-h {
-  margin: 1rem 0 0.3rem;
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-.sc-pages {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-.sc-pages a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 0.8rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  color: var(--accent-dark);
-  text-decoration: none;
-  font-size: 0.88rem;
-  font-weight: 600;
-}
+
 @media (max-width: 700px) {
   .sc-grid:has(> .sc-tile) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.45rem;
-  }
-  .sc-tile {
-    padding: 0.5rem 0.55rem;
-  }
-  .sc-f {
-    font-size: 0.76rem;
   }
 }
 /* card download menu, card notes behind a disclosure */
@@ -8754,9 +8044,7 @@ details.sc-vars[open] > summary {
   padding-left: 1.1rem;
   font-size: 0.9rem;
 }
-.ctx-dataset-on .pc-own {
-  display: none;
-}
+
 .cv-tile {
   cursor: pointer;
 }
@@ -9032,10 +8320,7 @@ details.sc-vars[open] > summary {
 .tile .trows.fr-rows {
   display: block;
 }
-.tile .fr-ax,
-.tile .fr-row {
-  grid-template-columns: minmax(0, 34%) minmax(0, 1fr) 3.9rem 2.3rem;
-}
+
 .tile .fr-row.pick {
   margin: 0;
 }
@@ -9363,15 +8648,7 @@ html[data-density='compact'] .sites-tbl .src-tags {
   font-size: 0.8rem;
   margin-top: 0.1rem;
 }
-/* the sidebar's Sections: every page, the current one's sections under it in their groups (as the original explorer) */
-.toc.flat a.toc-p {
-  font-weight: 600;
-  font-size: 0.95rem;
-  padding: 0.35rem 0.5rem;
-}
-.toc.flat a.toc-p.on {
-  color: var(--brand-ink);
-}
+
 .toc.flat .toc-secs {
   display: grid;
   gap: 0.05rem;
@@ -11473,7 +10750,6 @@ html[data-density] .sites-tbl .cv {
   [data-xm],
   .tile-dl,
   .tabs,
-  .sel-bar,
   .scope {
     display: none !important;
   }
@@ -11552,37 +10828,7 @@ html[data-density] .sites-tbl .cv {
   color: inherit;
   opacity: 0.8;
 }
-.ov-qs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 8px;
-  max-width: 760px;
-  margin: 8px 0 12px;
-}
-.ov-qbtn {
-  text-align: left;
-  font: inherit;
-  padding: 10px 12px;
-  border: 1px solid var(--fig-axis);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--ink);
-  cursor: pointer;
-  display: grid;
-  gap: 2px;
-}
-.ov-qbtn b {
-  font-size: 0.9rem;
-}
-.ov-qbtn span {
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-.ov-qbtn.on {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
-}
+
 .ov-answer {
   font-size: 1.0625rem;
   line-height: 1.45;
@@ -12476,18 +11722,6 @@ details.controls[open] > summary::before {
   }
 }
 
-/* the Mutations page: one tile per source's table, not a link */
-.mu-src {
-  cursor: default;
-}
-.mu-src-n {
-  margin: 0;
-  font-size: 1.1rem;
-}
-.mu-src-n b {
-  font-family: var(--font-heading);
-  font-size: 1.6rem;
-}
 @media (max-width: 700px) {
   /* the Samples switch (Without / With hypermutated) stays on one line at 390 px */
   .mu-ctl .seg > .seg-l,
@@ -12729,9 +11963,7 @@ details.controls[open] > summary::before {
 .sc-nuc .tbl-wrap {
   overflow-x: auto;
 }
-.nuc-table {
-  min-width: 520px;
-}
+
 .nuc-table {
   min-width: 700px;
 }

@@ -21,11 +21,7 @@
   const ALL = { on: false, q: null };
   const isAll = () => ALL.on && ALL.q === K.S?.q;
   const active = (n) => !!K.sel?.active() && n > 0 && (!K.sel.testable() || n <= MAX);
-  const plain = (h) =>
-    String(h)
-      .replace(/<[^>]*>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+  const plain = K.plain;
   // a section whose `once` key was shown on an earlier site is not shown again (a protein's own line, per protein)
   function siteHtml(s, seen, n, row) {
     const secs = (s.sections || []).filter((x) => {

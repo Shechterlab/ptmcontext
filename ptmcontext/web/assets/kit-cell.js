@@ -2469,7 +2469,7 @@
         `<line class="${k ? 'cb-grid' : 'cb-one'}" x1="${X(k)}" x2="${X(k)}" y1="${top - 4}" y2="${top + rows.length * RH}"/>` +
         (k % (ext > 3 ? 2 : 1) === 0
           ? `<text class="cg-m" ` +
-            `x="${X(k)}" y="${top + rows.length * RH + 13}" text-anchor="middle">${2 ** k >= 1 ? 2 ** k : '1/' + 2 ** -k}×</text>`
+            `x="${X(k)}" y="${top + rows.length * RH + 13}" text-anchor="middle">${K.foldLab(k)}</text>`
           : '');
     rows.forEach((r, i) => {
       const y = top + i * RH,

@@ -24,10 +24,7 @@
   const $ = (s, r = document) => r.querySelector(s),
     $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const isDark = () => {
-    const t = document.documentElement.dataset.theme;
-    return t === 'dark' || (t !== 'light' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches);
-  };
+  const isDark = K.isDark;
   const store = {
     get: (k, d) => {
       try {
@@ -266,7 +263,7 @@
       ? (x.charAt(0) + x.slice(1).toLowerCase()).replace(/\b(rna|dna)\b/gi, (w) => w.toUpperCase())
       : x;
   };
-  const shorten = (s, n) => (String(s).length > n ? String(s).slice(0, n - 1) + '…' : String(s));
+  const shorten = K.clip;
   const KIND_WORD = { rna: 'RNA', dna: 'DNA', protein: 'Protein', self: 'Self', hybrid: 'RNA–DNA', other: 'Other' };
 
   // ---- the view's settings, remembered in this browser ----------------------------------------------------------------

@@ -150,6 +150,8 @@
   let PD = null,
     failed = false,
     loading = null;
+  // K.partnersFile(): the parsed data/partners.json (the page's inline copy, else the file; null when it is missing), read once
+  // for every module that needs it (kit-pnet.js reads the classes from it)
   const inlined = (() => {
     try {
       const el = document.getElementById('partners-data');
@@ -158,9 +160,12 @@
       return null;
     }
   })();
+  let file = null;
+  K.partnersFile = () =>
+    (file ||= inlined ? Promise.resolve(inlined) : fetch('data/partners.json').then((r) => (r.ok ? r.json() : null)));
   const loadPartners = () =>
-    (loading ||= (inlined ? Promise.resolve(inlined) : fetch('data/partners.json'))
-      .then((r) => (r?.genes ? r : r?.ok ? r.json() : null))
+    (loading ||= K.partnersFile()
+      .then((d) => (d?.genes ? d : null))
       .then(
         (d) => {
           PD = d;

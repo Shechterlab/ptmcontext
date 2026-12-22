@@ -17,7 +17,8 @@ def test_few_layout_folds_sections_and_links_chips_to_them():
 global.window = {{}}; global.document = {{ createElement: () => ({{}}), head: {{ appendChild: () => {{}} }} }};
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}})[c]);
 let on = true, testable = true;
-const K = {{ esc, int: String, W: {{ marks: 'sites' }}, sel: {{ active: () => on, testable: () => testable }},
+const plain = h => String(h ?? '').replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim();
+const K = {{ esc, plain, int: String, W: {{ marks: 'sites' }}, sel: {{ active: () => on, testable: () => testable }},
   fold: (id, t, sum, body, open) => `<details id="${{id}}"${{open ? ' open' : ''}}><h3>${{t}}</h3><i>${{sum}}</i>${{body}}</details>` }};
 eval(require('fs').readFileSync({json.dumps(str(ASSETS / 'kit-few.js'))}, 'utf8')); window.PTMC_MODULES.forEach(m => m(K));
 const one = (more) => K.few.html({{ title: 'T', note: 'N', more, sites: [{{ key: 'a/1', head: 'HEAD',

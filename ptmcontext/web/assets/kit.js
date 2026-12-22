@@ -3736,7 +3736,6 @@
     return M_PARTS.some(([k]) => k === a) ? a : partOf('m-' + a);
   };
   K.methodPart = () => partOfArg(S.arg);
-  K.methodPartOf = partOf;
   const methodMenu = () =>
     `<nav class="msub" aria-label="Methods">` +
     M_PARTS.map(
@@ -4427,6 +4426,8 @@
   const selText = () => (selOn() && K.sel.data() && !smallSel() ? K.sel.describe() || 'selection' : 'whole dataset');
   const TAIL_HEAD = ['data_version', 'selection'];
   // the version of the data (the release the explorer reads), not of the app
+  // tsvCell: a value as one cell of a TSV (a tab or line break in it becomes a space; none is empty)
+  const tsvCell = (v) => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
   const tail = () => [(D.dataset && D.dataset.version) || CIT.version || '', selText()];
   function cardTsv(aid, m) {
     const a = A[aid];
@@ -4729,6 +4730,22 @@
     }
     return t.slice(0, lo).trimEnd() + '…';
   }
+  // shared small helpers (K.foldLab, K.clip, K.plain, K.isDark), for every module
+  // foldLab: the axis label of a fold change 2 ** k, "4×" or "1/4×"
+  const foldLab = (k) => `${k >= 0 ? 2 ** k : '1/' + 2 ** -k}×`;
+  // clip: a string cut to at most n characters, the last an ellipsis (a fixed count; K.fit cuts to a measured width)
+  const clip = (s, n) => (String(s).length > n ? String(s).slice(0, n - 1) + '…' : String(s));
+  // plain: the text of some markup, the tags dropped (each as a space) and the white space collapsed
+  const plain = (h) =>
+    String(h ?? '')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  // isDark: whether the page shows the dark theme (the reader's choice, else the system's)
+  const isDark = () => {
+    const t = document.documentElement.dataset.theme;
+    return t === 'dark' || (t !== 'light' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+  };
   // a figure's lines are wrapped to this much less than the width: its text is measured in the export's Arial-like face, and a
   // wider one a reader's system falls back to (Verdana, DejaVu Sans) must still end inside the figure
   const WSL = 1.18;
@@ -5798,6 +5815,7 @@
     selText,
     TAIL_HEAD,
     tsvTail: tail,
+    tsvCell,
     variantSwitch,
     CIT,
     PAL,
@@ -5810,6 +5828,10 @@
     thinAxesDom,
     wrap,
     fit,
+    foldLab,
+    clip,
+    plain,
+    isDark,
     DIR_WORDS,
     dirLegend,
     figureFrame,

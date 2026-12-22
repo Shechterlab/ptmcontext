@@ -1090,7 +1090,7 @@
       parts.push(
         `<line x1="${FX(2 ** k).toFixed(1)}" x2="${FX(2 ** k).toFixed(1)}" y1="${top}" y2="${y}" stroke="${k === 0 ? P.ink : P.line}" stroke-width="${k === 0 ? 1.2 : 0.8}"${k === 0 ? '' : ' stroke-dasharray="2 3"'}/>`
       );
-      T(FX(2 ** k), y + 14, (k < 0 ? '1/' + 2 ** -k : String(2 ** k)) + '×', {
+      T(FX(2 ** k), y + 14, K.foldLab(k), {
         size: 10,
         anchor: 'middle',
         fill: P.muted,

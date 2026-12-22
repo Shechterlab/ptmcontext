@@ -304,15 +304,7 @@
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
         .then(
           (j) => {
-            const by = new Map();
-            for (const f of j.features || []) {
-              const a = f.location?.start?.value;
-              if (f.type === 'Modified residue' && a != null && a === f.location?.end?.value) {
-                if (!by.has(a)) by.set(a, []);
-                by.get(a).push(f);
-              }
-            }
-            WU[acc] = by;
+            WU[acc] = K.prot.uniModRes(j);
           },
           () => (WU[acc] = new Map())
         )

@@ -92,18 +92,10 @@
   let PD = null,
     pdLoad = null,
     pdIdx = null;
-  const inlined = (() => {
-    try {
-      const el = document.getElementById('partners-data');
-      return el ? JSON.parse(el.textContent) : null;
-    } catch (e) {
-      return null;
-    }
-  })();
   const loadClasses = () =>
     (pdLoad ||= !PT
       ? Promise.resolve(null)
-      : (inlined ? Promise.resolve(inlined) : fetch('data/partners.json').then((r) => (r.ok ? r.json() : null))).then(
+      : K.partnersFile().then(
           (d) => {
             if (d?.accessions) {
               PD = d;
@@ -1893,10 +1885,7 @@
     return { svg: g, W: W0, H };
   }
   const shownOf = (acc, q) => (K.prot?.shownPos ? K.prot.shownPos(acc, q) : q);
-  const short = (t) => {
-    const s = String(t).replace(/ \([^)]*\)$/, '');
-    return s.length > 31 ? s.slice(0, 30) + '…' : s;
-  };
+  const short = (t) => K.clip(String(t).replace(/ \([^)]*\)$/, ''), 31);
   const cap0 = (t) => String(t).charAt(0).toUpperCase() + String(t).slice(1);
   function ccFigure(M) {
     const s = ccSvg(M, true),

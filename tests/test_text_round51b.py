@@ -58,7 +58,8 @@ def test_few_layout_says_a_summary_once_and_a_protein_line_once_per_protein():
     script = f"""
 global.window = {{}}; global.document = {{ createElement: () => ({{}}), head: {{ appendChild: () => {{}} }} }};
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}})[c]);
-const K = {{ esc, int: String, W: {{ marks: 'sites' }}, sel: {{ active: () => true, testable: () => true }},
+const plain = h => String(h ?? '').replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim();
+const K = {{ esc, plain, int: String, W: {{ marks: 'sites' }}, sel: {{ active: () => true, testable: () => true }},
   fold: (id, t, sum, body) => `<details id="${{id}}"><h3>${{t}}</h3><i>${{sum}}</i>${{body}}</details>` }};
 eval(require('fs').readFileSync({json.dumps(str(ASSETS / 'kit-few.js'))}, 'utf8')); window.PTMC_MODULES.forEach(m => m(K));
 const site = key => ({{ key, head: 'H' + key, facts: [{{ text: 'whole protein', to: 'w' }}],
