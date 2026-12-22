@@ -2703,6 +2703,7 @@
   }
   function highlightValue(h) {
     if (h.rows && h.rows.length) {
+      if (selOn() && !ready()) return ['…', '', '…']; // the selection's tests are not in yet: no reading
       const rs = rowsFor(h.rows, 'mantel_haenszel').map(shown).filter(Boolean),
         d = rs.filter((r) => dirOf(r) === 'more' || dirOf(r) === 'less');
       // a tile of several tests quotes the significant ones only, and says how many of them that is
