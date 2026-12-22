@@ -1050,17 +1050,24 @@
     ],
     [
       '[data-ptsv]',
-      (el) =>
-        !el?.dataset?.ptsv || el.dataset.ptsv === 'tsv'
-          ? K.exportFigure('tsv', null, fileName('proteins'), el, proteinsTsv)
-          : K.tableExport(
-              el.dataset.ptsv,
-              el,
-              document.getElementById('proteins-table') || document.body,
-              { title: 'Proteins', sub: K.pageCx(), total: proteinRows().length },
-              fileName('proteins'),
-              proteinsTsv
-            ),
+      // the site maps and evidence columns read the marks: wait for them (and the redraw that follows) before the export
+      (el) => {
+        K.sel?.data();
+        return Promise.resolve(K.sel?.ready)
+          .then(() => new Promise((r) => setTimeout(r, 60)))
+          .then(() =>
+            !el?.dataset?.ptsv || el.dataset.ptsv === 'tsv'
+              ? K.exportFigure('tsv', null, fileName('proteins'), el, proteinsTsv)
+              : K.tableExport(
+                  el.dataset.ptsv,
+                  el,
+                  document.getElementById('proteins-table') || document.body,
+                  { title: 'Proteins', sub: K.pageCx(), total: proteinRows().length },
+                  fileName('proteins'),
+                  proteinsTsv
+                )
+          );
+      },
     ],
     [
       '[data-enexp]',
