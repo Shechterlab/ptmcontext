@@ -30,7 +30,8 @@
   const drawn = new WeakSet(); // folds the page has shown: one that is new was drawn in its state, whatever was clicked before
   const ours = new Set(); // ids of the groups opened here because a link opened a section inside
   let timer = 0;
-  let restore = false; // the next render puts the sections back to what the address says
+  let base = {}; // the defaults known before the address changed
+  let restore = false; // sections the address does not list go back to how the page draws them
   const pageKey = () =>
     S.view === 'protein' ? 'protein/' + String(S.arg || '').split('/')[0] : S.view + '/' + (S.arg || '');
   const reset = () => {
@@ -100,9 +101,9 @@
     return o;
   };
   K.paramsIn.push((p) => {
-    // the same page again (Back, Forward): the sections this address does not list go back to how the page draws them
-    if (key !== pageKey()) reset();
-    else restore = true;
+    base = key === pageKey() ? dflt : {};
+    restore = true;
+    reset(); // the page is drawn as it draws itself, then this address's sections are put on it (Back, Forward, a link)
     want = parse(p.get('open'));
     land = Object.keys(want).find((id) => want[id]) || '';
   });
@@ -147,12 +148,16 @@
   // the page's sections put in the state the address gives them
   const apply = () => {
     document.querySelectorAll('details[id]').forEach((d) => {
+      // another site's card starts in its own state, not in that of the card before it
+      if (!drawn.has(d) && !(d.id in want) && !(d.id in K.folds) && !ours.has(d.id) && !K.foldTouched?.(d.id))
+        dflt[d.id] = d.open;
+      // a section still on the page from before keeps the default it had then
+      if (!(d.id in dflt)) dflt[d.id] = drawn.has(d) && d.id in base ? base[d.id] : d.open;
       drawn.add(d);
       if (restore && d.id in dflt && !(d.id in want) && d.open !== dflt[d.id]) {
         d.open = dflt[d.id];
         K.folds[d.id] = d.open;
       }
-      if (!(d.id in dflt)) dflt[d.id] = d.open;
       if (d.id in want && d.open !== want[d.id]) {
         d.open = want[d.id];
         K.folds[d.id] = d.open;
