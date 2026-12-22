@@ -4307,6 +4307,7 @@
   const PAGE_LABEL = 'Page:';
   // `dois`: a set of lower-case DOIs, to list only the data sources a figure rests on (and the site's own datasets); else all
   function creditLines(dois) {
+    if (Array.isArray(dois)) dois = new Set(dois.map((d) => String(d).toLowerCase()));
     const sn = D.run.snapshot || {};
     const lines = [];
     const refs =
@@ -4325,7 +4326,11 @@
       lines.push(`Selection: ${K.sel.describe()} (${K.sel.nMarks()} ${K.sel.nMarks() === 1 ? W.mark : W.marks})`);
     // the commit and the FASTA MD5 are not in the strip: they are in the file's metadata (provenance()); the page's full
     // address (view, filters, protein, section) is, so the figure can be traced back to it
-    if (typeof location !== 'undefined' && /^https?:/.test(location.href)) lines.push(`${PAGE_LABEL} ${location.href}`);
+    // (the folds the reader had open are not part of what the figure shows: `open=` is left out of the address)
+    if (typeof location !== 'undefined' && /^https?:/.test(location.href))
+      lines.push(
+        `${PAGE_LABEL} ${location.href.replace(/([?&])open=[^&#]*(&|$)/, (m, a, b) => (b ? a : '')).replace(/[?&]$/, '')}`
+      );
     lines.push(`Exported ${hdate(stamp())}${CIT.licence ? ' · license ' + hlicence(CIT.licence) : ''}`);
     return lines;
   }
@@ -4713,12 +4718,17 @@
   const WSL = 1.18;
   // the credit as a strip of its own at the foot of an exported figure: a gap, a thin rule, then the lines in <g id="credit">,
   // so it can be cropped off (the PNG also keeps the citation in its metadata). Returns the SVG and the y below the strip.
-  function creditStrip(P, y, Wd, size = 10.2, lh = 14.5, dois) {
+  function creditStrip(P, y, Wd, size = 10.2, lh = 14.5, dois, floor = 0) {
+    // the whole list of the site's sources (the figure's own are not known) is set small, so it does not take the figure
+    if (dois == null) {
+      size = Math.max(Math.min(size, 8.2), floor);
+      lh = size * 1.28;
+    }
     const ry = y + 14,
       out = [`<line x1="${P}" x2="${Wd - P}" y1="${ry}" y2="${ry}" stroke="${PAL.line}" stroke-width="0.75"/>`];
     let ty = ry + 7 + size;
     creditLines(dois).forEach((line) =>
-      wrap(line, (Wd - 2 * P) / WSL, size).forEach((t) => {
+      wrap(line, (Wd - 2 * P) / (dois == null ? 1.06 : WSL), size).forEach((t) => {
         out.push(`<text x="${P}" y="${ty.toFixed(1)}" font-size="${size}" fill="${PAL.muted}">${esc(t)}</text>`);
         ty += lh;
       })
@@ -4961,9 +4971,9 @@
       P = 20,
       LW = 230,
       X0 = 262,
-      X1 = 470,
       VX = Wd - P,
       parts = [];
+    let X1 = 470;
     const T = (x, y, t, o = {}) =>
       parts.push(
         `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${o.size || 11}"${
@@ -4971,8 +4981,16 @@
         }${o.anchor ? ` text-anchor="${o.anchor}"` : ''} fill="${o.fill || PAL.ink}"${o.halo ? ' stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"' : ''}>${esc(t)}</text>`
       );
     const vs = shown.some((r) => r.vs),
-      sc = vs ? shareAxis(shown) : tileScale(shown),
-      X = (v) => X0 + sc.X(v) * (X1 - X0);
+      sc = vs ? shareAxis(shown) : tileScale(shown);
+    // the points and lines end left of the widest value and test text, so the text never prints over them
+    if (!vs) {
+      const wmax = Math.max(
+        0,
+        ...shown.filter((r) => !r.absent).map((r) => Math.max(tw(testLine(r), 9.5), tw(fx(valOf(r)), 11, 700)))
+      );
+      X1 = Math.max(X0 + 80, Math.min(470, VX - wmax - 16));
+    }
+    const X = (v) => X0 + sc.X(v) * (X1 - X0);
     let y = 0;
     shown.forEach((r) => {
       const lab = wrap(r.label, LW, 11).slice(0, 2),
@@ -5028,11 +5046,10 @@
     });
     if (shown.length) {
       parts.push(`<line x1="${X0}" x2="${X1}" y1="${y + 1}" y2="${y + 1}" stroke="${PAL.line}"/>`);
-      T(vs ? X1 : X(1), y + 14, vs ? sc.ticks[sc.ticks.length - 1].lab : '1×', {
-        size: 10,
-        anchor: 'middle',
-        fill: PAL.muted,
-      });
+      const ticks = vs
+        ? [[X1, sc.ticks[sc.ticks.length - 1].lab]]
+        : sc.grid.map((k) => [X(2 ** k), k === 0 ? '1×' : `${+(2 ** k).toPrecision(2)}×`]);
+      ticks.forEach(([x, lab]) => T(x, y + 14, lab, { size: 10, anchor: 'middle', fill: PAL.muted }));
       y += 18;
     }
     const plain = (t) =>
@@ -5619,6 +5636,8 @@
     W: Wd = 760,
     type = {},
     extra = {},
+    dois = null,
+    credit = true,
   }) {
     const P = type.P ?? 20,
       parts = [];
@@ -5697,13 +5716,14 @@
       });
       y += 6;
     }
-    {
-      const cs = creditStrip(P, y, Wd, zC, zC * 1.42);
+    // dois: the references the figure rests on, where they are declared or its rows name them (else the site's whole list)
+    if (credit) {
+      const cs = creditStrip(P, y, Wd, zC, zC * 1.42, dois, floor);
       parts.push(cs.svg);
       y = cs.y + 6;
     }
     const H = Math.ceil(y + P - 6),
-      desc = `${title}. ${sub}. ${note} ${creditLines().join(' ')}`;
+      desc = `${title}. ${sub}. ${note} ${credit ? creditLines(dois).join(' ') : ''}`;
     const meta = JSON.stringify(provenance({ figure: title, ...(pr.id ? { size: pr.id } : {}), ...extra }));
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}" font-family="${FF}">` +

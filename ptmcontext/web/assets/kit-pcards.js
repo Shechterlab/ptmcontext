@@ -562,10 +562,38 @@
     const v = propOf(p.acc);
     if (v === undefined) return { html: K.loading('Loading observed/expected…'), wait: true };
     if (v === null || !v[s.id]) return { html: '', wait: false };
+    const cid = `pcl-${p.acc}-${s.id}`,
+      chartRows = () =>
+        [...counts.keys()]
+          .sort((a, b) => a - b)
+          .map((q) => {
+            const r = K.prop.at(p.acc, s.id, q) || {};
+            return [
+              siteName(rec, q, p.acc),
+              q,
+              counts.get(q),
+              r.o != null ? +Number(r.o).toPrecision(4) : '',
+              r.e != null ? +Number(r.e).toPrecision(4) : '',
+              r.q != null ? +Number(r.q).toPrecision(4) : '',
+              ...K.tsvTail(),
+            ];
+          });
     return {
       wait: false,
       html:
         `<h5 class="pr-h">${esc(s.label)}: changes along the protein, with observed/expected</h5>` +
+        `<div class="pc-chart" data-chart-for="${esc(cid)}">` +
+        K.chartBar(cid, {
+          title: `${s.label} changes`,
+          sub: `${s.label}: ${(x.unit || ['record', 'records'])[1]} with a change at each ${W.residue}, with observed/expected`,
+          svg: () => document.querySelector(`[data-chart-for="${cid}"] svg[viewBox]`),
+          note: () =>
+            [...document.querySelectorAll(`[data-chart-for="${cid}"] .pr-key .pr-k`)]
+              .map((e) => e.textContent.replace(/\s+/g, ' ').trim())
+              .join(' · '),
+          head: ['site', 'position', 'changed', 'observed_over_expected', 'expected', 'q', ...K.TAIL_HEAD],
+          rows: chartRows,
+        }) +
         K.prop.lollipop({
           acc: p.acc,
           id: s.id,
@@ -575,7 +603,8 @@
           shown: (q) => (K.prot?.shownPos ? K.prot.shownPos(p.acc, q) : q),
           site: (q) => siteName(rec, q, p.acc) + (altsAt?.(q) || ''),
           unit: x.unit,
-        }),
+        }) +
+        `</div>`,
     };
   }
   function changeCountsSection(p, rec, tb) {
@@ -1107,7 +1136,27 @@
             : ''
         }<b>${int(dn)} of ${int(lines)}</b> ${esc(unit)} depend on ${esc(g)}; median ` +
         `gene effect <b>${fmt3(num(r.median))}</b>.</p>` +
-        (cfg.histogram && bins.length ? histSvg(cfg.histogram, bins, cfg) : '') +
+        (cfg.histogram && bins.length
+          ? `<div class="pc-chart" data-chart-for="pch-${esc(p.acc)}">` +
+            K.chartBar(`pch-${p.acc}`, {
+              title: `${cfg.histogram.axis || 'Gene effect'}, ${unit}`,
+              sub: `${int(dn)} of ${int(lines)} ${unit} depend on ${g}; median gene effect ${fmt3(num(r.median))}`,
+              svg: () => document.querySelector(`[data-chart-for="pch-${p.acc}"] svg[viewBox]`),
+              head: ['from', 'to', unit, ...K.TAIL_HEAD],
+              rows: () =>
+                bins.map((v, k) => {
+                  const step = (cfg.histogram.to - cfg.histogram.from) / bins.length;
+                  return [
+                    +(cfg.histogram.from + k * step).toFixed(3),
+                    +(cfg.histogram.from + (k + 1) * step).toFixed(3),
+                    +v,
+                    ...K.tsvTail(),
+                  ];
+                }),
+            }) +
+            histSvg(cfg.histogram, bins, cfg) +
+            `</div>`
+          : '') +
         (r.lineages
           ? `<p class="small"><span class="flabel">Most dependent lineages</span> ${list(r.lineages)
               .map((x) => {

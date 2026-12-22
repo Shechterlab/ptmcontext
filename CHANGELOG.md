@@ -1,4 +1,5 @@
 ## Unreleased
+- Figures: the credit strip lists the references a table's rows name, or the site's whole list in small type, without `open=` in the address; protein-page figure titles name the protein and the nearest heading; the DepMap tile, the change and gene-effect charts get a Download menu; PDF added to the conservation, sequence logo, STRING partners and interaction evidence figures; tile figures keep their values clear of the points and label the whole axis.
 - Table downloads: cells keep their parts apart and their full text, columns of buttons and links are left out, the TSV and the figure of a table with more rows than the page shows (STRING partners, ClinVar, gnomAD, complexes, changes) hold or count every row, STRING's Methylarginines column holds the count, `data_version` in TSVs is the data release, and the changes table follows the Without/With hypermutated switch.
 - The protein map's Download menu offers the map only; the evidence grid stays in the sites menu.
 - The Undo toast no longer takes clicks meant for the page under it; only its Undo button does.

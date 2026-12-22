@@ -366,7 +366,7 @@
     const head =
       `<div class="card-head"><div>${setPicker()}</div>` +
       (st?.phase === 'ok'
-        ? K.expBar(['svg', 'png', 'tsv'], 'cvexp', 'the conservation of ' + gene(acc), 'conserve')
+        ? K.expBar(['pdf', 'svg', 'png', 'tsv'], 'cvexp', 'the conservation of ' + gene(acc), 'conserve')
         : '') +
       '</div>'; // the downloads wait for the orthologs: a button with nothing behind it gave no file
     if (!st || ['idle', 'ens', 'ortho'].includes(st.phase))
@@ -464,10 +464,11 @@
         .map((v) => `<option value="${v}"${v === UI.flank ? ' selected' : ''}>±${v}</option>`)
         .join('')}</select>` +
         `</label></div>`) +
-      `<div class="cv-fig" id="cv-fig">${figure(acc).svg}</div>`
+      `<div class="cv-fig" id="cv-fig">${figure(acc, true).svg}</div>`
     );
   }
-  function figure(acc) {
+  // page: the figure as the panel shows it, without the credit strip (the downloads have it)
+  function figure(acc, page) {
     const st = ST[acc],
       { model, seq } = st,
       pos = UI.pos,
@@ -528,6 +529,7 @@
         `Outlined: the same residue as in ${REF}. Dots: other ${W.marks} of the protein. ` +
         `% id.: identity of the ortholog to the ${REF_WORD} protein (Ensembl).`,
       extra: { ensembl_gene: st.ensg, orthologs: model.rows.map((r) => `${r.name} ${r.prot}`) },
+      credit: !page,
     });
   }
   const tsv = (acc) => {
@@ -684,7 +686,7 @@
       st = ST[acc];
     if (st?.phase !== 'ok') return;
     const fig = document.getElementById('cv-fig');
-    if (fig) fig.innerHTML = figure(acc).svg;
+    if (fig) fig.innerHTML = figure(acc, true).svg;
     document.querySelectorAll('[data-cv-pos]').forEach((b) => b.classList.toggle('cur', +b.dataset.cvPos === UI.pos));
     const sel = document.getElementById('cv-pos');
     if (sel) sel.value = String(UI.pos);
@@ -1087,7 +1089,7 @@
       opt = (v, cur, t) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`;
     return (
       `<div class="cv-card"><div class="cv-top">` +
-      K.expBar(['svg', 'png', 'tsv'], 'lgexp', 'the site alignment and logo', 'logo', {
+      K.expBar(['pdf', 'svg', 'png', 'tsv'], 'lgexp', 'the site alignment and logo', 'logo', {
         names: { tsv: 'Sequence logo counts (TSV)' },
       }) +
       '</div>' +
