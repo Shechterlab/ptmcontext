@@ -41,7 +41,7 @@ def test_open_links_still_find_a_section_inside_a_closed_row():
 
 def test_toolbar_says_not_tested_when_too_few_to_test():
     k = src('kit.js')
-    assert "selOn() && K.sel.data() && !selTestable()" in k and "'Not tested.'" in k
+    assert 'selOn() && K.sel.data() && !selTestable()' in k and "'Not tested.'" in k
 
 
 def test_a_comparison_below_the_minimum_is_one_line():
