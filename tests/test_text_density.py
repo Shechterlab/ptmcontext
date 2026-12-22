@@ -22,7 +22,7 @@ def test_the_cell_summary_gives_the_reference_share_only():
 
 def test_the_mutation_tables_name_who_was_tested_in_one_clause():
     js = src('kit-mutations.js')
-    assert 'changed in at least one ${esc(s.unit?.[0] ||' in js
+    assert 'changed in at least one ${u}.' in js and "esc(s.unit?.[0] || 'sample')" in js
     assert 'count here' not in js
 
 
