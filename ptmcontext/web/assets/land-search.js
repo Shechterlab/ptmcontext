@@ -99,15 +99,27 @@
         return e.length ? e : null;
       };
     let rows = find(q);
-    const names = q.split(/[\s,;]+/).filter(Boolean);
+    // residues written out, link words and a site written before its protein, as the explorers read them (kit-names.js tidy)
+    const names = N.tidy(q, known)
+      .split(/[\s,;]+/)
+      .filter(Boolean);
     // H4R3, TP53-R213, P04637/213: the name and its site in one word (a name that is itself the whole text wins)
     const so = names.length === 1 && !known(q) && N.siteOf(q, known);
-    if (so) return { rows: so.hit, site: `${so.letter}${so.pos}` };
+    if (so) return { rows: so.hit, site: `${so.letter}${so.pos}`, mark: so.mark };
     if (!rows.length && names.length > 1) {
       // a name and a site (TP53 S15, H4 R3, TP53 R213 mutation methylation): that site, the other words ignored; two or more
       // names and no site: a gene list; one name: that protein (kit-names.js read)
       const r = N.read(names, known) || {};
-      if (r.site) return { rows: r.site.hit, site: `${r.site.letter}${r.site.pos}` };
+      if (r.site) {
+        const at = (s) => ({ rows: s.hit, site: `${s.letter}${s.pos}`, mark: s.mark });
+        // two or more sites (AKT1 S473 T308, AKT1 S473 vs AKT1 T308): all of them, once each
+        const each = (r.sites || []).filter(
+          (s, i, all) =>
+            all.findIndex((x) => x.hit[0].row.acc === s.hit[0].row.acc && x.pos === s.pos && x.letter === s.letter) ===
+            i
+        );
+        return each.length > 1 ? { ...at(r.site), many: each.map(at) } : at(r.site);
+      }
       if (r.list) return { rows: [], list: r.list };
       return { rows: r.one ? r.one.hit : [], site: '' };
     }
@@ -127,14 +139,43 @@
     }
     return !letter || !s.residues?.length || s.residues.includes(letter);
   };
-  // the explorers to offer for a hit: with a site typed, the ones that hold that exact site open it; the others that have
-  // the protein open the protein only
-  const links = (row, site, q) => {
+  // does explorer k take the modification typed with the site (pS15, S15ph)? Without one, any does
+  const kind = (k, mark) => {
+    const e = idx.sites[k],
+      t = `${e.id} ${e.label}`.toLowerCase();
+    if (!mark) return true;
+    if (mark === 'ph') return /phos/.test(t) || (e.residues || []).some((x) => 'STY'.includes(x));
+    return /^me/.test(mark) ? /methyl/.test(t) : !/methyl|phos/.test(t);
+  };
+  // the explorers to offer for a hit: with a site typed, the ones that hold that exact site (and its modification) open it;
+  // the others that have the protein open the protein only
+  const links = (row, site, q, mark = '') => {
     const all = row.ids.filter((k) => idx.sites[k]),
       one = (k, at) =>
         `<a href="${esc(encodeURIComponent(idx.sites[k].id))}/${esc(address(row, at, q))}">${esc(idx.sites[k].label)}${at || !site ? '' : ' (protein only)'}</a>`,
-      fit = (k) => !site || holds(row, k, site);
-    return [...all.filter(fit).map((k) => one(k, site)), ...all.filter((k) => !fit(k)).map((k) => one(k, ''))];
+      fit = (k) => !site || holds(row, k, site),
+      first = (k) => fit(k) && kind(k, mark);
+    return [
+      ...all.filter(first).map((k) => one(k, site)),
+      ...all.filter((k) => fit(k) && !first(k)).map((k) => one(k, site)),
+      ...all.filter((k) => !fit(k)).map((k) => one(k, '')),
+    ];
+  };
+  // two or more sites typed: each explorer that holds some of them opens the selected-sites view (#sites) with the search,
+  // the one that holds the most first; none holds any: the first protein's page, as for one site
+  const manyLinks = (many, q) => {
+    const at = (s) => s.rows[0].row,
+      count = (k) => many.filter((s) => at(s).ids.includes(k) && holds(at(s), k, s.site)).length,
+      ks = idx.sites
+        .map((_, k) => k)
+        .filter((k) => count(k))
+        .sort((a, b) => count(b) - count(a) || +kind(b, many[0].mark) - +kind(a, many[0].mark));
+    return ks.length
+      ? ks.map(
+          (k) =>
+            `<a href="${esc(encodeURIComponent(idx.sites[k].id))}/#sites?${esc(new URLSearchParams({ q }))}">${esc(idx.sites[k].label)}${count(k) < many.length ? ` (${count(k)} of ${many.length} sites)` : ''}</a>`
+        )
+      : links(at(many[0]), many[0].site, q).slice(0, 4);
   };
   // the exact current symbols and the explorers' shorthand first; a protein found only by an old or alternative symbol is
   // folded under one muted line (when nothing else is found they are shown as they are)
@@ -142,14 +183,14 @@
     const m = rows.filter((h) => !h.via || h.row.short.includes(h.via) || h.tier > 0);
     return m.length ? m : rows;
   };
-  const hitsHtml = (rows, site, q) => {
+  const hitsHtml = (rows, site, q, mark) => {
     const one = (h) => {
       const { acc, ids } = h.row,
         via = h.row.short.includes(h.via) ? '' : h.via;
       return (
         `<li><span class="hit-name" style="cursor:pointer" title="Open in ${esc(idx.sites[ids[0]]?.label || '')}"><b>${esc(h.label)}</b>${h.desc ? ` · ${esc(h.desc)}` : ''} ` +
         `<span class="muted">${esc(acc)}${site ? ` · ${esc(site)}` : ''}${via ? ` · also ${esc(via)}` : ''}</span></span>` +
-        `<span class="hit-sites">Open in ${links(h.row, site, q).join(' ')}</span></li>`
+        `<span class="hit-sites">Open in ${links(h.row, site, q, mark).join(' ')}</span></li>`
       );
     };
     const first = main(rows),
@@ -172,10 +213,10 @@
       if (say && !say.querySelector('.ld-spin')) say.textContent = 'Searching…';
       return;
     }
-    const { rows, site, list } = read(q);
-    if (site && sidx === null) loadSites();
+    const { rows, site, list, many, mark } = read(q);
+    if ((site || many) && sidx === null) loadSites();
     // a category: the Compare page's classes or questions that the same words match (land-match.js, as that page filters)
-    const cat = !list && !site && cmp ? window.PTMMatch.count(cmp, q) : { classes: 0 },
+    const cat = !list && !site && !many && cmp ? window.PTMMatch.count(cmp, q) : { classes: 0 },
       catLine = cat.classes
         ? `<li class="hit-cmp"><a href="compare/#${esc(new URLSearchParams({ q }))}">Compare ‘${esc(q)}’ across explorers: ${cat.classes} ${cat.classes === 1 ? 'class' : 'classes'} ›</a></li>`
         : '';
@@ -184,23 +225,27 @@
     const go = {
       cat: !!catLine && !site && !rows.some((h) => h.tier === 0 && (!h.via || h.row.short.includes(h.via))),
     };
-    out.innerHTML = list
-      ? `<li><span class="hit-name"><b>${esc(list.join(', '))}</b></span><span class="hit-sites">Open this list in: ${idx.sites
-          .map((s) => `<a href="${listAddress(s, list)}">${esc(s.label)}</a>`)
-          .join(' ')}</span></li>`
-      : go.cat
-        ? catLine + hitsHtml(rows, site, q)
-        : hitsHtml(rows, site, q) + catLine;
+    out.innerHTML = many
+      ? `<li><span class="hit-name"><b>${esc(many.map((s) => `${s.rows[0].label} ${s.site}`).join(', '))}</b></span><span class="hit-sites">Open in ${manyLinks(many, q).join(' ')}</span></li>`
+      : list
+        ? `<li><span class="hit-name"><b>${esc(list.join(', '))}</b></span><span class="hit-sites">Open this list in: ${idx.sites
+            .map((s) => `<a href="${listAddress(s, list)}">${esc(s.label)}</a>`)
+            .join(' ')}</span></li>`
+        : go.cat
+          ? catLine + hitsHtml(rows, site, q, mark)
+          : hitsHtml(rows, site, q, mark) + catLine;
     if (say)
-      say.textContent = list
-        ? `${list.length} names: test them as a gene list.`
-        : rows.length
-          ? site && !links(main(rows)[0].row, site, q).some((l) => !l.includes('(protein only)'))
-            ? `No explorer lists ${site} on ${main(rows)[0].label}; Enter opens the protein.`
-            : `${main(rows).length} protein${main(rows).length === 1 ? '' : 's'}; open ${main(rows).length === 1 ? 'it' : 'one'} in an explorer.`
-          : cat.classes
-            ? 'No protein with that name; it matches a category in Compare.'
-            : 'No protein with that name or accession in these sites.';
+      say.textContent = many
+        ? `${many.length} sites; open them in an explorer.`
+        : list
+          ? `${list.length} names: test them as a gene list.`
+          : rows.length
+            ? site && !links(main(rows)[0].row, site, q, mark).some((l) => !l.includes('(protein only)'))
+              ? `No explorer lists ${site} on ${main(rows)[0].label}; Enter opens the protein.`
+              : `${main(rows).length} protein${main(rows).length === 1 ? '' : 's'}; open ${main(rows).length === 1 ? 'it' : 'one'} in an explorer.`
+            : cat.classes
+              ? 'No protein with that name; it matches a category in Compare.'
+              : 'No protein with that name or accession in these sites.';
   };
   // a click on a hit's name (not on one of its site links) opens the protein in the first site that has it
   out.addEventListener('click', (e) => {
@@ -221,7 +266,7 @@
   box.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      const go = () => (read(box.value.trim()).site ? loadSites() : Promise.resolve()).then(open);
+      const go = () => (((r) => r.site || r.many)(read(box.value.trim())) ? loadSites() : Promise.resolve()).then(open);
       if (idx) go();
       else load().then(() => (draw(), go()));
     } else if (e.key === 'Escape' && box.value) {

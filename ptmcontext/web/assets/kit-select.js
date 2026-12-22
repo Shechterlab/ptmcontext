@@ -509,7 +509,9 @@
       nWords: 0,
       nNamed: 0,
     };
-    const raw = String(q || '').trim();
+    // residues written out, link words and a site written before its protein, read as the notations below (kit-names.js tidy)
+    const typed = String(q || '').trim(),
+      raw = window.PTMNames?.tidy?.(typed, lookup) ?? typed;
     // words are split at spaces, commas and semicolons; a key:value term keeps its commas (go:a,b) and a quoted value its spaces
     const toks = [],
       apart = new Set(); // tokens a comma or semicolon followed (a name in two words does not span them)
@@ -600,14 +602,17 @@
             (VAR_RE.test(toks[j]) && RESIDUES.has(toks[j][0].toUpperCase())))
         ) {
           const tok = toks[j],
-            pos = (window.PTMNames.pos(tok) || { pos: +tok.replace(/\D/g, '') }).pos,
+            pp = window.PTMNames.pos(tok),
+            pos = (pp || { pos: +tok.replace(/\D/g, '') }).pos,
+            // the residue as written: S of pS15, the first letter of R216C
+            typedRes = pp ? pp.letter : /^[A-Z]/i.test(tok) ? tok[0].toUpperCase() : '',
             other = lookup(tok),
             vm = VAR_RE.exec(tok);
           if (vm) out.variants.push([nameOf(l.ps[0]), vm[1].toUpperCase(), pos, vm[3].toUpperCase()]);
           if (other) {
             // the site when the position is a mark, or when the protein's residue there is the one typed (or one either
             // side, as the numbering may differ by one); otherwise the name (ERBB2 P53 is TP53)
-            const want = /^[A-Z]/i.test(tok) ? tok[0].toUpperCase() : '';
+            const want = typedRes;
             if (want && SD) l.ps.forEach(seqWant); // read again when the sequence arrives
             // before the marks are in nothing can be checked: a gene followed by a residue and a position is read as its site
             // (it is read again, and the name kept if it does not fit, when they arrive)
@@ -621,7 +626,7 @@
             if (!fits) break;
             out.ambiguous.push([tok, nameOf(l.ps[0])]);
           }
-          addSite(l.ps, pos, /^[A-Z]/i.test(tok) ? tok[0].toUpperCase() : '');
+          addSite(l.ps, pos, typedRes);
           any = true;
           j++;
           out.nWords++;
