@@ -217,18 +217,18 @@
   const FILES = { cellMaps: [], rnaMaps: [], perturbations: [] };
   Object.assign((K.tableData ||= {}), {
     cellMaps: (_t, title) =>
-      K.fileTsv(title, 'one row a map and compartment', ['map', 'method', 'cells', 'compartment'], FILES.cellMaps),
+      K.fileTsv(title, 'one row per map and compartment', ['map', 'method', 'cells', 'compartment'], FILES.cellMaps),
     perturbations: (_t, title) =>
       K.fileTsv(
         title,
-        'one row a site and measurement; log2_change: treated over control, call: as the page shows it',
+        'one row per site and measurement; log2_change: treated over control, call: as the page shows it',
         ['site', 'uniprot_position', 'experiment', 'antibody', 'call', ...PERT_COLS.map(([k]) => k)],
         FILES.perturbations
       ),
     rnaMaps: (_t, title) =>
       K.fileTsv(
         title,
-        'one row a compartment the bound RNAs are enriched in; fold and q: the compartment’s test across this dataset',
+        'one row per compartment the bound RNAs are enriched in; fold and q: the compartment’s test across this dataset',
         ['map', 'compartment', 'compartment_id', 'fold', 'q'],
         FILES.rnaMaps
       ),
@@ -1588,7 +1588,7 @@
     const by = (k) => rs.filter((r) => r.kind === k);
     // the download: every site of every modification, with the nearest mark of this explorer
     K.ptmFile = {
-      what: `one row a modified residue; nearest_site: the nearest ${W.mark}, distance_aa: residues between them`,
+      what: `one row per modified residue; nearest_site: the nearest ${W.mark}, distance_aa: residues between them`,
       head: ['modification', 'site', 'uniprot_position', 'nearest_site', 'distance_aa', 'source'],
       rows: kinds0.flatMap((k) =>
         [...new Set(by(k).map((r) => r.start))]

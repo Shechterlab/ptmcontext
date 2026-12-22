@@ -112,7 +112,7 @@
           const href = (e, s) => e.querySelector(s)?.href || '',
             idOf = (u) => decodeURIComponent(u.split('/').pop() || '');
           return {
-            what: 'one row a disease and source; fold and q: the set’s test in this dataset, score: Open Targets’ overall association score (0–1)',
+            what: 'one row per disease and source; fold and q: the set’s test in this dataset, score: Open Targets’ overall association score (0–1)',
             head: ['source', 'disease', 'disease_id', 'family', 'fold', 'q', 'score', 'evidence', 'link'],
             rows: [
               ...all(el, '.uni-dis > li').map((e) => {
@@ -2526,7 +2526,7 @@
         .sort((x, y) => RANK[x.r.dir] - RANK[y.r.dir] || x.r.q - y.r.q);
     const fileRows = [];
     PV.kindFile = {
-      what: 'one row a class of the protein; fold, q and direction: the class’s test in this dataset',
+      what: 'one row per class of the protein; fold, q and direction: the class’s test in this dataset',
       head: ['set', 'class', 'class_id', 'fold', 'q', 'direction'],
       rows: fileRows,
     };

@@ -3079,7 +3079,7 @@
     predictedPartners: (_t, title) =>
       K.fileTsv(
         title,
-        'one row a predicted complex and site at its interface',
+        'one row per predicted complex and site at its interface',
         ['site', 'uniprot_position', 'partner', 'partner_accession', 'source', 'score', 'distance_angstrom'],
         predPartners().flatMap((x) =>
           [...x.sites]
@@ -3087,7 +3087,7 @@
             .map((s) => [rl(s), s, x.partner || x.acc, x.acc, x.source, x.score ?? '', x.dist.get(s)?.toFixed(1) ?? ''])
         )
       ),
-    pdbEntries: (_t, title) => (T.pdbRows ? K.fileTsv(title, 'one row a PDB entry', ...T.pdbRows()) : null),
+    pdbEntries: (_t, title) => (T.pdbRows ? K.fileTsv(title, 'one row per PDB entry', ...T.pdbRows()) : null),
   });
   function paintPredicted() {
     const box = document.getElementById('s3d-pred-list');

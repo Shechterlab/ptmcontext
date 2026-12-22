@@ -167,7 +167,7 @@
     const { cols, rows } = grid(sites);
     const cnt = cols.filter((c) => c.count && rows.some((r) => r.src[c.key]));
     return (
-      K.preamble('Evidence grid', 'one row a site: the number of records of each kind at it, and their sources.') +
+      K.preamble('Evidence grid', 'one row per site: the number of records of each kind at it, and their sources.') +
       [
         [
           'site',

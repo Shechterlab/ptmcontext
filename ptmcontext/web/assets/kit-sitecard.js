@@ -1700,7 +1700,8 @@
     );
   }
 
-  // the same for a protein: one row a site and record, with the partner's own facts beside it (about(acc) -> {column: value}); the
+  // the same for a protein: one row a site and record, with the partner's own facts beside it (about(acc, whether it is of the
+  // site's species) -> {column: value}); the
   // writers only UniProt names follow, so every protein the page's table names is in the file
   // sites: [{pos, label, residue, state, uni: the UniProt features there}]
   const REC_COLS = [
@@ -1735,7 +1736,7 @@
       mine
         .sort((a, b) => grpOrder(gKey(a)) - grpOrder(gKey(b)) || partnerLabel(a).localeCompare(partnerLabel(b)))
         .forEach((r) => {
-          const x = about(r.partner_kind === 'self' ? p.acc : r.partner_accession);
+          const x = about(r.partner_kind === 'self' ? p.acc : r.partner_accession, !otherSpecies(r));
           out.push([
             ...head,
             ...REC_COLS.map(([, f]) => f(r)),
@@ -1748,7 +1749,7 @@
         for (const n of uniWriters(f.description)) {
           const acc = accByName(n);
           if (acc && seen.has(acc)) continue;
-          const x = about(acc),
+          const x = about(acc, true),
             rest = { source: 'UniProt', id: p.acc, context: f.description };
           out.push([
             ...head,
@@ -1765,7 +1766,7 @@
     return (
       K.preamble(
         title,
-        `one row a site and record: the protein, how it was found, and the paper (${int(out.length)} rows).`
+        `one row per site and record: the protein, how it was found, and the paper (${int(out.length)} rows).`
       ) +
       [
         [
@@ -2188,7 +2189,7 @@
   function factsTsv(f) {
     const cell = K.tsvCell;
     return (
-      K.preamble(`${f.gene} ${f.site}`, 'one row a fact of the site card, with its source.') +
+      K.preamble(`${f.gene} ${f.site}`, 'one row per fact of the site card, with its source.') +
       [
         ['gene', 'site', 'accession', 'fact', 'value', 'count', 'source', 'id', 'link', 'data_version'].join('\t'),
         ...f.rows.map((r) =>

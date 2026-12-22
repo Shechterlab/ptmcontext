@@ -274,8 +274,8 @@
       const p = page();
       if (!p?.tb) return null;
       const by = new Map(partnersOf(p.tb).map((r) => [r.partner_accession, r]));
-      return K.card.proteinRecordsTsv(p, p.tb, K.prot.sitesOf(p.acc), title, (a) => ({
-        [`partner_${col(W.marks)}`]: a ? nMarks(a) : '',
+      return K.card.proteinRecordsTsv(p, p.tb, K.prot.sitesOf(p.acc), title, (a, own) => ({
+        [`partner_${col(W.marks)}`]: a && own ? nMarks(a) : '', // another species is not in the dataset: not known, not none
         partner_class: classWord(by.get(a)?.classes),
         string_score: by.get(a)?.score ?? '',
       }));
@@ -289,11 +289,11 @@
         .filter((r) => r.partner_accession)
         .forEach((r) => {
           if (!n.has(r.partner_accession)) n.set(r.partner_accession, new Set());
-          n.get(r.partner_accession).add(K.prot.siteLabel(p.acc, r.position));
+          n.get(r.partner_accession).add(r.position);
         });
       return file(
         title,
-        'one row a protein partner',
+        'one row per protein partner',
         [
           'gene',
           'uniprot_accession',
@@ -316,7 +316,10 @@
             r.score,
             nMarks(r.partner_accession),
             classWord(r.classes),
-            [...(n.get(r.partner_accession) || [])].join('; '),
+            [...(n.get(r.partner_accession) || [])]
+              .sort((a, b) => a - b)
+              .map((x) => K.prot.siteLabel(p.acc, x))
+              .join('; '),
           ])
       );
     },
@@ -326,7 +329,7 @@
       if (!p || !CX) return null;
       return file(
         title,
-        `one row a complex and member with ${W.marks}`,
+        `one row per complex and member with ${W.marks}`,
         [
           'gene',
           'uniprot_accession',

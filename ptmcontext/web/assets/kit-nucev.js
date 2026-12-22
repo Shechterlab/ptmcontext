@@ -275,7 +275,7 @@
     return (
       K.preamble(
         nameOf(cs),
-        'one row a site and measurement: RNA and DNA contacts in PDB structures and crosslinks in cells at the site and near it; distance_aa: residues from the site.'
+        'one row per site and measurement: RNA and DNA contacts in PDB structures and crosslinks in cells at the site and near it; distance_aa: residues from the site.'
       ) +
       [
         [

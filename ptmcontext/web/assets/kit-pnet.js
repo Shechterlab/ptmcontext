@@ -786,7 +786,7 @@
         }),
       // one row a partner and site, with the partner's accession
       tsv: (el) => ({
-        what: 'one row a partner and site; evidence: whether the interface is in a PDB structure or only in a predicted complex',
+        what: 'one row per partner and site; evidence: whether the interface is in a PDB structure or only in a predicted complex',
         head: ['evidence', 'partner', 'partner_accession', 'site'],
         rows: [...el.querySelectorAll('.pn-iface ul.pn-ilist > li')].flatMap((li) => {
           const h = li.parentElement.previousElementSibling,
