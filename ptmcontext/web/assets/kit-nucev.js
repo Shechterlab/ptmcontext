@@ -320,7 +320,18 @@
       seq = cs[0].seq || '',
       letters = !!seq && st >= 9,
       OV = 82, // the whole protein above the window
-      top = 46 + OV,
+      // neighboring sites whose names would touch take a higher line each
+      ends = [],
+      lev = Object.fromEntries(
+        cs.map((c) => {
+          const half = K.tw(c.label, 11, 700) / 2 + 3,
+            k = ends.findIndex((x) => xc(c.pos) - half >= x),
+            l = k < 0 ? ends.length : k;
+          ends[l] = xc(c.pos) + half;
+          return [c.pos, l];
+        })
+      ),
+      top = 46 + OV + 13 * Math.max(0, ends.length - 1),
       body = [],
       used = new Set(),
       once = new Set(), // an extent shared by two sites is drawn once
@@ -339,7 +350,7 @@
       body.push(
         `<rect x="${xl(c.pos).toFixed(1)}" y="${top - 16}" width="${st.toFixed(1)}" height="${bot - top + 16}" fill="${K.accent()}" opacity="0.13"/>`
       );
-      T(xc(c.pos), top - 22, c.label, { size: 11, weight: 700, anchor: 'middle', fill: K.accent() });
+      T(xc(c.pos), top - 22 - 13 * lev[c.pos], c.label, { size: 11, weight: 700, anchor: 'middle', fill: K.accent() });
     });
     // the whole protein: its length, the domains, the sites, and the window they are enlarged in
     const len = (cs[0].seq || '').length || +cs[0].rec?.length || 0;

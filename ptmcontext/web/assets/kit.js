@@ -5058,7 +5058,13 @@
       parts.push(`<line x1="${X0}" x2="${X1}" y1="${y + 1}" y2="${y + 1}" stroke="${PAL.line}"/>`);
       const ticks = vs
         ? [[X1, sc.ticks[sc.ticks.length - 1].lab]]
-        : sc.grid.map((k) => [X(2 ** k), k === 0 ? '1×' : `${+(2 ** k).toPrecision(2)}×`]);
+        : thinTicks(
+            sc.grid.map((k) => ({
+              x: (X(2 ** k) - X0) / (X1 - X0),
+              lab: k === 0 ? '1×' : `${+(2 ** k).toPrecision(2)}×`,
+            })),
+            X1 - X0
+          ).map((t) => [X0 + t.x * (X1 - X0), t.lab]);
       ticks.forEach(([x, lab]) => T(x, y + 14, lab, { size: 10, anchor: 'middle', fill: PAL.muted }));
       y += 18;
     }

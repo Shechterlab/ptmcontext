@@ -12741,3 +12741,42 @@ details.controls[open] > summary::before {
 .nuc-table td:nth-child(4) {
   min-width: 8rem;
 }
+
+/* ---- Phone: opened sections. A stacked table's cells and their column names wrap in every table and row density; a section's
+   title, line and picture start at the same edge, its button on the title's line; Download is as tall as the buttons beside
+   it, with the touch area around it. ---- */
+@media (max-width: 40rem) {
+  html table.stackable.stackable.stackable {
+    min-width: 0;
+  }
+  html table.stackable.stackable.stackable td .sc-sum,
+  html table.stackable.stackable.stackable td .tags,
+  html table.stackable.stackable.stackable td,
+  html table.stackable.stackable.stackable td[data-label]::before {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  .pfold[open] > summary:has(.fpic) {
+    grid-template-columns: 1.3rem minmax(0, 1fr);
+    grid-template-areas: 'm t' '. s' '. p';
+    align-items: start;
+    gap: 0.1rem 0.6rem;
+  }
+  .pfold[open] > summary:has(.fpic) h3 {
+    align-self: center;
+  }
+  .pfold[open] > summary:has(.fpic) .fsum {
+    padding-left: 0;
+  }
+}
+@media (pointer: coarse) {
+  .exp-btn.xm-toggle {
+    position: relative;
+    min-height: 2rem !important;
+  }
+  .exp-btn.xm-toggle::after {
+    content: '';
+    position: absolute;
+    inset: -7px -2px;
+  }
+}

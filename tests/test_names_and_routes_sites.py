@@ -137,7 +137,8 @@ def test_protein_page_groups_follow_the_overview_order(name):
         'Classes and pathways',
         'Interactions',
         'Position in the protein',
-        'Conservation and structure',
+        'Structure',
+        'Conservation',
         'All analyses',
     ]
     assert [f for g in protein['groups'] for f in g['folds']] == protein['order']

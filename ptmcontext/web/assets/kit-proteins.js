@@ -221,6 +221,12 @@
       if (el) el.textContent = `${f.length} section${f.length === 1 ? '' : 's'}${o ? `, ${o} open` : ''}`;
     });
   }
+  // a heading with one section opens it too, so it takes one click
+  document.addEventListener('click', (e) => {
+    const s = e.target.closest?.('#view details.pgroup:not([open]) > summary'),
+      f = s ? s.parentElement.querySelectorAll('details.pfold') : [];
+    if (f.length === 1) f[0].open = true;
+  });
   (K.afterRender ||= []).push(groupCounts);
   K.drawOpenFolds = drawOpened; // the page's PDF and print open every section first (kit-export.js)
   document.addEventListener(

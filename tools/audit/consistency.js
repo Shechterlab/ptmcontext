@@ -450,8 +450,8 @@ async function main() {
           });
         out.cell = txt('#p-cell');
         out.mapTerms = [...document.querySelectorAll('#p-cell .pc-maps td')].map((td) => td.textContent);
-        out.few = [...document.querySelectorAll('#p-ix .few-site, #view .few-site')].slice(0, 400).map((e) => ({
-          head: (e.querySelector('.few-head a') || {}).textContent || '',
+        out.few = [...document.querySelectorAll('#p-ix .few-site, #view .few-site, #view .few-row')].slice(0, 400).map((e) => ({
+          head: (e.querySelector('.few-head a, summary h3 a, summary h3') || {}).textContent || '',
           writes: [...e.querySelectorAll('.few-chip')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()).find((x) => /^Writes:|^Phosphorylated by:|^Kinases?:/.test(x)) || null,
         }));
         return out;
@@ -571,8 +571,8 @@ async function main() {
       /* ---- the Interactions tab ---- */
       await open(routes.ix, { folds: false });
       const ix = await page.evaluate(() => {
-        const few = [...document.querySelectorAll('#view .few-site')].map((e) => ({
-          head: (e.querySelector('.few-head a') || {}).textContent || '',
+        const few = [...document.querySelectorAll('#view .few-site, #view .few-row')].map((e) => ({
+          head: (e.querySelector('.few-head a, summary h3 a, summary h3') || {}).textContent || '',
           text: e.innerText,
           chips: [...e.querySelectorAll('.few-chip')].map((c) => c.textContent.replace(/\s+/g, ' ').trim()),
         }));
