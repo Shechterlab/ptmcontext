@@ -159,6 +159,31 @@
   const TD = {},
     TERR = {};
   let INL = null;
+  // the site card's own mapping (website.protein.card.records.components): a record whose modified residue is a chemical component
+  // PDB names (KCR, PRK ...) takes that state and the group of the modified residue, not "variant"
+  const RCARD = D.protein_view?.card?.records || {};
+  function byComponent(name, d) {
+    const st = (RCARD.state_groups || [])[0];
+    if (!d || d.byComponent || name !== RCARD.table || !st || !RCARD.components) return d;
+    const k = d.key === 'residue' ? 2 : d.key === 'protein' ? 1 : 0,
+      at = (c) => {
+        const j = d.columns.findIndex((x) => x.name === c);
+        return j < 0 ? -1 : j + k;
+      },
+      si = at('state'),
+      di = at('state_detail'),
+      gi = at('group');
+    if (si < 0 || di < 0 || gi < 0) return d;
+    d.rows.forEach((r) => {
+      const to = r[si] === 'other_residue' ? RCARD.components[String(r[di] || '').split(/\s+/)[0]] : '';
+      if (to) {
+        r[si] = to;
+        r[gi] = st;
+      }
+    });
+    d.byComponent = true;
+    return d;
+  }
   function table(name) {
     if (TD[name] || TERR[name]) return TD[name] || null;
     if (INL == null) {
@@ -169,7 +194,7 @@
       }
     }
     if (INL[name]) {
-      TD[name] = INL[name];
+      TD[name] = byComponent(name, INL[name]);
       return TD[name];
     }
     if (!TD['_' + name]) {
@@ -177,7 +202,7 @@
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
         .then(
           (d) => {
-            TD[name] = d;
+            TD[name] = byComponent(name, d);
             K.render();
           },
           () => {
