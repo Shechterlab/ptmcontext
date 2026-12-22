@@ -625,7 +625,14 @@
     // the table drawn as a figure (PDF, SVG, PNG), or its rows with the citation header
     return b.dataset.stexp === 'tsv' || b.dataset.stexp === 'csv'
       ? K.exportFigure(b.dataset.stexp, null, name, b, () => tsv)
-      : K.tableExport(b.dataset.stexp, b, b.closest('.pfold-body'), { title: TITLE }, name, () => tsv);
+      : K.tableExport(
+          b.dataset.stexp,
+          b,
+          b.closest('.pfold-body') || b.closest('.st-card, .tbl-card, section') || document.body, // a panel outside a fold is the table's own card
+          { title: TITLE },
+          name,
+          () => tsv
+        );
   }
   document.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('th[data-stsort]')) {
