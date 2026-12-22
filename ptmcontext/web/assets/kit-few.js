@@ -193,6 +193,7 @@ button.few-chip { cursor: pointer; } button.few-chip:hover { background: var(--w
 .few-row > summary h3 .muted { font-weight: 400; font-size: 0.88rem; }
 .few-row > summary .fsum { display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; min-width: 0; }
 .few-grp { margin: 1rem 0 0.2rem; font-size: 1rem; }
+@media (max-width: 40rem) { .pfold.few-row:not([open]) > summary { flex-wrap: wrap; align-items: baseline; } .pfold.few-row:not([open]) > summary .fsum { display: flex; flex-basis: 100%; padding-left: 1.9rem; } .pfold.few-row:not([open]) > summary h3 { white-space: normal; } }
 .few-secs .pfold { margin: 0.2rem 0; } .few-secs .pfold > summary h3 { font-size: 0.9rem; }
 .few-secs .sc-ix { margin: 0; }
 `;
