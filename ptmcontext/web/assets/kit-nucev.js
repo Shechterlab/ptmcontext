@@ -3,11 +3,11 @@
    source and its paper). The card's summary line, the table on the page, the TSV and the figure all draw from K.nuc.rows, so
    they carry the same rows. The lanes, their kinds and their level are the site file's (website.protein.card.evidence.levels);
    this module knows no source or kind by name. Levels, best first: at this residue (a PDB side chain within 4 Å, or a
-   crosslink placed on it alone), one of several candidate residues, in a peptide, in or beside a bound fragment; else none
+   crosslink placed on it alone), one of several residues, in a peptide, in or beside a bound fragment; else none
    recorded. A level is never ranked inside, and no answer of "no" or "not measured" is made up: the site's tables do not say
    what a source covered. RBDmap and pCLAP are a yes only, never an extent or a sequence. A module of the site kit: K.nuc.
      K.nuc.rows(c, span?)          { site, rows: [{id, lane, nucleic, group, name, measured, result, precision, position, distance, sources, level, marks}], levels }
-     K.nuc.summary(c)              "RNA: one of several candidate residues · DNA: none recorded"
+     K.nuc.summary(c)              "RNA: one of several residues · DNA: none recorded"
      K.nuc.detail(cs, o?)          a closed fold: the summary on its line, the figure and the table, with a Download menu
      K.nuc.figure(cs, title?)      K.figureFrame's result;  K.nuc.tsv(cs)  the rows as a TSV */
 (window.PTMC_MODULES ||= []).push((K) => {
@@ -35,7 +35,7 @@
     if (!s) return { label: code, url: '' };
     const m = /^([^,(]+?)(?: et al\.|\s*&[^,]*)?,[^(]*\((\d{4})\)/.exec(s.cite || ''),
       label = m ? `${m[1].trim()} ${m[2]}` : s.label || code;
-    return { label, url: s.doi ? `https://doi.org/${s.doi}` : s.url || '' };
+    return { label, url: s.doi ? `https://doi.org/${s.doi}` : s.url || '', doi: s.doi || '' };
   }
   const entryUrl = (id) => (EV.entries?.url || '').replace('{id}', encodeURIComponent(id));
   const uniq = (xs) => [...new Set(xs.filter(Boolean))];
@@ -91,7 +91,7 @@
                 position: `PDB ${best.id.toUpperCase()}, ${best.d.toFixed(1)} Å`,
                 distance: 0,
                 sources: [{ code: best.id, label: `PDB ${best.id.toUpperCase()}`, url: entryUrl(best.id) }],
-                marks: [{ a: c.pos, b: c.pos, mark: 'placed' }],
+                marks: [{ a: c.pos, b: c.pos, mark: 'contact' }],
               }
             : { result: 'none recorded' }
         );
@@ -116,7 +116,7 @@
         // the other residues of the kind within span, each with how far it is and whether it is one of several
         const near = mine
           .filter((r) => r.start !== c.pos && Math.abs(r.start - c.pos) <= span)
-          .sort((a, b) => Math.abs(a.start - c.pos) - Math.abs(b.start - c.pos) || a.start - b.start);
+          .sort((a, b) => a.start - b.start);
         const seq = c.seq || '';
         put(lane, {
           id: lane.id + '_near',
@@ -124,8 +124,7 @@
           result: near.length ? 'yes' : 'none recorded',
           position: near
             .map(
-              (r) =>
-                `${(seq[r.start - 1] || '') + c.shown(r.start)}${r.place === 'candidate_residue' ? ' (candidate)' : ''}`
+              (r) => `${(seq[r.start - 1] || '') + c.shown(r.start)}${r.place === 'candidate_residue' ? SEV_TAG : ''}`
             )
             .join('; '),
           distance: near.map((r) => signed(r.start - c.pos)).join('; '),
@@ -197,11 +196,13 @@
   }
 
   // ---- the table and the TSV: the same rows -------------------------------------------------------------------------
+  const SEVERAL = 'one of several residues',
+    SEV_TAG = ' (one of several)';
   const refLinks = (r) =>
     r.sources
       .map((s) => (s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>` : esc(s.label)))
       .join(', ');
-  const resultWord = (r) => (r.result === 'candidate' ? 'one of several' : r.result);
+  const resultWord = (r) => (r.result === 'candidate' ? SEVERAL : r.result);
   function tableHtml(set) {
     const head =
       '<tr><th>Measured</th><th>Result</th><th>Precision</th><th>Position</th><th>Distance (aa)</th><th>Source</th></tr>';
@@ -241,7 +242,7 @@
             r.measured,
             resultWord(r),
             r.precision,
-            plainNum(r.position).replace(/ \(candidate\)/g, ' (candidate)'),
+            plainNum(r.position),
             plainNum(r.distance),
             r.sources.map((x) => x.label).join('; '),
             r.sources
@@ -283,6 +284,7 @@
       { a, b } = window_(cs),
       PAL = K.PAL,
       Wd = 760,
+      P0 = 20, // the frame's margin: labels start where the title does
       X0 = 168,
       X1 = Wd - 24,
       n = b - a + 1,
@@ -293,9 +295,11 @@
       LH = 28,
       seq = cs[0].seq || '',
       letters = !!seq && st >= 9,
-      top = 46,
+      OV = 58, // the whole protein above the window
+      top = 46 + OV,
       body = [],
       used = new Set(),
+      once = new Set(), // an extent shared by two sites is drawn once
       cited = [];
     const colour = (k) => (k === 'dna' ? DNA : RNA),
       T = (x, y, t, o = {}) =>
@@ -313,6 +317,34 @@
       );
       T(xc(c.pos), top - 22, c.label, { size: 11, weight: 700, anchor: 'middle', fill: K.accent() });
     });
+    // the whole protein: its length, the domains, the sites, and the window they are enlarged in
+    const len = (cs[0].seq || '').length || +cs[0].rec?.length || 0;
+    if (len > 1) {
+      const R = cs[0].rec?.units && K.map?.regions ? K.map.regions(cs[0].rec, true) : null,
+        pq = (q) => X0 + ((q - 1) / (len - 1)) * (X1 - X0),
+        oy = 20;
+      T(P0, oy + 3.5, 'Protein', { size: 10.5, weight: 700 });
+      T(P0 + 70, oy + 3.5, `${len} aa`, { size: 10.5, fill: PAL.muted });
+      body.push(`<rect x="${X0}" y="${oy - 2}" width="${X1 - X0}" height="4" fill="${PAL.line}"/>`);
+      (R?.dom || []).forEach((u) => {
+        const x0 = pq(u[1]),
+          x1 = pq(u[2]);
+        body.push(
+          `<rect x="${x0.toFixed(1)}" y="${oy - 8}" width="${Math.max(1.5, x1 - x0 - 1).toFixed(1)}" height="16" rx="3" fill="${R.colours.dom}" stroke="${R.colours.domEdge}" stroke-width="0.8"/>`
+        );
+        const nm = String(u[3] || '');
+        if (nm && K.tw(nm, 9.5) + 8 < x1 - x0)
+          T((x0 + x1) / 2, oy + 3.3, nm, { size: 9.5, anchor: 'middle', fill: R.colours.domInk });
+      });
+      cs.forEach((c) =>
+        body.push(
+          `<rect x="${(pq(c.pos) - 1.2).toFixed(1)}" y="${oy - 12}" width="2.4" height="24" fill="${K.accent()}"/>`
+        )
+      );
+      body.push(
+        `<path d="M${pq(a).toFixed(1)} ${oy + 13}L${X0} ${OV - 20}M${pq(b + 1).toFixed(1)} ${oy + 13}L${X1} ${OV - 20}" stroke="${PAL.muted}" stroke-width="0.75" fill="none"/>`
+      );
+    }
     if (letters)
       for (let p = a; p <= b; p++)
         T(xc(p), top - 4, seq[p - 1] || '', {
@@ -327,10 +359,10 @@
         col = colour(lane.nucleic);
       if (i)
         body.push(
-          `<line x1="8" x2="${X1}" y1="${(y - LH / 2).toFixed(1)}" y2="${(y - LH / 2).toFixed(1)}" stroke="${PAL.line}" stroke-width="0.75"/>`
+          `<line x1="${P0}" x2="${X1}" y1="${(y - LH / 2).toFixed(1)}" y2="${(y - LH / 2).toFixed(1)}" stroke="${PAL.line}" stroke-width="0.75"/>`
         );
-      T(8, y + 3.5, lane.group, { size: 10.5, weight: 700 });
-      T(78, y + 3.5, lane.name, { size: 10.5, fill: PAL.muted });
+      T(P0, y + 3.5, lane.group, { size: 10.5, weight: 700 });
+      T(P0 + 70, y + 3.5, lane.name, { size: 10.5, fill: PAL.muted });
       let drawn = false;
       cs.forEach((c, k) => {
         set[k].rows
@@ -341,6 +373,9 @@
               if (m.b < a || m.a > b) return;
               drawn = true;
               used.add(m.mark + ':' + lane.nucleic);
+              const key = `${lane.id}|${m.mark}|${m.a}|${m.b}`;
+              if (once.has(key)) return;
+              once.add(key);
               const x0 = xl(Math.max(m.a, a)),
                 x1 = xl(Math.min(m.b, b) + 1);
               if (m.mark === 'placed')
@@ -351,18 +386,48 @@
                 g.push(
                   `<rect x="${(xc(m.a) - Math.min(3.2, st * 0.32)).toFixed(1)}" y="${(y - 9.2).toFixed(1)}" width="${Math.min(6.4, st * 0.64).toFixed(1)}" height="18.4" fill="${PAL.bg}" stroke="${col}" stroke-width="1.6"/>`
                 );
+              else if (m.mark === 'contact')
+                g.push(
+                  `<path d="M${xc(m.a).toFixed(1)} ${y - 9}L${(xc(m.a) + 7).toFixed(1)} ${y}L${xc(m.a).toFixed(1)} ${y + 9}L${(xc(m.a) - 7).toFixed(1)} ${y}Z" fill="${col}"/>`
+                );
               else if (m.mark === 'yes') g.push(`<circle cx="${xc(m.a).toFixed(1)}" cy="${y}" r="6" fill="${col}"/>`);
               else {
+                const op = m.mark === 'peptide' ? 0.75 : 0.32;
                 g.push(
-                  `<rect x="${x0.toFixed(1)}" y="${y - 7}" width="${Math.max(2, x1 - x0).toFixed(1)}" height="14" fill="${col}" opacity="${m.mark === 'peptide' ? 0.75 : 0.32}" rx="2"/>`
+                  `<rect x="${x0.toFixed(1)}" y="${y - 7}" width="${Math.max(2, x1 - x0).toFixed(1)}" height="14" fill="${col}" opacity="${op}" rx="2"/>`
                 );
-                if (x1 - x0 > 70 && r.position)
+                // an extent that goes on past the window ends in an arrow
+                if (m.a < a)
                   g.push(
-                    `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${y + 3.5}" font-size="10" text-anchor="middle" fill="${PAL.ink}">${esc(r.position)}</text>`
+                    `<path d="M${x0.toFixed(1)} ${y - 7}L${(x0 - 8).toFixed(1)} ${y}L${x0.toFixed(1)} ${y + 7}Z" fill="${col}" opacity="${op}"/>`
                   );
+                if (m.b > b)
+                  g.push(
+                    `<path d="M${x1.toFixed(1)} ${y - 7}L${(x1 + 8).toFixed(1)} ${y}L${x1.toFixed(1)} ${y + 7}Z" fill="${col}" opacity="${op}"/>`
+                  );
+                // its text goes in the longest stretch of the bar that no site's column covers
+                if (r.position) {
+                  const cuts = cs
+                      .map((q) => [xl(q.pos), xl(q.pos) + st])
+                      .filter(([u, v]) => v > x0 && u < x1)
+                      .sort((p1, p2) => p1[0] - p2[0]),
+                    segs = [];
+                  let from = x0;
+                  cuts.forEach(([u, v]) => {
+                    if (u > from) segs.push([from, u]);
+                    from = Math.max(from, v);
+                  });
+                  if (from < x1) segs.push([from, x1]);
+                  const best = segs.sort((p1, p2) => p2[1] - p2[0] - (p1[1] - p1[0]))[0],
+                    txt = r.position;
+                  if (best && best[1] - best[0] > K.tw(txt, 10) + 8)
+                    g.push(
+                      `<text x="${((best[0] + best[1]) / 2).toFixed(1)}" y="${y + 3.5}" font-size="10" text-anchor="middle" fill="${PAL.ink}">${esc(txt)}</text>`
+                    );
+                }
               }
             });
-            if (r.marks.length) cited.push(...r.sources.map((s) => s.label));
+            if (r.marks.length) cited.push(...r.sources.map((x) => ({ label: x.label, doi: x.doi })));
             body.push(`<g data-row="${esc(r.id)}" data-site="${esc(set[k].site)}">${g.join('')}</g>`);
           });
       });
@@ -377,7 +442,7 @@
       );
       T(xc(p), bot + 20, String(cs[0].shown(p)), { size: 10, anchor: 'middle' });
     }
-    T(8, bot + 20, `Residue (${cs[0].acc})`, { size: 10, fill: PAL.muted });
+    T(P0, bot + 20, `Residue (${cs[0].acc})`, { size: 10, fill: PAL.muted });
     // the key: only the marks drawn
     const items = [
       [
@@ -386,10 +451,15 @@
         'on this residue alone',
       ],
       [
+        'contact',
+        (x, y) => `<path d="M${x + 8} ${y - 7}L${x + 15} ${y}L${x + 8} ${y + 7}L${x + 1} ${y}Z" fill="${RNA}"/>`,
+        'side chain within 4 Å in a structure',
+      ],
+      [
         'candidate',
         (x, y) =>
           `<rect x="${x + 5}" y="${y - 7}" width="6" height="14" fill="${PAL.bg}" stroke="${RNA}" stroke-width="1.5"/>`,
-        'one of several residues',
+        SEVERAL,
       ],
       [
         'peptide',
@@ -424,11 +494,16 @@
       title: title || `RNA and DNA contact evidence: ${cs[0].gene} ${names}`,
       sub: `${cs[0].gene}, ${cs[0].seq ? cs[0].seq.length + ' aa' : cs[0].acc}`,
       body: body.join(''),
-      bodyH: bot + 28 - 0,
+      bodyH: bot + 28,
       W: Wd,
       keySvg: key,
       keyH: key ? ky + 16 : 0,
-      note: uniq(cited).length ? `Sources: ${uniq(cited).join('; ')}.` : '',
+      dois: new Set(
+        uniq(cited)
+          .map((x) => x.doi)
+          .filter(Boolean)
+          .map((d) => d.toLowerCase())
+      ),
       extra: {
         figure_kind: 'rna_dna_contact',
         sites: cs.length,

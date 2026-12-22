@@ -5601,6 +5601,7 @@
   }
 
   // ---- a figure frame for modules: title, subtitle, legend, the module's drawing, a note and the credit, as figure() ---
+  // dois: a set of lower-case DOIs, to credit only the sources the figure draws (and the site's own datasets)
   // type: sizes of the frame's own text in units (title, sub, key, note, credit) and the margin P, where a figure lays itself out
   // at a preset's width (the network); keySvg and keyH: a key drawn by the figure (marks, not circles) in place of `legend`.
   // At a print size (K.exp.preset().mm) no frame text is below 6 pt, whatever the figure's width in units.
@@ -5618,6 +5619,7 @@
     W: Wd = 760,
     type = {},
     extra = {},
+    dois,
   }) {
     const P = type.P ?? 20,
       parts = [];
@@ -5698,12 +5700,12 @@
     }
     const bodyEnd = Math.ceil(y);
     {
-      const cs = creditStrip(P, y, Wd, zC, zC * 1.42);
+      const cs = creditStrip(P, y, Wd, zC, zC * 1.42, dois);
       parts.push(cs.svg);
       y = cs.y + 6;
     }
     const H = Math.ceil(y + P - 6),
-      desc = `${title}. ${sub}. ${note} ${creditLines().join(' ')}`;
+      desc = `${title}. ${sub}. ${note} ${creditLines(dois).join(' ')}`;
     const meta = JSON.stringify(provenance({ figure: title, ...(pr.id ? { size: pr.id } : {}), ...extra }));
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}" font-family="${FF}">` +

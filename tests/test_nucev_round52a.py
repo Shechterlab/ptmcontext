@@ -46,6 +46,8 @@ SOURCES = {
     'pepR-MS': {'cite': 'Sha, Kuster & Trendel, bioRxiv (2025)', 'doi': '10.1101/2025.09.05.674461'},
     'pepR-MS_focused': {'label': 'pepR-MS (focused sites)', 'cite': 'Sha, Kuster & Trendel, bioRxiv (2025)', 'doi': '10.1101/2025.09.05.674461'},
     'CAPRI': {'cite': 'Panhale et al., Nat Commun 10:2682 (2019)', 'doi': '10.1038/s41467-019-10585-3'},
+    'RBDmap': {'cite': 'Castello et al., Mol Cell 63:696 (2016)', 'doi': '10.1016/j.molcel.2016.06.029'},
+    'pCLAP': {'cite': 'Mullari et al., J Proteome Res 16:2762 (2017)', 'doi': '10.1021/acs.jproteome.7b00042'},
     'RBR-ID': {'cite': 'Oksuz et al., Mol Cell 83:2449 (2023)', 'doi': '10.1016/j.molcel.2023.06.012'},
 }  # fmt: skip
 
@@ -83,7 +85,7 @@ T293 = "ctx('TARDBP', 293, T.residues, ['rbdmap_fragment', 'pclap_lysc_region'])
 @NODE
 def test_tardbp_r275_is_one_of_several_candidate_residues_and_says_so_on_its_summary_line():
     out = _run(f'const c = {T275}; console.log(JSON.stringify({{ s: K.nuc.summary(c), r: K.nuc.rows(c) }}));')
-    assert out['s'] == 'RNA: one of several candidate residues · DNA: none recorded'
+    assert out['s'] == 'RNA: one of several residues · DNA: none recorded'
     xl = next(r for r in out['r']['rows'] if r['id'] == 'xl_rna')
     assert (xl['result'], xl['precision'], xl['position'], xl['distance']) == ('candidate', 'residue', 'R275', 0)
     assert [s['label'] for s in xl['sources']] == ['Bae 2021']
@@ -98,8 +100,8 @@ def test_tardbp_r293_is_in_a_peptide_and_the_candidates_beside_it_are_listed_wit
     assert rows['pep_rbrid']['result'] == 'yes' and rows['pep_rbrid']['position'] == '276–293'
     assert rows['xl_rna']['result'] == 'none recorded'
     near = rows['xl_rna_near']
-    assert near['position'].split('; ') == ['288 (candidate)', '287', '283 (candidate)']  # nearest first
-    assert near['distance'].split('; ') == ['−5', '−6', '−10']
+    assert near['position'].split('; ') == ['283 (one of several)', '287', '288 (one of several)']  # in residue order
+    assert near['distance'].split('; ') == ['−10', '−6', '−5']
 
 
 @NODE
@@ -145,6 +147,7 @@ def test_the_figure_the_table_and_the_tsv_carry_the_same_rows_and_no_rbdmap_or_p
         console.log(JSON.stringify({{ svg: f.svg, key: f.key, t, h, rows: cs.map(c => K.nuc.rows(c)) }}));"""
     )
     tsv = [r.split('\t') for r in out['t'].split('\n')]
+    assert 'RBDmap' in out['t'] and 'Castello 2016' in out['t'] and 'Mullari 2017' in out['t']  # a yes has its source
     assert tsv[0][:8] == ['site', 'measured', 'result', 'precision', 'position', 'distance_aa', 'source', 'reference']
     ids_tsv = [(s['site'], r['id']) for s in out['rows'] for r in s['rows']]
     drawn = re.findall(r'<g data-row="([^"]+)" data-site="([^"]+)"', out['svg'])
@@ -183,7 +186,12 @@ def test_every_site_file_carries_the_same_lanes_and_the_placed_rule_on_its_resid
     base = _levels()
     for site in SITES:
         s = yaml.safe_load((ROOT / 'sites' / f'{site}.yaml').read_text())
-        assert _levels(site) == base, site
+        lv = _levels(site)
+        same = [x for x in lv['lanes'] if x['how'] != 'flag']  # RBDmap and pCLAP: the methylarginine explorer only
+        assert same == [x for x in base['lanes'] if x['how'] != 'flag'], site
+        assert {k: v for k, v in lv.items() if k not in ('lanes', 'flags')} == {
+            k: v for k, v in base.items() if k not in ('lanes', 'flags')
+        }, site
         tables = s['website']['tables']
         for name in ('residues', 'chain_evidence'):
             assert tables[name]['placed']['role'] == 'rna_crosslinks_single', (site, name)
@@ -215,3 +223,24 @@ def test_placed_turns_the_crosslinks_no_unit_places_alone_into_candidates_and_le
         assert T._place(spec, frame)['loc'].tolist() == ['at_residue', 'candidate_residue', 'at_residue', 'in_fragment']
     finally:
         T.PLACED.clear()
+
+
+def test_a_scale_row_exists_only_where_the_explorer_loads_its_input():
+    """A row says "none recorded" only for data the explorer reads: a lane on a kind the residue table or the evidence attribute
+    does not carry would be a false none (RBDmap and pCLAP are read by the methylarginine explorer only)."""
+    for site in SITES:
+        s = yaml.safe_load((ROOT / 'sites' / f'{site}.yaml').read_text())
+        w = s['website']
+        loaded = set(w['tables']['residues']['include'][0]['in'])
+        flags = set((s['marks'].get('attributes', {}).get('evidence') or {}).get('values', {}))
+        lv = w['protein']['card']['evidence']['levels']
+        for lane in lv['lanes']:
+            if lane['how'] == 'flag':
+                assert set(lane['values']) & flags, (site, lane['id'])
+                assert lv.get('flags'), (site, lane['id'])
+            elif lane['how'] in ('residue', 'span'):
+                assert set(lane['kinds']) <= loaded, (site, lane['id'])
+        if site != 'methylarginine':
+            assert not [x for x in lv['lanes'] if x['how'] == 'flag'] and 'flags' not in lv, site
+            text = (ROOT / 'sites' / f'{site}.yaml').read_text()
+            assert 'RBDmap and pCLAP evidence' not in text

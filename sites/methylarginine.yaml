@@ -2879,7 +2879,7 @@ website:                  # the look and words of the website (ptmc web); layout
           table: residues                    # a residue_evidence table: the crosslinks (place: at_residue or candidate_residue), peptides and regions along the chain
           flags: evidence                    # the attribute whose values mark a site inside an RBDmap fragment or a pCLAP peptide: a yes only, never an extent
           span: 10
-          words: [at this residue, one of several candidate residues, in a peptide, in or beside a bound fragment]
+          words: [at this residue, one of several residues, in a peptide, in or beside a bound fragment]
           lanes:
             - {id: pdb_rna, nucleic: rna, group: Structure, name: RNA, how: contact, kind: rna, level: 1, label: "RNA in a PDB structure, side chain within 4 Å", precision: residue}
             - {id: pdb_dna, nucleic: dna, group: Structure, name: DNA, how: contact, kind: dna, level: 1, label: "DNA in a PDB structure, side chain within 4 Å", precision: residue}
@@ -2890,8 +2890,8 @@ website:                  # the look and words of the website (ptmc web); layout
             - {id: pep_xl_dna, nucleic: dna, group: Peptide, name: DNA crosslink, how: span, kinds: [dna_crosslink], places: [in_peptide], level: 3, label: DNA-crosslinked peptide, precision: peptide}
             - {id: reg_rbrid, nucleic: rna, group: Region, name: RBR-ID, how: span, kinds: [rbrid_region], level: 4, label: RNA-contact region (RBR-ID), precision: region}
             - {id: reg_adj, nucleic: rna, group: Region, name: CAPRI, how: span, kinds: [capri_adj_peptide], level: 4, label: Next to an RNA crosslink (CAPRI), precision: region}
-            - {id: yes_rbdmap, nucleic: rna, group: Yes or no, name: RBDmap, how: flag, values: [rbdmap_fragment], level: 4, label: In an RNA-bound fragment (RBDmap), precision: fragment}
-            - {id: yes_pclap, nucleic: rna, group: Yes or no, name: pCLAP, how: flag, values: [pclap_peptide, pclap_lysc_region], level: 4, label: In an RNA-bound fragment (pCLAP), precision: fragment}
+            - {id: yes_rbdmap, nucleic: rna, group: Yes or no, name: RBDmap, how: flag, values: [rbdmap_fragment], sources: [RBDmap], level: 4, label: In an RNA-bound fragment (RBDmap), precision: fragment}
+            - {id: yes_pclap, nucleic: rna, group: Yes or no, name: pCLAP, how: flag, values: [pclap_peptide, pclap_lysc_region], sources: [pCLAP], level: 4, label: In an RNA-bound fragment (pCLAP), precision: fragment}
         protein:                             # the whole protein (proteins.attributes), labeled so it is not read as site evidence
           title: "Whole protein (not specific to {site})"
           values:

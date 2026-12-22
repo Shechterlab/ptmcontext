@@ -2231,9 +2231,7 @@ website:                  # the look and words of the website (ptmc web); layout
         XRNAX: {cite: "Trendel et al., Cell 176:391 (2019), re-analyzed by Sha, Kuster & Trendel, bioRxiv (2025)", doi: 10.1016/j.cell.2018.11.004}
         RBS-ID: {cite: "Bae et al., Nat Struct Mol Biol 27:678 (2020), re-analyzed by Sha, Kuster & Trendel, bioRxiv (2025)", doi: 10.1038/s41594-020-0436-2}
         pRBS-ID: {cite: "Bae et al., Nat Commun 12:6026 (2021), re-analyzed by Sha, Kuster & Trendel, bioRxiv (2025)", doi: 10.1038/s41467-021-26317-5}
-        RBDmap: {cite: "Castello et al., Mol Cell 63:696 (2016)", doi: 10.1016/j.molcel.2016.06.029}
         CAPRI: {cite: "Panhale et al., Nat Commun 10:2682 (2019)", doi: 10.1038/s41467-019-10585-3, data: {label: "PRIDE PXD013338", url: "https://www.ebi.ac.uk/pride/archive/projects/PXD013338"}}
-        pCLAP: {cite: "Mullari et al., J Proteome Res 16:2762 (2017)", doi: 10.1021/acs.jproteome.7b00042}
         RBR-ID: {cite: "Oksuz et al., Mol Cell 83:2449 (2023)", doi: 10.1016/j.molcel.2023.06.012, data: {label: "PRIDE PXD035484", url: "https://www.ebi.ac.uk/pride/archive/projects/PXD035484"}}
         Trendel2025: {label: Trendel 2025, cite: "Trendel et al., Cell 188:4424 (2025)", doi: 10.1016/j.cell.2025.04.037}
       combined_marks: {default: folded}   # one "All modifications" block (a thin lane for each modification, the site's own first); the rows of the context marks fold behind it
@@ -2453,9 +2451,8 @@ website:                  # the look and words of the website (ptmc web); layout
                    dna_binding_region: inside a UniProt DNA-binding region}
         levels:                              # the RNA and DNA level of a site (K.nuc): the best level of each, and the rows behind it, for the card, the figure and the table
           table: residues                    # a residue_evidence table: the crosslinks (place: at_residue or candidate_residue), peptides and regions along the chain
-          flags: evidence                    # the attribute whose values mark a site inside an RBDmap fragment or a pCLAP peptide: a yes only, never an extent
           span: 10
-          words: [at this residue, one of several candidate residues, in a peptide, in or beside a bound fragment]
+          words: [at this residue, one of several residues, in a peptide, in or beside a bound fragment]
           lanes:
             - {id: pdb_rna, nucleic: rna, group: Structure, name: RNA, how: contact, kind: rna, level: 1, label: "RNA in a PDB structure, side chain within 4 Å", precision: residue}
             - {id: pdb_dna, nucleic: dna, group: Structure, name: DNA, how: contact, kind: dna, level: 1, label: "DNA in a PDB structure, side chain within 4 Å", precision: residue}
@@ -2466,8 +2463,6 @@ website:                  # the look and words of the website (ptmc web); layout
             - {id: pep_xl_dna, nucleic: dna, group: Peptide, name: DNA crosslink, how: span, kinds: [dna_crosslink], places: [in_peptide], level: 3, label: DNA-crosslinked peptide, precision: peptide}
             - {id: reg_rbrid, nucleic: rna, group: Region, name: RBR-ID, how: span, kinds: [rbrid_region], level: 4, label: RNA-contact region (RBR-ID), precision: region}
             - {id: reg_adj, nucleic: rna, group: Region, name: CAPRI, how: span, kinds: [capri_adj_peptide], level: 4, label: Next to an RNA crosslink (CAPRI), precision: region}
-            - {id: yes_rbdmap, nucleic: rna, group: Yes or no, name: RBDmap, how: flag, values: [rbdmap_fragment], level: 4, label: In an RNA-bound fragment (RBDmap), precision: fragment}
-            - {id: yes_pclap, nucleic: rna, group: Yes or no, name: pCLAP, how: flag, values: [pclap_peptide, pclap_lysc_region], level: 4, label: In an RNA-bound fragment (pCLAP), precision: fragment}
       writer:
         partners:                            # a protein_partners table: the Protein interactions section lists its partners
           table: string
@@ -2512,7 +2507,7 @@ website:                  # the look and words of the website (ptmc web); layout
 
         Bound RNA and DNA come from PDB structures: each chain of RNA or DNA within reach of the site’s side chain, with the bound sequence around the closest nucleotide. The records list who binds each site and how it was found, with the state of the residue in the structure or experiment (unmodified, phosphorylated, another residue, or not read).
 
-        RBDmap and pCLAP evidence, predicted complexes and IntAct records are tested here but not listed in these tables.
+        Predicted complexes and IntAct records are tested here but not listed in these tables.
       columns:             # how the page shows the tables' columns (a table's own: <table>.<column>)
         interactions.kind: {label: Evidence, values: {rna_crosslink: RNA-crosslinked residue, capri_xl_peptide: RNA-crosslinked peptide (CAPRI), capri_adj_peptide: Peptide next to an RNA crosslink (CAPRI), rbrid_residue: RNA-contact peptide (RBR-ID), dna_crosslink: DNA crosslink, dna_binding_region: UniProt DNA-binding region, pdb_protein: PDB protein interface, pdb_rna: PDB RNA interface, pdb_dna: PDB DNA interface, pdb_self: PDB interface with another copy}}
         interactions.ids: {label: Structures}
