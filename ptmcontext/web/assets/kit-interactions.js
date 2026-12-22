@@ -203,14 +203,14 @@
         .then(
           (d) => {
             TD[name] = byComponent(name, d);
-            K.render();
+            K.renderSoon();
           },
           () => {
             TERR[name] =
               location.protocol === 'file:'
                 ? 'This copy of the website cannot read its data files from disk: open the hosted website.'
                 : `The table ${name} could not be read.`;
-            K.render();
+            K.renderSoon();
           }
         );
     }
@@ -1877,7 +1877,7 @@
     if (byClass && K.partnerClass) {
       const st = K.partnerClass.status();
       if (st === 'wait') {
-        K.partnerClass.load().then(() => K.render());
+        K.partnerClass.load().then(() => K.renderSoon());
         return null;
       }
     }

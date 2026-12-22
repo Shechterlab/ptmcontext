@@ -296,14 +296,14 @@
     K.card?.load(acc).then((tb) => {
       if (PV.acc === acc) {
         PV.tb = tb || {};
-        K.render();
+        K.renderSoon();
       }
     });
     loadProtein(acc).then(
       (r) => {
         if (PV.acc === acc) {
           PV.rec = r;
-          K.render();
+          K.renderSoon();
         }
       },
       () => {
