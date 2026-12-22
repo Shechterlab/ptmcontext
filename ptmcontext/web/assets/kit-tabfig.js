@@ -394,7 +394,10 @@
   const tableExport = (kind, btn, root, o, name, tsv) =>
     K.exportFigure(
       kind,
-      () => tableFigure(root, { dois: K.figDois(o?.cite) || rowDois(root), ...o, key: o?.key ?? keyEntries(btn) }),
+      () => {
+        root ||= document.getElementById('view') || document.body; // no panel: the page's own tables
+        return tableFigure(root, { dois: K.figDois(o?.cite) || rowDois(root), ...o, key: o?.key ?? keyEntries(btn) });
+      },
       name,
       btn,
       tsv
@@ -547,7 +550,7 @@
     '[data-listx]',
     (el) => {
       const spec = K.lists[el.dataset.listId],
-        body = el.closest('.pfold-body');
+        body = el.closest('.pfold-body') || el.closest('details, section') || document.getElementById('view');
       if (!spec || !body) return;
       const rows = spec.rows(body),
         title = withGene(spec.title),

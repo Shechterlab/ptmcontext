@@ -1653,6 +1653,7 @@ website:                  # the look and words of the website (ptmc web); layout
     depmap_changes: ["10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7", "10.1093/nar/gkae1010"]   # DepMap; UniProt
     disease_associations: ["10.1093/nar/gkae1010", "10.1093/nar/gkae1128", "10.1093/nar/gkz1021"]   # UniProt, Open Targets, DisGeNET
     clustering: []
+    proteins_at_interfaces: ["10.1093/nar/gkae1010", "10.1093/nar/gkac1077", "10.1093/nar/gkab988", "10.1093/nar/gky1114"]   # UniProt, RCSB PDB, PDBe-KB, SIFTS; AlphaFold-Multimer models served by ProtVar
     rna_dna_contact: ["10.1093/nar/gkae1010", "10.1093/nar/gkae1082", "10.1093/nar/gkac1077"]   # UniProt (sequence), InterPro (domains), RCSB PDB (structures); the studies of its rows are added
     site_card: ["10.1093/nar/gkae1010"]                                            # UniProt: the sequence window; the rows add the references of the facts they show
     site_card_domains: ["10.1093/nar/gkae1082"]                                    # InterPro: the domains on the protein bar

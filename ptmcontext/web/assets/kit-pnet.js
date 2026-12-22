@@ -764,6 +764,34 @@
         : 'none in the structure tables'
     }</span></summary>${h}</details>`;
   }
+  // the Download menu of the interface list: the rows of the list as the page shows them (K.lists, kit-tabfig.js)
+  const IFACE_TITLE = () => `Proteins at ${W.mark} interfaces`;
+  const ifaceBar = () =>
+    K.expBar(['pdf', 'svg', 'png', 'tsv'], 'listx', IFACE_TITLE())
+      .replace(/data-listx="(\w+)"/g, 'data-listx="$1" data-list-id="pn-iface"')
+      .replace('class="exp"', 'class="exp" data-for-tx="list"');
+  K.lists = {
+    ...(K.lists || {}),
+    'pn-iface': {
+      title: 'Proteins at interfaces',
+      head: ['Evidence', 'Partner', 'Sites'],
+      rows: (el) =>
+        [...el.querySelectorAll('.pn-iface ul.pn-ilist')].flatMap((ul) => {
+          const h = ul.previousElementSibling,
+            ev = h && h.matches('h5') ? h.textContent.replace(/\s+/g, ' ').trim() : '';
+          return [...ul.children].map((li) => [
+            ev,
+            li.firstElementChild ? li.firstElementChild.textContent.replace(/\s+/g, ' ').trim() : '',
+            [...li.querySelectorAll('button')]
+              .map(
+                (b) =>
+                  b.textContent.trim() + (b.nextSibling?.textContent?.includes('(predicted)') ? ' (predicted)' : '')
+              )
+              .join(', '),
+          ]);
+        }),
+    },
+  };
   function ifaceHtml(p, rec) {
     const s3 = rec?.s3d;
     if (!s3 || !(SD.contacts || SD.predicted)) return '';
@@ -865,7 +893,7 @@
       )
       .join('');
     return (
-      `<div class="pn-iface"><h4>Proteins at ${esc(m1)} interfaces</h4>${
+      `<div class="pn-iface"><h4>Proteins at ${esc(m1)} interfaces</h4>${ifaceBar()}${
         sf ? whoSplit : `<ul class="pn-ilist">${who}</ul>`
       }` +
       `` +

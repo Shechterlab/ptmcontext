@@ -111,7 +111,7 @@ SITES_UNDER_TEST = [
 
 
 def _squash(x):
-    return ''.join(str(x).split())
+    return re.sub(r'[\s;:,]+', '', str(x))
 
 
 def _norm(x):
@@ -153,7 +153,7 @@ def test_figure_rows_equal_table_rows_equal_card_rows():
         ]
         fig = [(html.unescape(a), html.unescape(b)) for a, b in fig]
         assert fig == table, key  # the figure draws the table's rows
-        # the page's text runs block ends together; the table puts a space there
+        # the page puts blocks and folds on their own lines; the table sets them apart with '; ' and ': '
         have = [(_norm(a), _squash(b)) for a, b in r['card']]
         assert have == [(a, _squash(b)) for a, b in table if b != 'none recorded'], (
             key
@@ -161,3 +161,22 @@ def test_figure_rows_equal_table_rows_equal_card_rows():
         assert 'none recorded' in [x[1] for x in table] or len(have) == len(table), key
         order = [f for f in r['folds'] if f in ('sc-interactions', 'sc-nucleic', 'sc-variants')]
         assert order == ['sc-interactions', 'sc-nucleic', 'sc-variants'], (key, r['folds'])
+
+
+def test_joined_values_are_set_apart_in_the_figure_and_the_table():
+    """A line break or a fold in the card is a separator in the value: never "(-2)Phosphosite with score"."""
+    t = (ASSETS / 'kit-sitecard.js').read_text()
+    fn = t[t.index('const ENT = {') : t.index('const absUrl')]
+    js = fn + """console.log(JSON.stringify([
+      'S273 (−2)<br><span class="muted">Phosphosite with score ≥ 0.5: none</span>',
+      'EZH1 (7TD5) <details><summary>+9 in other species</summary>A612L, Cbx7</details>',
+      'a<br><br>b<div></div>', 'plain &amp; simple'].map(plainText)));"""
+    if not shutil.which('node'):
+        pytest.skip('needs Node')
+    out = json.loads(subprocess.run(['node', '-e', js], capture_output=True, text=True, check=True).stdout)
+    assert out == [
+        'S273 (−2); Phosphosite with score ≥ 0.5: none',
+        'EZH1 (7TD5) +9 in other species: A612L, Cbx7',
+        'a; b',
+        'plain & simple',
+    ]

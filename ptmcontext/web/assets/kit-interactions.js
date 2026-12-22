@@ -159,6 +159,31 @@
   const TD = {},
     TERR = {};
   let INL = null;
+  // the site card's own mapping (website.protein.card.records.components): a record whose modified residue is a chemical component
+  // PDB names (KCR, PRK ...) takes that state and the group of the modified residue, not "variant"
+  const RCARD = D.protein_view?.card?.records || {};
+  function byComponent(name, d) {
+    const st = (RCARD.state_groups || [])[0];
+    if (!d || d.byComponent || name !== RCARD.table || !st || !RCARD.components) return d;
+    const k = d.key === 'residue' ? 2 : d.key === 'protein' ? 1 : 0,
+      at = (c) => {
+        const j = d.columns.findIndex((x) => x.name === c);
+        return j < 0 ? -1 : j + k;
+      },
+      si = at('state'),
+      di = at('state_detail'),
+      gi = at('group');
+    if (si < 0 || di < 0 || gi < 0) return d;
+    d.rows.forEach((r) => {
+      const to = r[si] === 'other_residue' ? RCARD.components[String(r[di] || '').split(/\s+/)[0]] : '';
+      if (to) {
+        r[si] = to;
+        r[gi] = st;
+      }
+    });
+    d.byComponent = true;
+    return d;
+  }
   function table(name) {
     if (TD[name] || TERR[name]) return TD[name] || null;
     if (INL == null) {
@@ -169,7 +194,7 @@
       }
     }
     if (INL[name]) {
-      TD[name] = INL[name];
+      TD[name] = byComponent(name, INL[name]);
       return TD[name];
     }
     if (!TD['_' + name]) {
@@ -177,7 +202,7 @@
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
         .then(
           (d) => {
-            TD[name] = d;
+            TD[name] = byComponent(name, d);
             K.render();
           },
           () => {
@@ -1322,11 +1347,15 @@
       CW = (Wd - LW) / Math.max(1, md.cols.length),
       RH = 22,
       parts = [],
-      top = 110;
+      // whole names, slanted up and to the left; the header is as tall as the longest name needs
+      top = Math.max(
+        110,
+        Math.ceil(Math.max(0, ...md.cols.map((v) => vlabel(b.attribute, v).length)) * 5.4 * 0.77) + 16
+      );
     md.cols.forEach((v, j) =>
       parts.push(
-        `<text transform="translate(${(LW + j * CW + CW / 2).toFixed(1)},${top - 6}) rotate(-50)" ` +
-          `font-size="9.5" fill="${P.ink}">${esc(vlabel(b.attribute, v).slice(0, 26))}</text>`
+        `<text transform="translate(${(LW + j * CW + CW / 2 + 4).toFixed(1)},${top - 6}) rotate(50)" text-anchor="end" ` +
+          `font-size="9.5" fill="${P.ink}">${esc(vlabel(b.attribute, v))}</text>`
       )
     );
     md.feats.forEach((f, i) => {
@@ -1343,7 +1372,20 @@
           );
         });
     });
-    return { body: parts.join(''), H: top + md.feats.length * RH + 8 };
+    // the key: the colors of the cells
+    const ky = top + md.feats.length * RH + 16;
+    [
+      [P.more, 0.85, 'more often'],
+      [P.less, 0.85, 'less often'],
+      [P.more, 0.18, 'not significant'],
+    ].reduce((x, [c, o, t]) => {
+      parts.push(
+        `<rect x="${x}" y="${ky - 9}" width="12" height="12" fill="${c}" opacity="${o}"/>`,
+        txt(P, x + 17, ky + 1, t, { size: 10, fill: P.muted })
+      );
+      return x + 17 + t.length * 5.6 + 18;
+    }, LW);
+    return { body: parts.join(''), H: ky + 14 };
   }
 
   // ---- checker: is a mark in an interaction? -----------------------------------------------------------------------
@@ -3299,6 +3341,8 @@
         title: b.title || sec.title,
         sub: `${pg.tab}: ${sec.question || sec.title}`,
         extra: { page: pg.id, section: sec.id },
+        // the rows of the whole table, so the figure says how many it draws (the TSV has every row)
+        ...(b.kind === 'table' && table(b.table) && !b.peptides ? { total: blockRows(table(b.table), b).length } : {}),
       });
     const what = `${sec.question || ''} ${
       selOn()

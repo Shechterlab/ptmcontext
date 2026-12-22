@@ -4902,28 +4902,6 @@ html.pdf-export .map-ctl {
   color: var(--ink);
   font-size: 0.85rem;
 }
-.evpop {
-  position: absolute;
-  z-index: 60;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 0.7rem;
-  box-shadow: var(--shadow-hover);
-  padding: 0.6rem 0.85rem;
-  font-size: 0.84rem;
-}
-.evpop .evp-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.6rem;
-}
-.evpop .evp-list {
-  margin: 0.4rem 0;
-  padding-left: 1.1rem;
-}
-.evpop .evp-list li {
-  margin: 0 0 0.35rem;
-}
 .na-tip {
   max-width: 30rem;
 }
@@ -4991,9 +4969,6 @@ html.pdf-export .map-ctl {
 }
 .sites-tbl .sdot {
   white-space: normal;
-}
-.evpop {
-  overflow-wrap: anywhere;
 }
 .en-fold > summary h3 {
   white-space: nowrap;
