@@ -40,7 +40,7 @@ def test_section_links_scroll_through_the_one_landing_helper():
     assert 'K.landOn = landOn' in prot and 'const landOnCard = () =>' in prot
     assert 'K.landOn(find)' in kit  # the Methods page
     assert 'K.landOn?.(() => document.getElementById(`ix-${sid}`))' in ixn
-    assert 'K.landOn?.(() => document.getElementById(id))' in opn
+    assert 'K.landOn?.(() => {' in opn and "document.getElementById('site-card') : t" in opn
 
 
 def test_a_tile_about_one_proteins_own_facts_opens_its_section_for_a_one_protein_selection():

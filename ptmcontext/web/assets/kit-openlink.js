@@ -108,7 +108,11 @@
     if (land && document.getElementById(land)) {
       const id = land;
       land = '';
-      K.landOn?.(() => document.getElementById(id));
+      // a section of the site card lands on the card's header, so the site's name is in view
+      K.landOn?.(() => {
+        const t = document.getElementById(id);
+        return t?.closest?.('#site-card') ? document.getElementById('site-card') : t;
+      });
     }
   });
   // ids in open= that the page no longer has (a filter took their section away) leave the address once the page has settled:

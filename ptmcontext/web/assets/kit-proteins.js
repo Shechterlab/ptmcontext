@@ -179,6 +179,10 @@
   });
   const SPECS = D.attribute_specs || {},
     AT = D.mark_attributes || [];
+  // a visit of the protein's page reads the selection's one site afresh: leaving the page lets the next visit open its card again
+  addEventListener('hashchange', () => {
+    if (!/^#protein\//.test(location.hash)) PV.qDone = PV.scrolled = false;
+  });
   function load(acc) {
     if (PV.acc === acc) return;
     Object.assign(PV, {
@@ -746,14 +750,37 @@
       f = Object.keys(ctx).find((k) => (ctx[k] || []).includes(aid));
     return f && FOLDS.includes(f) ? f : K.cellHome?.(aid) || '';
   };
-  const landOnCard = () =>
+  // Enter on a map site or a sequence residue: once the card is drawn, the keyboard focus moves to its heading
+  let kbSite = false;
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-msite]')) kbSite = true;
+    },
+    true
+  );
+  const focusCardHeading = () => {
+    if (!kbSite) return;
+    let n = 0;
+    const t = setInterval(() => {
+      const h = document.querySelector('#site-card h3');
+      if (!h && ++n <= 30) return;
+      clearInterval(t);
+      kbSite = false;
+      if (h) {
+        h.setAttribute('tabindex', '-1');
+        h.focus({ preventScroll: true });
+      }
+    }, 100);
+  };
+  const landOnCard = () => {
+    focusCardHeading();
+    // on the card's header, also when a link opened one of its sections (the site's name stays in view)
     landOn(
-      () => {
-        const card = document.getElementById('site-card');
-        return K.openedIn?.(card) || card;
-      },
+      () => document.getElementById('site-card'),
       () => PV.site
     );
+  };
   // a module whose facts arrive after the card is drawn (conservation) draws the card again
   K.redrawSiteCard = (acc) => {
     const p = byAcc[acc],
@@ -2857,7 +2884,13 @@
         });
       },
     ],
-    ['[data-msite]', (el) => openSite(+el.dataset.msite, el.closest('.seq') ? 'sequence' : 'map')],
+    [
+      '[data-msite]',
+      (el, e) =>
+        el.dataset.mgroup && e.detail > 0 && K.map?.openGroup
+          ? K.map.openGroup(el)
+          : openSite(+el.dataset.msite, el.closest('.seq') ? 'sequence' : 'map'),
+    ],
     ['[data-site-open]', (el) => openSite(+el.dataset.siteOpen)],
     [
       '[data-folds]',
