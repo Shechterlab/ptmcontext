@@ -295,7 +295,7 @@
       LH = 28,
       seq = cs[0].seq || '',
       letters = !!seq && st >= 9,
-      OV = 58, // the whole protein above the window
+      OV = 82, // the whole protein above the window
       top = 46 + OV,
       body = [],
       used = new Set(),
@@ -325,7 +325,21 @@
         oy = 20;
       T(P0, oy + 3.5, 'Protein', { size: 10.5, weight: 700 });
       T(P0 + 70, oy + 3.5, `${len} aa`, { size: 10.5, fill: PAL.muted });
-      body.push(`<rect x="${X0}" y="${oy - 2}" width="${X1 - X0}" height="4" fill="${PAL.line}"/>`);
+      // the backbone shows only between the domains (a name set in a box is not crossed by it)
+      let from = X0;
+      [...(R?.dom || [])]
+        .sort((u, v) => u[1] - v[1])
+        .forEach((u) => {
+          if (pq(u[1]) > from)
+            body.push(
+              `<rect x="${from.toFixed(1)}" y="${oy - 2}" width="${(pq(u[1]) - from).toFixed(1)}" height="4" fill="${PAL.line}"/>`
+            );
+          from = Math.max(from, pq(u[2]));
+        });
+      if (from < X1)
+        body.push(
+          `<rect x="${from.toFixed(1)}" y="${oy - 2}" width="${(X1 - from).toFixed(1)}" height="4" fill="${PAL.line}"/>`
+        );
       (R?.dom || []).forEach((u) => {
         const x0 = pq(u[1]),
           x1 = pq(u[2]);
@@ -333,8 +347,10 @@
           `<rect x="${x0.toFixed(1)}" y="${oy - 8}" width="${Math.max(1.5, x1 - x0 - 1).toFixed(1)}" height="16" rx="3" fill="${R.colours.dom}" stroke="${R.colours.domEdge}" stroke-width="0.8"/>`
         );
         const nm = String(u[3] || '');
-        if (nm && K.tw(nm, 9.5) + 8 < x1 - x0)
-          T((x0 + x1) / 2, oy + 3.3, nm, { size: 9.5, anchor: 'middle', fill: R.colours.domInk });
+        const tx = (x0 + x1) / 2,
+          half = K.tw(nm, 9.5) / 2 + 4; // a name is left out where a site's mark would cross it
+        if (nm && half * 2 + 4 < x1 - x0 && !cs.some((c) => Math.abs(pq(c.pos) - tx) < half + 3))
+          T(tx, oy + 3.3, nm, { size: 9.5, anchor: 'middle', fill: R.colours.domInk });
       });
       cs.forEach((c) =>
         body.push(
@@ -342,7 +358,7 @@
         )
       );
       body.push(
-        `<path d="M${pq(a).toFixed(1)} ${oy + 13}L${X0} ${OV - 20}M${pq(b + 1).toFixed(1)} ${oy + 13}L${X1} ${OV - 20}" stroke="${PAL.muted}" stroke-width="0.75" fill="none"/>`
+        `<path d="M${pq(a).toFixed(1)} ${oy + 13}L${X0} ${OV - 6}M${pq(b + 1).toFixed(1)} ${oy + 13}L${X1} ${OV - 6}" stroke="${PAL.muted}" stroke-width="0.75" fill="none"/>`
       );
     }
     if (letters)
