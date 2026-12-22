@@ -179,7 +179,7 @@ def test_a_far_apart_site_is_left_out_of_the_figure_window_but_not_out_of_the_ts
         console.log(JSON.stringify({ n: K.nuc.figureSites(cs).length, w: K.nuc.window(K.nuc.figureSites(cs)), t: K.nuc.tsv(cs).split('\\n').length - 1 }));"""
     )
     assert out['n'] == 1 and out['w']['b'] - out['w']['a'] <= 60
-    assert out['t'] == 2 * 13  # the same rows for each site
+    assert out['t'] == 2 * 15  # the same rows for each site
 
 
 def test_every_site_file_carries_the_same_lanes_and_the_placed_rule_on_its_residue_tables():
@@ -255,3 +255,29 @@ def test_the_figure_credits_the_sequence_the_domains_and_the_structures():
         cites = yaml.safe_load((root / f'sites/{site}.yaml').read_text())['website']['figure_cites']['rna_dna_contact']
         assert {'10.1093/nar/gkae1010', '10.1093/nar/gkae1082', '10.1093/nar/gkac1077'} == set(cites), site
     assert "figDois?.('rna_dna_contact')" in (root / 'ptmcontext/web/assets/kit-nucev.js').read_text()
+
+
+@NODE
+def test_a_contact_of_a_residue_beside_the_site_is_a_row_of_its_own_and_gives_the_site_no_level():
+    # H3 K27 (UniProt 28): the DNA contact is of R26, two residues before it
+    out = _run(
+        """const near = [{ position: 28, kind: 'dna', offset: -2, entry: '9ymf', entries: 12 }];
+        const seq = 'M'.repeat(25) + 'R' + 'A' + 'K' + 'S'.repeat(40);
+        const r = K.nuc.rows(ctx('H3', 28, [], [], near, seq));
+        const dna = r.rows.filter((x) => x.lane === 'pdb_dna');
+        console.log(JSON.stringify({ dna, levels: r.levels }));""",
+        'methyllysine',
+    )
+    at, near = out['dna']
+    assert at['result'] == 'none recorded'
+    assert near['result'] == 'yes' and near['position'] == 'R26 (PDB 9YMF)'
+    assert [m['a'] for m in near['marks']] == [26]
+    assert near['sources'][0]['url'].endswith('/9ymf')
+    assert out['levels'] == {}
+
+
+def test_the_names_on_one_proteins_cell_map_are_wrapped_at_the_size_they_are_drawn():
+    js = (ASSETS / 'kit-cell.js').read_text()
+    assert 'const [NF, VF] = ONE ? [18, 15.5] : [14, 13];' in js
+    css = js.replace("' +\n      '", '')
+    assert '.cell-onep .cd-name{font-size:18px}' in css and '.cd-val{font-size:15.5px}' in css

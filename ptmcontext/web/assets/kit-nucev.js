@@ -95,6 +95,31 @@
               }
             : { result: 'none recorded' }
         );
+        // the contacts of the residues beside this one, each with an entry: a row of its own that gives this site no level
+        if (lane.near) {
+          const by = new Map();
+          for (const r of wins) {
+            const off = +(r.offset || 0);
+            if (r.kind !== lane.kind || !off || !r.entry) continue;
+            if (!by.has(off)) by.set(off, String(r.entry).split(/;\s*/)[0]);
+          }
+          const near = [...by].sort((a, b) => a[0] - b[0]).map(([off, id]) => ({ off, at: c.pos + off, id }));
+          put(lane, {
+            id: lane.id + '_near',
+            measured: lane.near,
+            result: near.length ? 'yes' : 'none recorded',
+            position: near
+              .map((r) => `${(c.seq || '')[r.at - 1] || ''}${c.shown(r.at)} (PDB ${r.id.toUpperCase()})`)
+              .join('; '),
+            distance: near.map((r) => signed(r.off)).join('; '),
+            sources: uniq(near.map((r) => r.id)).map((id) => ({
+              code: id,
+              label: `PDB ${id.toUpperCase()}`,
+              url: entryUrl(id),
+            })),
+            marks: near.map((r) => ({ a: r.at, b: r.at, mark: 'contact' })),
+          });
+        }
       } else if (lane.how === 'residue') {
         const mine = res.filter((r) => lane.kinds.includes(r.kind) && r.start === r.end),
           at = mine.find((r) => r.start === c.pos && r.place !== 'candidate_residue'),

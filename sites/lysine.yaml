@@ -2418,8 +2418,8 @@ website:                  # the look and words of the website (ptmc web); layout
           span: 10
           words: [at this residue, one of several residues, in a peptide, in or beside a bound fragment]
           lanes:
-            - {id: pdb_rna, nucleic: rna, group: Structure, name: RNA, how: contact, kind: rna, level: 1, label: "RNA in a PDB structure, side chain within 4 Å", precision: residue}
-            - {id: pdb_dna, nucleic: dna, group: Structure, name: DNA, how: contact, kind: dna, level: 1, label: "DNA in a PDB structure, side chain within 4 Å", precision: residue}
+            - {id: pdb_rna, nucleic: rna, group: Structure, name: RNA, how: contact, kind: rna, level: 1, label: "RNA in a PDB structure, side chain within 4 Å", near: "RNA in a PDB structure, side chain of a residue within 5 aa", precision: residue}
+            - {id: pdb_dna, nucleic: dna, group: Structure, name: DNA, how: contact, kind: dna, level: 1, label: "DNA in a PDB structure, side chain within 4 Å", near: "DNA in a PDB structure, side chain of a residue within 5 aa", precision: residue}
             - {id: xl_rna, nucleic: rna, group: Residue, name: RNA crosslink, how: residue, kinds: [rna_crosslink], label: RNA crosslink at the residue, near: "RNA crosslinks within {span} aa", precision: residue}
             - {id: xl_dna, nucleic: dna, group: Residue, name: DNA crosslink, how: residue, kinds: [dna_crosslink], label: DNA crosslink at the residue, near: "DNA crosslinks within {span} aa", precision: residue}
             - {id: pep_xl_rna, nucleic: rna, group: Peptide, name: CAPRI XL, how: span, kinds: [capri_xl_peptide], level: 3, label: RNA-crosslinked peptide (CAPRI XL), precision: peptide}

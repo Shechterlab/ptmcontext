@@ -1184,6 +1184,8 @@
     };
     // labels: [{ k, side, x, y (the anchor), name }] in columns of width col, each side in the order of its anchors
     const labels = (items, Wd, H, col) => {
+      // the type sizes of the names and values as the page draws them (.cell-onep sets one protein's map larger)
+      const [NF, VF] = ONE ? [18, 15.5] : [14, 13];
       let g = '';
       for (const side of ['l', 'r']) {
         // a name is set in the room between the drawing's edge and the label column, measured in the export's face and then
@@ -1195,10 +1197,10 @@
               const ls = K.wrap(
                 (it.name || rowName(P[it.k].row)) + (P[it.k].selected ? ' · your selection' : ''),
                 room / 1.2,
-                14,
+                NF,
                 700
               );
-              return [it, ls.length > 2 ? [ls[0], K.fit(ls.slice(1).join(' '), room, 14, 700, 1.2)] : ls];
+              return [it, ls.length > 2 ? [ls[0], K.fit(ls.slice(1).join(' '), room, NF, 700, 1.2)] : ls];
             })
           ),
           // the value goes on one line, or on two where it is longer than the room (a percent with its count, a coverage)
@@ -1208,10 +1210,10 @@
                 v = p.selected ? '' : p.value,
                 m = p.maps && !p.selected ? '\u00A0·\u00A0' + p.maps : '';
               const wt = isPv(p) ? 700 : 400;
-              if (!v || K.tw(v + m, 13, wt) * 1.2 <= room) return [it, null];
+              if (!v || K.tw(v + m, VF, wt) * 1.2 <= room) return [it, null];
               // a selection's share ("3 of 4 proteins") stays in the wrapped value
-              const ls = K.wrap(p.genes ? v + ' · ' + p.maps : v, room / 1.2, 13, wt);
-              return [it, ls.length > 3 ? [ls[0], ls[1], K.fit(ls.slice(2).join(' '), room, 13, wt, 1.2)] : ls];
+              const ls = K.wrap(p.genes ? v + ' · ' + p.maps : v, room / 1.2, VF, wt);
+              return [it, ls.length > 3 ? [ls[0], ls[1], K.fit(ls.slice(2).join(' '), room, VF, wt, 1.2)] : ls];
             })
           ),
           wide = list.some((it) => vals.get(it)),
