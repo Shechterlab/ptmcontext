@@ -44,10 +44,9 @@
             : `<span class="few-chip">${f.text}</span>`
         )
         .join('');
-    const body =
-      (secs.length
-        ? `<div class="few-secs">${secs.map((x) => K.fold(fid(s, x.id), esc(x.title), x.sum && x.sum !== plain(x.body) ? esc(x.sum) : '', x.body, !!x.open)).join('')}</div>`
-        : '');
+    const body = secs.length
+      ? `<div class="few-secs">${secs.map((x) => K.fold(fid(s, x.id), esc(x.title), x.sum && x.sum !== plain(x.body) ? esc(x.sum) : '', x.body, !!x.open)).join('')}</div>`
+      : '';
     if (row && secs.length) {
       const rid = fid(s, 'row'),
         facts = (s.facts || [])

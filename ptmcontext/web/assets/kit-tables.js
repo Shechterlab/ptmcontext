@@ -339,11 +339,18 @@
     const chipBtn = (l) =>
       `<button type="button" class="fchip" data-tpreset="${presets().indexOf(l)}" aria-pressed="${PS.preset === presets().indexOf(l)}"${l.help ? ` title="${esc(l.help)}"` : ''}>${esc(l.title)}</button>`;
     // a preset with a `where` also filters the rows, so it is labeled Show; the others only sort
-    const chipGroup = (label, list) => (list.length ? `<span class="flabel">${label}</span>${list.map(chipBtn).join('')}` : '');
+    const chipGroup = (label, list) =>
+      list.length ? `<span class="flabel">${label}</span>${list.map(chipBtn).join('')}` : '';
     const chips = presets().length
       ? `<div class="fchips preset-chips" id="proteins-presets" role="group" aria-label="Sort or show the proteins">` +
-        chipGroup('Sort by', presets().filter((l) => !l.where)) +
-        chipGroup('Show', presets().filter((l) => l.where)) +
+        chipGroup(
+          'Sort by',
+          presets().filter((l) => !l.where)
+        ) +
+        chipGroup(
+          'Show',
+          presets().filter((l) => l.where)
+        ) +
         '</div>'
       : '';
     const tableHtml =

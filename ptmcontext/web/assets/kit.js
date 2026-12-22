@@ -1827,10 +1827,10 @@
       : selOn() && K.sel.data() && !selTestable()
         ? 'Not tested.'
         : S.m === 'fisher'
-        ? `Tested against all other ${W.residues}.`
-        : S.m === 'study'
-          ? `Tested against ${W.marks} from the same studies or databases.`
-          : `Tested against other ${W.residues} of these proteins.`;
+          ? `Tested against all other ${W.residues}.`
+          : S.m === 'study'
+            ? `Tested against ${W.marks} from the same studies or databases.`
+            : `Tested against other ${W.residues} of these proteins.`;
   const selTestable = () => !selOn() || (K.sel.data() && K.sel.testable() && K.sel.nMarks() > 0);
   // which rows a tile shows: up to 7, the classes that differ most first (a few of those less often, if any), then
   // significant ones within 1.1×; none, unknown and other classes are left to the full figure
@@ -2779,13 +2779,12 @@
     if (!K.sel.testable()) {
       const c = K.sel.compute();
       return (
-        who +
-        (`<p class="vs-say"><b>Too few to test.</b> A ` +
-          `comparison with the other ${esc(W.marks)} needs a selection of at least ${K.sel.MIN.proteins} proteins and ${K.sel.MIN.marks} ${esc(W.marks)}; this one has ${int(c.marks.length)} ${esc(
-            c.marks.length === 1 ? W.mark : W.marks
-          )} on ${int(c.proteins ? c.proteins.size : 0)} protein${c.proteins?.size === 1 ? '' : 's'}. The shares ` +
-          `below are counts, shown without a p, a q or a reading: a few proteins cannot say what is typical of the ` +
-          `selection.</p>`)
+        `<p class="vs-say"><b>Too few to test.</b> A ` +
+        `comparison with the other ${esc(W.marks)} needs a selection of at least ${K.sel.MIN.proteins} proteins and ${K.sel.MIN.marks} ${esc(W.marks)}; this one has ${int(c.marks.length)} ${esc(
+          c.marks.length === 1 ? W.mark : W.marks
+        )} on ${int(c.proteins ? c.proteins.size : 0)} protein${c.proteins?.size === 1 ? '' : 's'}. The shares ` +
+        `below are counts, shown without a p, a q or a reading: a few proteins cannot say what is typical of the ` +
+        `selection.</p>`
       );
     }
     const meths = [...(noWithin() ? [] : ['mantel_haenszel']), 'fisher', ...(K.sel.STUDY ? ['study'] : [])].filter(
@@ -3004,6 +3003,8 @@
     const selBlocks = (list) => (list || []).map((f) => f()).join('');
     // a selection too small to test keeps the Overview, on the whole dataset, with a line that says so; one with no mark leaves it out
     if (selOn() && !vsOn() && !selTestable() && K.sel.data() && !K.sel.nMarks()) return lead() + selBlocks(K.selSmall);
+    // a comparison with the other marks of a selection too small to test is the one line of lead(), not a card per question
+    if (selOn() && vsOn() && K.sel.data() && !K.sel.testable()) return lead();
     const small = smallSel();
     const banner = small
       ? `<p class="note small-sel" role="status"><b>Too few to test</b> (minimum ${K.sel.MIN.proteins} proteins, ${K.sel.MIN.marks} ${esc(W.marks)}); whole dataset shown.</p>`
