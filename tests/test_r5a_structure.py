@@ -13,10 +13,10 @@ def src(name: str) -> str:
     return (ASSETS / name).read_text()
 
 
-def test_a_link_to_a_block_of_the_site_card_lands_on_that_block():
+def test_a_link_to_a_block_of_the_site_card_lands_on_the_card_header():
     proteins, openlink = src('kit-proteins.js'), src('kit-openlink.js')
     assert 'K.openedIn = (root)' in openlink
-    assert 'K.openedIn?.(card) || card' in proteins
+    assert "landOn(() => document.getElementById('site-card'), () => PV.site)" in proteins
 
 
 def test_the_site_table_names_the_cohort_of_k_for_somatic_sources():
