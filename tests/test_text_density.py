@@ -17,7 +17,7 @@ def test_the_cell_summary_gives_the_reference_share_only():
     js = src('kit-cell.js')
     assert 'Highest' not in js and 'highest: ' not in js
     assert 'of mapped proteins (${pctText(pctProteome())} of all reviewed)' in js
-    assert '<span>effect: vs mapped proteins</span>' in js
+    assert '<span>Effect vs mapped proteins</span>' in js
 
 
 def test_the_mutation_tables_name_who_was_tested_in_one_clause():
