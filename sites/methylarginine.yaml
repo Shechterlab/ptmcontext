@@ -1836,6 +1836,7 @@ website:                  # the look and words of the website (ptmc web); layout
     depmap_changes: ["10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7", "10.1093/nar/gkae1010"]   # DepMap; UniProt
     disease_associations: ["10.1093/nar/gkae1010", "10.1093/nar/gkae1128", "10.1093/nar/gkz1021"]   # UniProt, Open Targets, DisGeNET
     clustering: []
+    rna_dna_contact: ["10.1093/nar/gkae1010", "10.1093/nar/gkae1082", "10.1093/nar/gkac1077"]   # UniProt (sequence), InterPro (domains), RCSB PDB (structures); the studies of its rows are added
     gene_effect: ["10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7"]
     changes_at: ["10.1016/j.cels.2018.03.002", "10.1016/j.cell.2018.03.022", "10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7", "10.1093/nar/gkae1010"]   # the card's TCGA and DepMap columns; UniProt
     protein_partners_string: ["10.1093/nar/gkae1113"]                              # STRING

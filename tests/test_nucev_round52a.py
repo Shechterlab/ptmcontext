@@ -244,3 +244,14 @@ def test_a_scale_row_exists_only_where_the_explorer_loads_its_input():
             assert not [x for x in lv['lanes'] if x['how'] == 'flag'] and 'flags' not in lv, site
             text = (ROOT / 'sites' / f'{site}.yaml').read_text()
             assert 'RBDmap and pCLAP evidence' not in text
+
+
+def test_the_figure_credits_the_sequence_the_domains_and_the_structures():
+    """The RNA/DNA figure draws the UniProt sequence, InterPro domains and PDB contacts, besides its rows' studies."""
+    import yaml
+
+    root = Path(__file__).resolve().parents[1]
+    for site in ('methylarginine', 'phospho', 'lysine', 'methyllysine'):
+        cites = yaml.safe_load((root / f'sites/{site}.yaml').read_text())['website']['figure_cites']['rna_dna_contact']
+        assert {'10.1093/nar/gkae1010', '10.1093/nar/gkae1082', '10.1093/nar/gkac1077'} == set(cites), site
+    assert "figDois?.('rna_dna_contact')" in (root / 'ptmcontext/web/assets/kit-nucev.js').read_text()

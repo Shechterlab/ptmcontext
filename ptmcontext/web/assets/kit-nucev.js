@@ -515,8 +515,7 @@
       keySvg: key,
       keyH: key ? ky + 16 : 0,
       dois: new Set(
-        uniq(cited)
-          .map((x) => x.doi)
+        [...(K.figDois?.('rna_dna_contact') || []), ...uniq(cited).map((x) => x.doi)]
           .filter(Boolean)
           .map((d) => d.toLowerCase())
       ),
