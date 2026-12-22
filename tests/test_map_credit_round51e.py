@@ -49,7 +49,9 @@ def test_every_map_row_of_the_site_declares_its_references_and_each_is_a_referen
 
 def test_the_credit_takes_the_dois_a_figure_rests_on_and_falls_back_to_the_whole_list():
     kit = (ASSETS / 'kit.js').read_text()
-    assert "r.type === 'dataset' || dois.has(" in kit and 'usedReferences' not in kit
+    # only the references named (a dataset the figure does not draw is not credited); the release has its own line
+    assert "r.type === 'dataset'" not in kit and '.filter((r) => dois.has(' in kit and 'usedReferences' not in kit
+    assert 'lines.push(`Data: ${releaseText()}`)' in kit
     mp = (ASSETS / 'kit-map.js').read_text()
     assert 'if (!Array.isArray(CITES[id])) return null;' in mp  # a drawn row with none declared: the whole list
     assert 'used.add(' in mp and 'const dois = citedDois(m);' in mp

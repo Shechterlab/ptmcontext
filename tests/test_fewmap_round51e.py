@@ -39,7 +39,7 @@ def test_window_widens_to_a_domain_or_region_within_120_residues():
 def test_credit_lines_take_the_dois_a_figure_rests_on():
     kit = (ASSETS / 'kit.js').read_text()
     assert 'function creditLines(dois)' in kit
-    assert "r.type === 'dataset'" in kit
+    assert '.filter((r) => dois.has(' in kit
     mp = (ASSETS / 'kit-map.js').read_text()
     assert 'K.creditStrip(Pd, y, FW, 10.2, 14.5, dois)' in mp
     assert 'if (waveDrawn) {' in mp and 'extents,' in mp
