@@ -1812,23 +1812,32 @@
           const a = XA(s),
             b = XB(e),
             w = Math.max(2, b - a),
-            nmx = String(name || '')
-              .split(' · ')[0]
-              .replace(/\s*;.*$/, ''),
             tip = `<b>${esc(name || R.title(u))}</b>${ref ? ` (${esc(ref)})` : ''}<br>${esc(range(s, e))}<br>${esc(R.title(u))}: ${esc(R.from(u))}`;
           g += `<rect x="${r1(a)}" y="46" width="${r1(w)}" height="14" rx="4" fill="${C.dom}" stroke="${C.domEdge}"${
             ex ? '' : ` data-pn-tip="${esc(tip)}"`
           }>${ex ? `<title>${esc(plain(tip))}</title>` : ''}</rect>`;
-          // the name inside the box when it fits, else cut with an ellipsis to the width left; the hover gives it whole
-          const room = w - 8,
+        });
+        // the names over every box, each on the widest stretch of its box that no other box's edge crosses, cut with an ellipsis
+        // to the width there; the hover gives it whole
+        const spans = R.dom.filter((u) => u[2] >= M.first && u[1] <= M.len).map((u) => [XA(u[1]), XB(u[2]), u[3]]),
+          edges = spans.flatMap(([a, b]) => [a, b]);
+        spans.forEach(([a, b, name]) => {
+          const cuts = [a, ...edges.filter((x) => x > a + 3 && x < b - 3), b].sort((x, y) => x - y),
+            [lo, hi] = cuts
+              .slice(1)
+              .map((x, i) => [cuts[i], x])
+              .sort((x, y) => y[1] - y[0] - (x[1] - x[0]))[0],
+            room = hi - lo - 8,
             wid = (t) => K.tw(t, 9, 600) * 1.15;
-          let t = nmx;
+          let t = String(name || '')
+            .split(' · ')[0]
+            .replace(/\s*;.*$/, '');
           if (t && wid(t) > room) {
             while (t.length > 1 && wid(t.trimEnd() + '…') > room) t = t.slice(0, -1);
             t = t.length > 1 ? t.trimEnd() + '…' : '';
           }
           const tw = t ? wid(t) : 0,
-            mid = (a + b) / 2;
+            mid = (lo + hi) / 2;
           if (t && !named.some(([n0, n1]) => mid - tw / 2 < n1 + 4 && mid + tw / 2 > n0 - 4)) {
             named.push([mid - tw / 2, mid + tw / 2]);
             g += `<text x="${r1(mid)}" y="56" font-size="9" font-weight="600" text-anchor="middle" fill="${C.domInk}" pointer-events="none">${esc(t)}</text>`;

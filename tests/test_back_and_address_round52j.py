@@ -1,0 +1,43 @@
+"""The address stays short and true: a search is one Back step, a site keeps its place, `/` reaches the box when it is slid away."""
+
+from pathlib import Path
+
+ASSETS = Path(__file__).resolve().parents[1] / 'ptmcontext' / 'web' / 'assets'
+
+
+def _src(name):
+    return (ASSETS / name).read_text()
+
+
+def test_what_a_typed_search_opens_takes_the_place_of_the_search_in_the_history():
+    kit = _src('kit.js')
+    assert 'if (push && draft) push = draft = false;' in kit
+    assert 'if (first) draft = location.hash !== was;' in kit
+    assert 'typing = draft = false;' in kit  # a click elsewhere ends the search: the next page is its own step
+
+
+def test_the_search_key_brings_the_toolbar_back_first():
+    js = _src('kit-help.js')
+    key = js[js.index("if (e.key === '/')") :]
+    assert key.index('K.showToolbar?.()') < key.index('q.focus()')
+
+
+def test_opening_a_section_keeps_the_selected_site_in_the_address():
+    js = _src('kit-proteins.js')
+    assert '(on && PV.site != null)) return;' in js
+    assert 'd.open || K.markSection?.(d.id, false)' in js
+    assert 'new Set([K.namedFold?.()])' in _src('kit-openlink.js')
+
+
+def test_the_sections_of_the_page_left_are_forgotten_before_the_next_is_drawn():
+    js = _src('kit-openlink.js')
+    reset = js[js.index('const reset = () => {') : js.index('// fold ids that were renamed')]
+    assert 'K.folds = {};' in reset and 'K.onFoldsReset' in reset
+    assert '(K.onFoldsReset ||= []).push(() => (PV.open = {}));' in _src('kit-proteins.js')
+
+
+def test_domain_names_are_drawn_over_every_box():
+    js = _src('kit-pnet.js')
+    assert 'edges = spans.flatMap(' in js and js.index('edges = spans.flatMap(') > js.index(
+        'fill="${C.dom}" stroke="${C.domEdge}"'
+    )

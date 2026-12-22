@@ -51,7 +51,7 @@ K.afterRender.forEach(f => f());
 res.applied = dom.map(d => d.open);
 res.back = out();
 // the reader closes the first again: it is the default, so it leaves the address
-dom[0].open = false; listeners.toggle({{ target: dom[0] }});
+dom[0].open = false; listeners.click(); listeners.toggle({{ target: dom[0] }});
 res.after = out();
 // a new fold opened by a click is recorded; one drawn open without a click is not
 dom.push(mk('late', false)); K.afterRender.forEach(f => f());
@@ -63,9 +63,9 @@ res.other = out();
 console.log(JSON.stringify(res));"""
     out = json.loads(subprocess.run(['node', '-e', script], capture_output=True, text=True, check=True).stdout)
     assert out['applied'] == [True, False, False]
-    assert out['back'] == 'few-a-p,-ix-b,nope'
-    assert out['after'] == '-ix-b,nope'
-    assert out['late'] == '-ix-b,nope,late'
+    assert out['back'] == 'few-a-p,nope,-ix-b'
+    assert out['after'] == 'nope,-ix-b'
+    assert out['late'] == 'nope,late,-ix-b'
     assert out['other'] is None
 
 
@@ -119,3 +119,45 @@ def test_show_in_3d_lands_through_the_shared_landing_and_reads_the_site_in_the_e
     assert 'No PDB entry resolves' not in js  # the toggle says it: No experimental structure at R216
     assert 'pLDDT at ${esc(rl(site))}' in js and 'K.prot?.plddt?.(T.acc, site)' in js
     assert 'plddt: (acc, pos) =>' in _src('kit-proteins.js')  # the card's own array
+
+
+@pytest.mark.skipif(not shutil.which('node'), reason='needs Node')
+def test_the_address_is_short_names_sites_by_accession_and_follows_a_closed_heading():
+    script = f"""
+global.window = {{}}; global.HTMLDetailsElement = class {{}};
+const on = {{}}; let dom = [];
+const byId = (id) => dom.find(d => d.id === id) || null;
+global.document = {{ addEventListener: (t, f) => (on[t] = f), querySelector: () => null, querySelectorAll: () => dom, getElementById: byId }};
+const mk = (id, open, parent) => {{
+  const d = Object.assign(new HTMLDetailsElement(), {{ id, open, up: parent || null }});
+  const shut = (x) => {{ for (let a = x; a; a = a.up) if (!a.open) return a; return null; }};
+  d.parentElement = {{ closest: (s) => (/not/.test(s) ? shut(d.up) : d.up) }};
+  d.querySelectorAll = () => dom.filter(x => {{ for (let a = x.up; a; a = a.up) if (a === d) return true; return false; }});
+  return d; }};
+const S = {{ view: 'protein', arg: 'A' }};
+const K = {{ D: {{ proteins: [['P1'], ['Q13148']] }}, S, folds: {{}}, paramsIn: [], hashOut: [], afterRender: [], writeHash: () => {{}} }};
+eval(require('fs').readFileSync({json.dumps(str(ASSETS / 'kit-openlink.js'))}, 'utf8')); window.PTMC_MODULES.forEach(m => m(K));
+const out = () => {{ const p = new URLSearchParams(); K.hashOut.forEach(f => f(p)); return p.get('open'); }};
+const visit = (q) => {{ S.arg += 'x'; K.paramsIn.forEach(f => f(new URLSearchParams(q))); K.afterRender.forEach(f => f()); }};
+const click = (d, open) => {{ d.open = open; on.click({{ target: {{ closest: () => ({{ parentElement: d }}) }} }}); on.toggle({{ target: d }}); }};
+const page = () => {{ const g = mk('g-a', false); dom = [g, mk('p-x', false, g), mk('p-y', false), mk('few-1-275-nuc', false), mk('few-1-275-near', false)]; }};
+const res = {{}};
+page(); visit('');
+click(dom[0], true); res.heading = out();
+click(dom[1], true); res.inside = out();
+click(dom[2], true); click(dom[3], true); click(dom[4], true); res.short = out();
+click(dom[0], false); res.closed = out();
+click(dom[0], true); res.again = out();
+page(); visit('open=' + res.short); res.read = dom.map(d => d.open); res.same = out();
+page(); visit('open=p-x,few-1-275-nuc'); res.old = dom.map(d => d.open);
+page(); visit(''); dom[2].open = true; const now = Date.now; Date.now = () => now() + 5000; on.toggle({{ target: dom[2] }}); res.itself = out();
+console.log(JSON.stringify(res));"""
+    out = json.loads(subprocess.run(['node', '-e', script], capture_output=True, text=True, check=True).stdout)
+    assert out['heading'] == 'g-a'
+    assert out['inside'] == 'p-x'  # opening the section opens its heading
+    assert out['short'] == 'p-x.y,Q13148-275.nuc.near'
+    assert out['closed'] == 'p-y,Q13148-275.nuc.near'  # a closed heading takes its sections with it
+    assert sorted(out['again'].split(',')) == ['Q13148-275.nuc.near', 'p-y.x']
+    assert out['read'] == [True] * 5 and out['same'] == out['short']
+    assert out['old'] == [True, True, False, True, False]  # a link copied earlier still opens its sections
+    assert out['itself'] is None  # a section the page opened when its data came in

@@ -449,6 +449,7 @@
     if (e.key === '/') {
       e.preventDefault();
       const q = $('#q');
+      K.showToolbar?.(); // slid away on the way down, it takes no focus
       q.focus();
       q.select();
       q.scrollIntoView({ block: 'nearest' });

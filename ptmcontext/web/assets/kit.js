@@ -720,9 +720,11 @@
     return '#' + S.view + (S.arg ? '/' + pathOf(S.view, S.arg) : '') + (p.toString() ? '?' + p : '');
   }
   K.hashNow = hashNow;
-  let pushes = 0;
+  let pushes = 0,
+    draft = false; // the entry shown is a search still being typed: what it opens takes its place, so Back is one step
   function writeHash(push) {
     const h = hashNow();
+    if (push && draft) push = draft = false;
     // a new entry remembers the address it came from: Undo to that address goes back one entry (K.undoable)
     if (h !== location.hash)
       (push ? history.pushState : history.replaceState).call(
@@ -6393,14 +6395,17 @@
         typing = false;
         return;
       }
-      writeHash(!typing);
+      const was = location.hash,
+        first = !typing;
+      writeHash(first);
+      if (first) draft = location.hash !== was;
       typing = true;
       render();
       $('#q').focus();
     }, 150);
   });
   $('#q').addEventListener('blur', () => {
-    typing = false;
+    typing = draft = false;
   });
   // the search as last committed (on focus, Enter, a chosen suggestion or the ×): Escape returns the box to it, so a
   // half-typed edit is cancelled, and never clears the selection (the × and Clear all do, with an Undo)
@@ -6530,6 +6535,7 @@
         writeHash(true);
         render();
       }
+      draft = false;
     }
   });
   $('#q-clear').addEventListener('click', () => {

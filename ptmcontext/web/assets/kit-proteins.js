@@ -242,12 +242,13 @@
     },
     true
   );
-  // a reader opening a section sets the address to it; closing it takes it off again
+  // a section the address was opened at (#protein/GENE/structure) leaves it when the reader closes it; one the reader opens is
+  // in open= (kit-openlink.js), so the selected site keeps its place in the address
   document.addEventListener('click', (e) => {
     const sum = e.target.closest?.('details.pfold > summary');
     if (!sum || e.target.closest('a, button, select, input')) return;
     const d = sum.parentElement;
-    setTimeout(() => K.markSection?.(d.id, d.open));
+    setTimeout(() => d.open || K.markSection?.(d.id, false));
   });
   document.addEventListener('click', (e) => {
     if (PV.more && !e.target.closest('.more-links')) {
@@ -1290,7 +1291,7 @@
     const acc = PV.acc;
     if (S.view !== 'protein' || !acc || !FOLDS.includes(id) || !byAcc[acc]) return;
     const now = String(S.arg || '').split('/');
-    if (now[0] !== acc) return;
+    if (now[0] !== acc || (on && PV.site != null)) return; // a site's address stays the site's
     const mine = now[1] && SECTION[now[1].toLowerCase()] === id;
     if (on) S.arg = `${acc}/${SECTION_NAMES[id] || id}`;
     else if (mine) S.arg = acc;
@@ -1299,6 +1300,17 @@
     K.writeHash(false);
   };
   K.markSection = markSection;
+  // the section the address names, which open= need not list again
+  K.namedFold = () =>
+    (S.view === 'protein' &&
+      SECTION[
+        String(S.arg || '')
+          .split('/')[1]
+          ?.toLowerCase()
+      ]) ||
+    '';
+  // another page, or this one again after another: its sections start as the page draws them
+  (K.onFoldsReset ||= []).push(() => (PV.open = {}));
   // a site's part of the address, read as the page numbers it: R2 or 2 on a protein numbered without its first residue
   const readAt = (acc, at) => {
     if (!at) return '';

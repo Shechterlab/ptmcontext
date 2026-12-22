@@ -40,6 +40,6 @@ def test_a_wide_table_has_one_scroll_hint_right_above_it():
 
 
 def test_labels_that_would_touch_are_set_apart_in_figures():
-    assert 'top - 22 - 13 * lev[c.pos]' in _src('kit-nucev.js')
+    assert 'top - 22 - 15 * lev[c.pos]' in _src('kit-nucev.js')
     kit = _src('kit.js')
     assert ': thinTicks(\n            sc.grid.map(' in kit
