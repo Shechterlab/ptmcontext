@@ -287,6 +287,11 @@ beneath (the odds ratio, its interval and q; a set shows only its own hypergeome
 abundance, and its test within abundance deciles, where there is one, is an estimate in the hover) and the counts
 on hover; a row differs when q ≤ 0.05, the fold is at least 1.1× (or at most 1/1.1) and the test points the same way.
 
+**`website.figure_cites`** (kit-tabfig.js, kit.js): `{<figure key>: [DOI, ...]}`, the references a figure of a page rests on. The key is the
+figure's plain name as in its file name (`clinvar`, `gnomad`, `tcga_changes`, `protein_partners_string`). Its credit strip lists those
+references, the site's datasets and the citation; a figure not listed names every reference of the site. `ptmc check` says when a DOI is
+not a reference of the citation file.
+
 **`website.set_views`** (kit-values.js): a protein-set question drawn with its proteins' numbers. Each `{analysis,
 meter?, meter_words?, population?, intro?, box?: {value, title?, sub?, axis?}, caveat?, chips?: [{title, note?, value? |
 share?: [column, column], sets?, order?, max?}], residue?, credit?}`: the set whose share the tile shows, a column drawn

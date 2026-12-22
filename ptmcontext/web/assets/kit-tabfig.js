@@ -394,7 +394,7 @@
   const tableExport = (kind, btn, root, o, name, tsv) =>
     K.exportFigure(
       kind,
-      () => tableFigure(root, { dois: rowDois(root), ...o, key: o?.key ?? keyEntries(btn) }),
+      () => tableFigure(root, { dois: K.figDois(o?.cite) || rowDois(root), ...o, key: o?.key ?? keyEntries(btn) }),
       name,
       btn,
       tsv
@@ -435,7 +435,7 @@
     const c = t.closest(CONTAINER) || document.getElementById('view') || document.body;
     return (nameOf(headOf(t)) || c.id || clean(document.title)).slice(0, 80);
   };
-  // a protein page's figure names the protein: "FUS: ClinVar"
+  // a protein page's figure names the protein: "GENE: ClinVar"
   const geneOf = () => {
     if (K.S.view !== 'protein' || !K.S.arg) return '';
     const p = K.sel?.byAcc?.[String(K.S.arg).split('/')[0]];
@@ -504,6 +504,7 @@
         )
       );
     });
+    listBars();
   }
   K.tableBars = bars; // a module that paints a table late (the structure lists) calls it, so the bar is there at once
   if (FIGURES) {
@@ -523,6 +524,52 @@
       }
     });
   }
+  // ---- a section drawn as a list (classes, diseases, clustering, other modifications): a Download menu at its head, made of the
+  // rows its spec reads from the section, shown as a table in the figure and as TSV. K.lists[fold id] = {title, head, rows(body)}
+  K.lists = K.lists || {};
+  function listBars() {
+    const root = document.getElementById('view');
+    if (!FIGURES || !root) return;
+    Object.keys(K.lists).forEach((id) => {
+      const f = root.querySelector(`#${id} > .pfold-body`);
+      if (!f || !f.firstElementChild || f.querySelector('[data-listx]')) return;
+      const spec = K.lists[id];
+      if (!spec.rows(f).length) return;
+      f.insertAdjacentHTML(
+        'afterbegin',
+        K.expBar(['pdf', 'svg', 'png', 'tsv'], 'listx', spec.title)
+          .replace(/data-listx="(\w+)"/g, `data-listx="$1" data-list-id="${esc(id)}"`)
+          .replace('class="exp"', 'class="exp" data-for-tx="list"')
+      );
+    });
+  }
+  K.clicks.push([
+    '[data-listx]',
+    (el) => {
+      const spec = K.lists[el.dataset.listId],
+        body = el.closest('.pfold-body');
+      if (!spec || !body) return;
+      const rows = spec.rows(body),
+        title = withGene(spec.title),
+        holder = document.createElement('div');
+      holder.style.cssText = 'position:absolute;left:-99999px;top:0;width:900px';
+      holder.innerHTML = `<table class="tbl"><thead><tr>${spec.head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows
+        .map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`)
+        .join('')}</tbody></table>`;
+      document.body.appendChild(holder);
+      const t = holder.querySelector('table');
+      const done = () => holder.remove();
+      K.tableExport(
+        el.dataset.listx,
+        el,
+        holder,
+        { title, cite: slug(spec.title), sub: '', total: rows.length },
+        fileOf(spec.title),
+        () => domTsv(t, title)
+      );
+      setTimeout(done, 8000);
+    },
+  ]);
   K.clicks.push([
     '[data-tblx]',
     (el) => {
@@ -535,7 +582,12 @@
         el.dataset.tblx,
         el,
         box,
-        { title: shown, sub: subOf(t), total: [...t.tBodies].reduce((n, b) => n + b.rows.length, 0) },
+        {
+          title: shown,
+          cite: slug(title),
+          sub: subOf(t),
+          total: [...t.tBodies].reduce((n, b) => n + b.rows.length, 0),
+        },
         fileOf(title),
         () => domTsv(t, shown)
       );
@@ -549,7 +601,9 @@
     '--ink:#111827;--ink-2:#374151;--muted:#5f6f78;--line:#e0e8eb;--line-strong:#c7d4d9;--surface:#ffffff;--more:#b42318;--less:#334155;';
   // the drawing's markup with the styles that come from the page's stylesheet written out as attributes
   function bakedSvg(svg) {
-    const vb = (svg.getAttribute('viewBox') || '0 0 560 200').split(/\s+/).map(Number),
+    const vb = svg.getAttribute('viewBox')
+        ? svg.getAttribute('viewBox').split(/\s+/).map(Number)
+        : [0, 0, +svg.getAttribute('width') || 560, +svg.getAttribute('height') || 200],
       holder = document.createElement('div');
     holder.style.cssText = `position:fixed;left:-100000px;top:0;width:${vb[2]}px;${light}--accent:${K.accent()}`;
     holder.innerHTML = svg.outerHTML;
@@ -571,6 +625,47 @@
       holder.remove();
     }
   }
+  // the page's key of a chart, an entry at a time (its mark, then its words), wrapped between entries, as the figure's own key
+  function chartKey(root, sel, Wd) {
+    const KS = 10.5,
+      P = 20,
+      GAP = 22;
+    const items = [...root.querySelectorAll(sel)].map((e) => {
+      const sv = e.querySelector('svg'),
+        label = clean(
+          [...e.childNodes]
+            .filter((n) => n !== sv)
+            .map((n) => n.textContent)
+            .join(' ')
+        ),
+        b = sv ? bakedSvg(sv) : null;
+      return { b, label, w: (b ? b.W + 6 : 0) + K.tw(label, KS) * 1.08 + GAP, h: Math.max(b ? b.H : 0, 16) };
+    });
+    const lines = [];
+    let x = P;
+    items.forEach((it) => {
+      if (!lines.length || (x > P && x + it.w > Wd - P)) {
+        lines.push([]);
+        x = P;
+      }
+      lines[lines.length - 1].push({ ...it, x });
+      x += it.w;
+    });
+    let y = 0;
+    const out = lines.map((ln) => {
+      const h = Math.max(...ln.map((i) => i.h)),
+        g = ln
+          .map(
+            (i) =>
+              `<g transform="translate(${i.x.toFixed(1)},${y})">${i.b ? `<g transform="translate(0,${((h - i.b.H) / 2).toFixed(1)})">${i.b.inner}</g>` : ''}` +
+              `<text x="${i.b ? i.b.W + 6 : 0}" y="${(h / 2 + 3.7).toFixed(1)}" font-size="${KS}" fill="${K.PAL.muted}">${esc(i.label)}</text></g>`
+          )
+          .join('');
+      y += h + 6;
+      return g;
+    });
+    return { svg: out.join(''), h: out.length ? y + 2 : 0 };
+  }
   K.chartBar = (id, o) => {
     CHARTS[id] = o;
     // (data-for-tx: the bar is a chart's, so a table beside it still gets its own bar)
@@ -588,18 +683,23 @@
       K.exportFigure(
         el.dataset.chartx,
         () => {
-          const f = bakedSvg(svg);
+          const f = bakedSvg(svg),
+            Wd = f.W + 40,
+            key = o.key ? chartKey(svg.closest('[data-chart-for]'), o.key, Wd) : { svg: '', h: 0 };
           return K.figureFrame({
             title,
             sub: o.sub || '',
-            W: f.W + 40,
+            W: Wd,
+            keySvg: key.svg,
+            keyH: key.h,
             body: `<g transform="translate(20,0)">${f.inner}</g>`,
             bodyH: f.H,
             note: (typeof o.note === 'function' ? o.note() : o.note) || '',
             extra: { figure_kind: 'chart' },
+            dois: K.figDois(slug(o.file || o.title)),
           });
         },
-        fileOf(o.title),
+        fileOf(o.file || o.title),
         el,
         () =>
           K.preamble(title, `the chart "${title}" as shown on the page, one row each.`) +

@@ -54,6 +54,71 @@
   K.hasData = { ...(K.hasData || {}) }; // fold id -> whether this protein has what it shows (the folds that open only then)
   // `open` is the site's list; without one, each fold's own default
   K.foldOrder = FOLD_ORDER;
+  // the sections drawn as lists get a Download menu of their rows (kit-tabfig.js: K.lists)
+  {
+    const tx = (e) =>
+      String(e?.textContent || '')
+        .replace(/\s+/g, ' ')
+        .replace(/\s+([.,;:)])/g, '$1')
+        .trim();
+    const all = (el, sel) => [...el.querySelectorAll(sel)];
+    K.lists = {
+      ...(K.lists || {}),
+      'p-kinds': {
+        title: 'Protein classes and pathways',
+        head: ['Set', 'Count', 'Classes'],
+        rows: (el) => [
+          ...all(el, '.kind-cov').map((e) => ['Abundance', '', tx(e).replace(/^Abundance:\s*/, '')]),
+          ...all(el, '.kind-set').map((e) => [
+            tx(e.querySelector('a')),
+            tx(e.querySelector('.muted')),
+            all(e, '.chip').map(tx).join('; '),
+          ]),
+        ],
+      },
+      'p-dis': {
+        title: 'Disease associations',
+        head: ['Source', 'Name', 'Detail'],
+        rows: (el) => [
+          ...all(el, '.uni-dis > li').map((e) => ['UniProt', tx(e.querySelector('b')), tx(e.querySelector('.muted'))]),
+          ...all(el, '.ot-list > li').map((e) => [
+            'Open Targets',
+            tx(e.querySelector('.ot-name')),
+            tx(e.querySelector('.num')),
+          ]),
+          ...all(el, 'details[id^="dg-"]').map((e) => [
+            'DisGeNET',
+            tx(e.querySelector('summary')),
+            all(e, 'li')
+              .map((li) =>
+                tx(li)
+                  .replace(/\u2197/g, '')
+                  .replace(/\s+/g, ' ')
+              )
+              .join('; '),
+          ]),
+        ],
+      },
+      'p-cluster': {
+        title: 'Clustering',
+        head: ['Measure', 'Value'],
+        rows: (el) => [
+          ...all(el, '.pc-verdict').map((e) => ['Verdict', tx(e)]),
+          ...all(el, '.pc-dl dt').map((e) => [tx(e), tx(e.nextElementSibling)]),
+        ],
+      },
+      'p-ptm': {
+        title: 'Other modifications',
+        head: ['Modification', 'Sites', 'Near a site of this explorer'],
+        rows: (el) =>
+          all(el, '.pc-kind').map((e) => [
+            tx(e.querySelector('b')),
+            tx(e.querySelector('.num')),
+            tx(e.querySelector('p')),
+          ]),
+      },
+    };
+  }
   K.foldTouched = (id) => id in PV.open; // the reader has opened or closed it
   K.foldStarts = (id) => !!PRO.open?.includes(id); // the site starts it open (when it has what it shows)
   const foldOpen = (id, dflt) =>

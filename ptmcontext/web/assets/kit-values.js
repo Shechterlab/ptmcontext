@@ -415,9 +415,18 @@
   });
   K.clicks.push([
     '[data-vm-exp]',
-    (el) => {
-      const v = VIEWS.find((x) => x.analysis === el.dataset.vmAid),
-        G = v?.box && !FIG[el.dataset.vmAid] ? groups(v) : null, // from a tile: the figure of the question's page, made here
+    async (el) => {
+      const v = VIEWS.find((x) => x.analysis === el.dataset.vmAid);
+      // from a tile: the figure of the question's page, made here once its numbers are in
+      if (v?.box && !FIG[el.dataset.vmAid] && !groups(v)) {
+        el.setAttribute('aria-busy', 'true');
+        try {
+          await K.sel.ready;
+        } finally {
+          el.removeAttribute('aria-busy');
+        }
+      }
+      const G = v?.box && !FIG[el.dataset.vmAid] ? groups(v) : null,
         F = FIG[el.dataset.vmAid] || (G && { make: () => boxSvg(v, G), tsv: () => boxTsv(v, G) });
       if (!v || !F) return;
       K.exportFigure(

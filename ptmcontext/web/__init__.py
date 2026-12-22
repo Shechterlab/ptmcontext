@@ -721,6 +721,7 @@ def site_data(site: dict, folder: Path, profile) -> dict:
         **({'cell_pct': cell_percent(web['cell'], kept)} if web.get('cell') else {}),
         **({'cell_proteome': cell_proteome(run)} if web.get('cell') and cell_proteome(run) else {}),
         **({'set_views': web['set_views']} if web.get('set_views') else {}),
+        **({'figure_cites': web['figure_cites']} if web.get('figure_cites') else {}),
         **({'models': models} if models else {}),
         # the profile's sticker residues, for the IDRs' patterning line (kit-idrs.js)
         **({'stickers': profile.stickers} if profile.stickers else {}),

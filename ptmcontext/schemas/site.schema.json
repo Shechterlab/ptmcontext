@@ -6140,6 +6140,16 @@
             }
           }
         },
+        "figure_cites": {
+          "type": "object",
+          "description": "the references a figure rests on, for its credit strip: the figure's file-name key (the page's table or chart, as in the file name: clinvar, gnomad, tcga_changes) to the DOIs of citation-file references; a figure not listed here credits every reference of the site",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
         "set_views": {
           "type": "array",
           "description": "protein-set questions drawn with their proteins' numbers (kit-values.js): the share of one class on the tile; on the page, the classes, box plots of a number, the comparison with the other proteins, and the proteins with the most extreme numbers",

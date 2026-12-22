@@ -66,6 +66,7 @@
       ps = sd?.protein_sets?.[aid] || sd?.protein_sets_meta?.[aid];
     return ps ? new Set(ps.sets.map((x) => x[0])) : null;
   };
+  const DEP_TITLE = 'Cancer cell dependency (DepMap)';
   // a table row kept out of sight beyond the rows the page shows: it stays in the table, so the table's TSV and row count hold every row
   const MORE = ' data-more hidden';
   const attrVal = (m, name) => K.cols.markAttr(m, name) ?? '';
@@ -587,10 +588,7 @@
           title: `${s.label} changes`,
           sub: `${s.label}: ${(x.unit || ['record', 'records'])[1]} with a change at each ${W.residue}, with observed/expected`,
           svg: () => document.querySelector(`[data-chart-for="${cid}"] svg[viewBox]`),
-          note: () =>
-            [...document.querySelectorAll(`[data-chart-for="${cid}"] .pr-key .pr-k`)]
-              .map((e) => e.textContent.replace(/\s+/g, ' ').trim())
-              .join(' · '),
+          key: '.pr-key .pr-k',
           head: ['site', 'position', 'changed', 'observed_over_expected', 'expected', 'q', ...K.TAIL_HEAD],
           rows: chartRows,
         }) +
@@ -1139,7 +1137,8 @@
         (cfg.histogram && bins.length
           ? `<div class="pc-chart" data-chart-for="pch-${esc(p.acc)}">` +
             K.chartBar(`pch-${p.acc}`, {
-              title: `${cfg.histogram.axis || 'Gene effect'}, ${unit}`,
+              title: DEP_TITLE,
+              file: 'gene_effect',
               sub: `${int(dn)} of ${int(lines)} ${unit} depend on ${g}; median gene effect ${fmt3(num(r.median))}`,
               svg: () => document.querySelector(`[data-chart-for="pch-${p.acc}"] svg[viewBox]`),
               head: ['from', 'to', unit, ...K.TAIL_HEAD],
@@ -1741,7 +1740,7 @@
   const CARDS = [
     ...(CELLFOLD ? [['location_cell', 'p-cell', 'Localization', cellBuild]] : []),
     ['location', 'p-cond', 'Condensates and HPA location', locationBuild],
-    ['dependency', 'p-dependency', 'Cancer cell dependency (DepMap)', dependencyBuild],
+    ['dependency', 'p-dependency', DEP_TITLE, dependencyBuild],
     ['mutations', 'p-mutations', 'Mutations in tumors and cell lines', mutationsBuild],
     [
       'perturbations',

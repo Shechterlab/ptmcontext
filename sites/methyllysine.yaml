@@ -1648,6 +1648,17 @@ website:                  # the look and words of the website (ptmc web); layout
     drawings:              # the kit's drawings (CONTRACTS.md names their parts), in order
       - {drawing: cell, title: "The cell"}
       - {drawing: nucleus, title: "The nucleus"}
+  figure_cites:            # the references a figure rests on, for its credit strip (the figure's file-name key: DOIs of the citation file); a figure not listed credits them all
+    clinvar: ["10.1093/nar/gkae1090", "10.1093/nar/gkae1010"]                       # ClinVar; UniProt (the residues)
+    gnomad: ["10.1038/s41586-023-06045-0", "10.1093/nar/gkae1010"]                  # gnomAD; UniProt
+    tcga_changes: ["10.1016/j.cels.2018.03.002", "10.1016/j.cell.2018.03.022", "10.1093/nar/gkae1010"]   # TCGA MC3 and its sample calls; UniProt
+    depmap_changes: ["10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7", "10.1093/nar/gkae1010"]   # DepMap; UniProt
+    disease_associations: ["10.1093/nar/gkae1010", "10.1093/nar/gkz1021"]   # UniProt, DisGeNET (Open Targets has no reference in the citation file)
+    clustering: []
+    gene_effect: ["10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7"]
+    changes_at: ["10.1016/j.cels.2018.03.002", "10.1016/j.cell.2018.03.022", "10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7", "10.1093/nar/gkae1010"]   # the card's TCGA and DepMap columns; UniProt
+    protein_partners_string: ["10.1093/nar/gkae1113"]                              # STRING
+    experimental_structures_pdb: ["10.1093/nar/gkac1077", "10.1093/nar/gkab988", "10.1093/nar/gky1114"]   # RCSB PDB, PDBe-KB, SIFTS
   set_views:               # a protein-set question drawn with its proteins' numbers (kit-values.js): DepMap's dependency
     - analysis: depmap_dependency
       meter: common_essential                   # the class whose share the tile shows

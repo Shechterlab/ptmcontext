@@ -4306,14 +4306,24 @@
   const lcLabel = (t) => (/[A-Z]/.test(String(t).slice(1)) ? t : String(t).toLowerCase());
   const PAGE_LABEL = 'Page:';
   // `dois`: a set of lower-case DOIs, to list only the data sources a figure rests on (and the site's own datasets); else all
+  // the references a figure rests on, declared in website.figure_cites by the figure's file-name key (a key also names the figures
+  // whose key starts with it and an underscore: changes_at for changes_at_more); null: not declared
+  function figDois(key) {
+    const c = D.figure_cites;
+    if (!c || !key) return null;
+    const k = c[key]
+      ? key
+      : Object.keys(c)
+          .filter((x) => key.startsWith(x + '_'))
+          .sort((a, b) => b.length - a.length)[0];
+    return k ? c[k] : null;
+  }
   function creditLines(dois) {
     if (Array.isArray(dois)) dois = new Set(dois.map((d) => String(d).toLowerCase()));
     const sn = D.run.snapshot || {};
     const lines = [];
     const refs =
-      dois == null
-        ? CIT.references || []
-        : (CIT.references || []).filter((r) => r.type === 'dataset' || dois.has(String(r.doi).toLowerCase()));
+      dois == null ? CIT.references || [] : (CIT.references || []).filter((r) => dois.has(String(r.doi).toLowerCase())); // the release is on the Data line
     if (CIT.preferred) lines.push(`Cite: ${CIT.preferred.text}${doiTxt(CIT.preferred.doi)}`);
     if (refs.length) lines.push('Data sources: ' + refs.map((r) => r.short + doiTxt(r.doi)).join('; '));
     if (releaseText()) lines.push(`Data: ${releaseText()}`);
@@ -4719,11 +4729,10 @@
   // the credit as a strip of its own at the foot of an exported figure: a gap, a thin rule, then the lines in <g id="credit">,
   // so it can be cropped off (the PNG also keeps the citation in its metadata). Returns the SVG and the y below the strip.
   function creditStrip(P, y, Wd, size = 10.2, lh = 14.5, dois, floor = 0) {
-    // the whole list of the site's sources (the figure's own are not known) is set small, so it does not take the figure
-    if (dois == null) {
-      size = Math.max(Math.min(size, 8.2), floor);
-      lh = size * 1.28;
-    }
+    // the credit is set small, so it does not take the figure (the whole list of the site's sources, when the figure's own are not
+    // known, most of all)
+    size = Math.max(Math.min(size, dois == null ? 8.2 : 8.8), floor);
+    lh = size * 1.28;
     const ry = y + 14,
       out = [`<line x1="${P}" x2="${Wd - P}" y1="${ry}" y2="${ry}" stroke="${PAL.line}" stroke-width="0.75"/>`];
     let ty = ry + 7 + size;
@@ -5795,6 +5804,7 @@
     preamble,
     creditLines,
     creditStrip,
+    figDois,
     provenance,
     download,
     hdate,
