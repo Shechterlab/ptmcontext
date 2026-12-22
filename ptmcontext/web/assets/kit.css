@@ -4341,6 +4341,10 @@ b.trend.c-increased {
   color: var(--muted);
   margin-left: 0.25rem;
 }
+/* the species cell starts where its column's heading does */
+.sp-tbl td > .sp-species:first-child {
+  margin-left: 0;
+}
 .sp-more {
   display: inline;
 }
@@ -12692,13 +12696,9 @@ details.controls[open] > summary::before {
 }
 
 /* RNA and DNA evidence at a site (kit-nucev.js) */
-.sc-nuc > summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.75rem;
-}
-.sc-nuc .nuc-sum {
+/* a fold's line says what is in it, or that nothing is recorded; the summary stays a list item so the fold keeps its arrow */
+.sc-vars .nuc-sum {
+  margin-left: 0.75rem;
   font-size: 0.85rem;
   font-weight: 400;
 }

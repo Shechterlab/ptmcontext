@@ -882,12 +882,14 @@
   });
   const SC_OPEN = new Map(); // a group of the site card the reader opened or closed, kept as the card is redrawn
   // the site card's blocks under the summary, first to last, and those that start open (website.protein.card.blocks and .open)
-  const SC_BLOCKS = ['site', 'interactions', 'variants', 'experiments', 'records', 'questions'];
+  const SC_BLOCKS = ['interactions', 'rna', 'variants', 'experiments', 'site', 'records', 'questions'];
   const scBlocks = () => {
     const b = (CC.blocks || []).filter((x) => SC_BLOCKS.includes(x));
     return [...b, ...SC_BLOCKS.filter((x) => !b.includes(x))];
   };
-  const scOpen = (id) => (SC_OPEN.has(id) ? SC_OPEN.get(id) : (CC.open || ['site']).includes(id));
+  // a block starts open when the site file says so and the site has something in it; the reader's own choice is kept
+  const scOpen = (id, has = true) => (SC_OPEN.has(id) ? SC_OPEN.get(id) : (CC.open || ['site']).includes(id) && has);
+  const NOTHING = ' <span class="muted nuc-sum">none recorded</span>';
   document.addEventListener(
     'toggle',
     (e) => {
@@ -896,6 +898,39 @@
     },
     true
   );
+  // what the card's facts take beside the site: UniProt's modified-residue features and its answer, and the marks nearby
+  function factsOpts(p, m) {
+    const near = SPECS.ctx_near && shownAttrs(m).includes('ctx_near') ? 'ctx_near' : '';
+    return {
+      uni: (PV.uniJson?.features || []).filter(
+        (f) => f.location?.start?.value === m[0] && f.location?.end?.value === m[0] && f.type === 'Modified residue'
+      ),
+      uniJson: PV.uniJson,
+      near: near ? nearCard(p, m) || attrHtml(m, near, true) : '',
+    };
+  }
+  // the site's facts now, with the header's words: what the figure and the table of the card's Download draw
+  function siteFactsNow() {
+    const p = byAcc[PV.acc],
+      rec = PV.rec,
+      m = rec?.marks.find((x) => x[0] === PV.site);
+    if (!m) return null;
+    const c = cardCtx(p, rec, m),
+      num = numOf(p),
+      txt = (h) => {
+        const d = document.createElement('div');
+        d.innerHTML = h.replace(/<\/span>/g, '</span> ');
+        return d.textContent.replace(/\s+/g, ' ').trim();
+      };
+    return {
+      c,
+      facts: K.card.siteFacts(c, factsOpts(p, m)),
+      head: {
+        mod: txt(statePill(m) + (K.shown?.on ? ' ' + K.shown.tag(m, false) : '')),
+        note: num ? `${num.note || num.label || 'Numbered as papers do'} · UniProt ${resAt(p, m[0])}${m[0]}` : '',
+      },
+    };
+  }
   function siteCard(p, rec) {
     const sm = !rec.marks.some((x) => x[0] === PV.site) && K.shown?.on ? shownAt(rec, PV.site) : null;
     if (sm) return shownCard(p, rec, sm);
@@ -996,10 +1031,10 @@
           )
         : '';
     // the card's rows in groups, each a fold: the site itself, the questions it answers, and the rest (the less used closed)
-    const group = (id, title, rows) =>
+    const group = (id, title, rows, has = true) =>
       rows
         ? `<details class="sc-group" data-sc-group="${id}"${id === 'records' ? ' id="sc-uniprot"' : ''}${
-            scOpen(id) ? ' open' : ''
+            scOpen(id, has) ? ' open' : ''
           }><summary>${esc(title)}</summary><dl class="sc-kv">${rows}</dl></details>`
         : '';
     // position: the sequence, the model's confidence, the neighbor and the question rows; the sources' states and calls are the experiments
@@ -1011,7 +1046,9 @@
           : '') +
         qrows.join(''),
       expRows = (CC.states || []).length ? kv(esc(CL_WORDS.states), ready ? K.card.states(c) : wait) : '',
-      callsRow = CC.calls ? kv(esc(CL_WORDS.calls), ready ? K.card.calls(c) : wait) : ''; // with the writers, in Interactions
+      // with the writers, in Interactions; a row with no measurement is left out
+      callsHtml = CC.calls ? (ready ? K.card.calls(c) : wait) : '',
+      callsRow = callsHtml && callsHtml !== '<span class="muted">–</span>' ? kv(esc(CL_WORDS.calls), callsHtml) : '';
     const uniRow = kv(
       `UniProt at ${esc(siteOf(p, m[0]))}`,
       PV.uniJson
@@ -1031,7 +1068,7 @@
     // experiments, sources, other attributes); website.protein.card.open names those that start open (default: position)
     const siteHtml = group('site', 'Position in the protein', siteRows),
       expHtml = group('experiments', 'Experiments', expRows),
-      srcHtml = group('records', 'Sources', uniRow + citeRow);
+      srcHtml = group('records', 'Sources', uniRow + citeRow, !!(citeRow || uniShow.length));
     const nMore = qmore.length + rest.length + (K.shown?.on && K.shown.counted(m) ? 1 : 0),
       moreHtml = group('questions', `Other attributes (${nMore})`, qmore.join('') + restRows);
     const ev = ready ? K.card.evidenceBlock(c) : '',
@@ -1042,27 +1079,27 @@
       (K.card.has(CC.sources?.table) ||
         (CC.tables || []).some((x) => K.card.has(x.table)) ||
         (CC.calls?.tables || []).some(K.card.has));
+    const facts = ready ? K.card.siteFacts(c, factsOpts(p, m)) : null,
+      hasVar = !ready || !facts.rows.find((r) => r.key === 'variants').none;
     const varBlock =
-      `<details class="sc-vars" id="sc-variants" data-sc-group="variants"${scOpen('variants') ? ' open' : ''} aria-label="Mutations at ${esc(siteOf(p, m[0]))}"><summary><h4>Mutations at ${esc(siteOf(p, m[0]))}</h4></summary><dl ` +
+      `<details class="sc-vars" id="sc-variants" data-sc-group="variants"${scOpen('variants', hasVar) ? ' open' : ''} aria-label="Mutations at ${esc(siteOf(p, m[0]))}"><summary><h4>Mutations at ${esc(siteOf(p, m[0]))}</h4>${hasVar ? '' : NOTHING}</summary><dl ` +
       `class="sc-kv">` +
       mutRows(c, ready, true, p, m[0]) +
       '</dl></details>';
-    const sumHtml = ready
-      ? K.card.cardSummary(c, {
-          uni: uniAt.filter((f) => f.type === 'Modified residue'),
-          uniJson: PV.uniJson,
-          near: NEAR ? nearCard(p, m) || attrHtml(m, NEAR, true) : '',
-        })
-      : '';
+    const sumHtml = ready ? K.card.cardSummary(c, factsOpts(p, m)) : '';
     // interactions: the records of proteins that write, read or bind the site, then the evidence (RNA and DNA contacts with it)
-    const ixBlock =
-      wr || recs || ev || callsRow
-        ? `<details class="sc-vars" id="sc-interactions" data-sc-group="interactions"${scOpen('interactions') ? ' open' : ''} aria-label="Interactions at ${esc(siteOf(p, m[0]))}"><summary><h4>Interactions</h4></summary><div class="sc-grid one">${wr}${callsRow ? `<dl class="sc-kv">${callsRow}</dl>` : ''}${recs}${ev}</div></details>`
-        : '';
+    const anyIx = !!(wr || recs || callsRow || (ev && K.card.evidenceAny(c)));
+    const ixBlock = ready
+      ? `<details class="sc-vars" id="sc-interactions" data-sc-group="interactions"${scOpen('interactions', anyIx) ? ' open' : ''} aria-label="Interactions at ${esc(siteOf(p, m[0]))}"><summary><h4>Interactions</h4>${anyIx ? '' : NOTHING}</summary><div class="sc-grid one">${wr}${callsRow ? `<dl class="sc-kv">${callsRow}</dl>` : ''}${recs}${ev}</div></details>`
+      : '';
+    const nucOn = ready && K.nuc?.on(),
+      nucAny = nucOn && K.nuc.facts(c).some((f) => f.value),
+      rnaBlock = nucOn ? K.nuc.detail(c, { id: 'sc-nucleic', open: scOpen('rna', nucAny) }) : '';
     const sec = (cls, html) => (html ? `<section class="${cls}">${html}</section>` : '');
     const blocks = {
       site: sec('sc-site', siteHtml),
       interactions: ixBlock,
+      rna: rnaBlock,
       variants: varBlock,
       experiments: sec('sc-exp', expHtml),
       records: sec('sc-src', srcHtml),
@@ -1091,7 +1128,7 @@
         `title="Open in a new tab: this ${esc(W.mark)}'s card on its own page">${tbl('Open in a new tab', 'M9 2h5v5M14 2 7.5 8.5M12 9.5V14H2.5V4.5H7')}</a><button type="button" ` +
         `class="btn small" data-site-copy aria-label="Copy link" title="Copy a link that opens this page with ${esc(siteOf(p, m[0]))} selected">` +
         `${tbl('Copy link', 'M6.5 9.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2L8 3.8M9.5 6.5a3 3 0 0 0-4.2 0L3 8.8a3 3 0 0 0 4.2 4.2L8 12.2')}</button>${K.expBar(
-          ['pdf', 'png', 'tsv'],
+          ['pdf', 'svg', 'png', 'tsv'],
           'cexp',
           'the site card',
           'sources'
@@ -1105,32 +1142,10 @@
       '</section>'
     );
   }
+  // the one table of the site: the rows the card, the figure and this table all take from K.card.siteFacts
   function siteCardTsv() {
-    const p = byAcc[PV.acc],
-      rec = PV.rec,
-      m = rec.marks.find((x) => x[0] === PV.site);
-    if (!m) return '';
-    const card = document.getElementById('site-card'),
-      rows = [];
-    card
-      ?.querySelectorAll('.sc-kv > div')
-      .forEach((d) =>
-        rows.push([
-          d.querySelector('dt')?.textContent.trim(),
-          d.querySelector('dd')?.textContent.replace(/\s+/g, ' ').trim(),
-        ])
-      );
-    return (
-      K.preamble(
-        `${p.gene || p.acc} ${siteOf(p, m[0])}`,
-        `what the site card shows of the ${W.mark} ${siteOf(p, m[0])} of ${p.gene || p.acc} (${p.acc}), UniProt ` +
-          `position ${m[0]}`
-      ) +
-      'field\tvalue\n' +
-      rows.map((r) => r.map((x) => String(x || '').replace(/[\t\n]/g, ' ')).join('\t')).join('\n') +
-      '\n' +
-      (K.card.has(CC.records?.table) ? '\n' + K.card.recordsTsv(cardCtx(p, rec, m)) : '')
-    );
+    const s = siteFactsNow();
+    return s ? K.card.factsTsv(s.facts) : '';
   }
 
   // ---- the address: #protein/EWSR1/Q01844, a site #protein/EWSR1/Q01844/R575 (as the page numbers it), a region
@@ -1405,11 +1420,12 @@
   const uniPm = (f) => [...new Set((f.evidences || []).filter((e) => e.source === 'PubMed').map((e) => e.id))];
   // UniProt's line of one feature (a natural variant, a modified residue) at a site
   function uniFeatLine(p, pos, f) {
-    const alt = f.alternativeSequence
-      ? `${f.alternativeSequence.originalSequence || ''}${shownPos(p, pos)}${(
-          f.alternativeSequence.alternativeSequences || []
-        ).join('/')}`
-      : '';
+    const pm = K.papers.ids(uniPm(f)),
+      alt = f.alternativeSequence
+        ? `${f.alternativeSequence.originalSequence || ''}${shownPos(p, pos)}${(
+            f.alternativeSequence.alternativeSequences || []
+          ).join('/')}`
+        : '';
     const snp = [...new Set((f.featureCrossReferences || []).filter((x) => x.database === 'dbSNP').map((x) => x.id))];
     const desc = K.card
       .uniText(f.description)
@@ -1431,7 +1447,10 @@
         ? ` · <a href="https://www.uniprot.org/uniprotkb/${esc(p.acc)}/entry#disease_variants" ` +
           `target="_blank" rel="noopener">${esc(f.featureId)}</a>`
         : ''
-    }${uniPm(f).length ? ' (PubMed ' + K.papers.links(K.papers.ids(uniPm(f))) + ')' : ''}`;
+    }${
+      // a long list collapses into a fold, which a closing bracket would follow on a line of its own: it has none
+      pm.length ? (pm.length > 3 ? ' · PubMed ' + K.papers.links(pm) : ' (PubMed ' + K.papers.links(pm) + ')') : ''
+    }`;
   }
   // the card's "UniProt variants" row: UniProt's natural variants at the residue, read once per protein (the card's call)
   function uniVarRow(p, pos) {
@@ -3119,12 +3138,19 @@
     [
       '#site-card [data-cexp]',
       (el) => {
-        const card = document.getElementById('site-card'),
-          p = byAcc[PV.acc],
+        const p = byAcc[PV.acc],
           name = `${D.site.id}_${p.gene || p.acc}_${site(PV.site)}`;
         if (el.dataset.cexp === 'tsv') K.exportFigure('tsv', null, name, el, siteCardTsv);
-        else if (el.dataset.cexp === 'pdf') K.pagePdf?.(card, `${p.gene || p.acc} ${site(PV.site)}`, name + '.pdf', el);
-        else K.elementPng?.(card, name + '.png', el);
+        else
+          K.exportFigure(
+            el.dataset.cexp,
+            () => {
+              const s = siteFactsNow();
+              return K.sitefig.figure(s.c, s.facts, s.head);
+            },
+            name,
+            el
+          );
       },
     ],
     [

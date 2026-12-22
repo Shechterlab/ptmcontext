@@ -1654,6 +1654,8 @@ website:                  # the look and words of the website (ptmc web); layout
     disease_associations: ["10.1093/nar/gkae1010", "10.1093/nar/gkae1128", "10.1093/nar/gkz1021"]   # UniProt, Open Targets, DisGeNET
     clustering: []
     rna_dna_contact: ["10.1093/nar/gkae1010", "10.1093/nar/gkae1082", "10.1093/nar/gkac1077"]   # UniProt (sequence), InterPro (domains), RCSB PDB (structures); the studies of its rows are added
+    site_card: ["10.1093/nar/gkae1010"]                                            # UniProt: the sequence window; the rows add the references of the facts they show
+    site_card_domains: ["10.1093/nar/gkae1082"]                                    # InterPro: the domains on the protein bar
     gene_effect: ["10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7"]
     changes_at: ["10.1016/j.cels.2018.03.002", "10.1016/j.cell.2018.03.022", "10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7", "10.1093/nar/gkae1010"]   # the card's TCGA and DepMap columns; UniProt
     protein_partners_string: ["10.1093/nar/gkae1113"]                              # STRING
@@ -2390,8 +2392,8 @@ website:                  # the look and words of the website (ptmc web); layout
       - {analysis: disease_ontology, branches: true, label: Disease Ontology branches, kind: Disease, glyph: cross, opens: p-kinds, hide_in: cards}
     card:                  # the site card: its blocks, each reading a table above (a block without its data is absent)
       labels: {changes: In cancers}   # the first row of the Mutations block, as in the methylarginine explorer
-      blocks: [site, interactions, variants, experiments, records, questions]   # under the summary, first to last: position, interactions, mutations, experiments, sources, other attributes
-      open: [site]             # the summary and Position in the protein start open; ?open=sc-variants and ?open=sc-interactions open and scroll to their block
+      blocks: [interactions, rna, variants, experiments, site, records, questions]   # under the summary, first to last: interactions, RNA and DNA contact, mutations, experiments, position, sources, other attributes
+      open: [interactions, rna, variants, experiments, site, records]   # these start open when the site has something to show in them (an empty one stays closed and says none recorded); Other attributes always starts closed; ?open=sc-variants and ?open=sc-interactions open and scroll to their block
       role_labels: {writer: Kinase, eraser: Phosphatase}   # the enzyme roles' names on the card and in the sites table
       hide_questions: [cancer_change, clinvar_plp, gnomad_variant]   # their counts are the blocks above (Changes, Germline variants)
       primary_questions: [kinase_motifs, disorder, domain_class, idr_charge]   # the rest are behind "Other questions"

@@ -195,6 +195,31 @@
       .join(' · ');
   }
 
+  // one fact a nucleic acid at the site: its level in words, the rows behind it, their studies and PDB entries (the card's
+  // summary rows, the site figure and the site table take these)
+  function facts(c) {
+    if (!on()) return [];
+    const { rows: rs, levels } = rows(c);
+    return KINDS().map((k) => {
+      const hit = rs.filter((r) => r.nucleic === k && r.level > 0),
+        src = hit.flatMap((r) => r.sources),
+        ids = uniq(src.filter((s) => /^PDB /.test(s.label)).map((s) => s.label.slice(4)));
+      return {
+        key: k,
+        label: nucleicWord(k),
+        value: levels[k] ? levelWord(levels[k]) : '',
+        count: hit.length,
+        sources: [
+          ...uniq(src.filter((s) => !/^PDB /.test(s.label)).map((s) => s.label)),
+          ...(ids.length ? ['PDB'] : []),
+        ],
+        ids,
+        link: (src.find((s) => s.url) || {}).url || '',
+        dois: uniq(src.map((s) => s.doi)),
+      };
+    });
+  }
+
   // ---- the table and the TSV: the same rows -------------------------------------------------------------------------
   const SEVERAL = 'one of several residues',
     SEV_TAG = ' (one of several)';
@@ -601,6 +626,7 @@
     rows,
     crosslinkNearOnly,
     summary,
+    facts,
     detail: (cs, o) => (SAVED.set('nuc-' + slug(nameOf([].concat(cs))), { cs: [].concat(cs) }), detail(cs, o)),
     figure,
     tsv,
