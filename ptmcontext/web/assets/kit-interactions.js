@@ -3338,6 +3338,8 @@
         title: b.title || sec.title,
         sub: `${pg.tab}: ${sec.question || sec.title}`,
         extra: { page: pg.id, section: sec.id },
+        // the rows of the whole table, so the figure says how many it draws (the TSV has every row)
+        ...(b.kind === 'table' && table(b.table) && !b.peptides ? { total: blockRows(table(b.table), b).length } : {}),
       });
     const what = `${sec.question || ''} ${
       selOn()
