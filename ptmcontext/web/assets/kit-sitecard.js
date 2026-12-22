@@ -1390,19 +1390,11 @@
   const nameText = (x) =>
     (x.self ? x.name : x.name || x.acc || '') + (x.species ? ` (${speciesShort(x.species)})` : '');
   const namesText = (xs) => xs.map(nameText).join(', ');
-  // the parts of namesBySpecies as text: "ENZ1 +2 in other species", "ENZ2 (T. brucei), enz-3 (C. elegans)"; a list with no
-  // human record: "No human writer", "2 in other species", the names
-  function speciesParts(xs, noun, folded) {
+  // namesBySpecies as the parts of a line of text, every name in it: "ENZ1", "other species: ENZ2 (T. brucei), enz-3 (C. elegans)"
+  function speciesParts(xs) {
     const own = xs.filter((x) => !x.species),
       other = xs.filter((x) => x.species);
-    if (!own.length && other.length)
-      return [
-        folded ? `+${int(other.length)} in other species` : `No human ${noun}`,
-        ...(folded ? [] : [`${int(other.length)} in other species`]),
-        namesText(other),
-      ];
-    if (!own.length || !other.length) return [namesText(xs)];
-    return [`${namesText(own)} +${int(other.length)} in other species`, namesText(other)];
+    return [own.length ? namesText(own) : '', other.length ? `other species: ${namesText(other)}` : ''];
   }
   function partnerHtml(r, c, tag = true) {
     const kinds = RC.kinds || {},
@@ -1708,6 +1700,93 @@
     );
   }
 
+  // the same for a protein: one row a site and record, with the partner's own facts beside it (about(acc) -> {column: value}); the
+  // writers only UniProt names follow, so every protein the page's table names is in the file
+  // sites: [{pos, label, residue, state, uni: the UniProt features there}]
+  const REC_COLS = [
+    ['relation', (r) => cap(grpLabel(gKey(r)))],
+    ['partner', (r) => (r.partner_kind === 'self' ? 'another copy' : partnerLabel(r))],
+    ['partner_name', (r) => r.partner_name],
+    ['partner_accession', (r) => r.partner_accession],
+    ['partner_species', (r) => r.species],
+  ];
+  const REC_REST = {
+    source: 'source',
+    source_id: 'id',
+    method: 'method',
+    context: 'context',
+    residue_state: 'state',
+    residue_state_detail: 'state_detail',
+    other_modifications: 'other_marks',
+    pubmed: 'pubmed',
+    doi: 'doi',
+    citation: 'citation',
+    paper_title: 'title',
+  };
+  function proteinRecordsTsv(p, tb, sites, title, about = () => ({})) {
+    if (!has(RC.table)) return null;
+    const keep = rows(tb, RC.table).filter((r) => isProteinRec(r) || r.partner_kind === 'self'),
+      extra = Object.keys(about('')),
+      wg = roleGroups('writer')[0],
+      out = [];
+    for (const s of sites) {
+      const mine = keep.filter((r) => r.position === s.pos);
+      const head = [p.gene || p.acc, p.acc, s.label, s.pos, s.residue, s.state];
+      mine
+        .sort((a, b) => grpOrder(gKey(a)) - grpOrder(gKey(b)) || partnerLabel(a).localeCompare(partnerLabel(b)))
+        .forEach((r) => {
+          const x = about(r.partner_kind === 'self' ? p.acc : r.partner_accession);
+          out.push([
+            ...head,
+            ...REC_COLS.map(([, f]) => f(r)),
+            ...extra.map((k) => x[k]),
+            ...Object.values(REC_REST).map((k) => r[k]),
+          ]);
+        });
+      const seen = new Set(mine.filter((r) => roleGroups('writer').includes(r.group)).map((r) => r.partner_accession));
+      for (const f of s.uni || [])
+        for (const n of uniWriters(f.description)) {
+          const acc = accByName(n);
+          if (acc && seen.has(acc)) continue;
+          const x = about(acc),
+            rest = { source: 'UniProt', id: p.acc, context: f.description };
+          out.push([
+            ...head,
+            cap(wg ? grpLabel(wg) : RL.writer || 'Writer'),
+            n,
+            '',
+            acc,
+            '',
+            ...extra.map((k) => x[k]),
+            ...Object.values(REC_REST).map((k) => rest[k]),
+          ]);
+        }
+    }
+    return (
+      K.preamble(
+        title,
+        `one row a site and record: the protein, how it was found, and the paper (${int(out.length)} rows).`
+      ) +
+      [
+        [
+          'gene',
+          'uniprot_accession',
+          'site',
+          'uniprot_position',
+          'residue',
+          'modification',
+          ...REC_COLS.map(([k]) => k),
+          ...extra,
+          ...Object.keys(REC_REST),
+        ],
+        ...out,
+      ]
+        .map((r) => r.map(K.tsvCell).join('\t'))
+        .join('\n') +
+      '\n'
+    );
+  }
+
   // a protein's records at all its marks, site first: what the records at each site say and with whom (the protein page's Interactions view)
   function proteinRecords(p, tb, siteLabel, isListed, writerOf) {
     if (!has(RC.table)) return null;
@@ -1927,7 +2006,7 @@
             : namesBySpecies(wxs, SUMMARY_MAX, c.isListed, href(open(wg).join(',')), 'writer').html,
         uniHtml = uni.length ? `${uni.join(', ')} <span class="muted">(UniProt)</span>` : '',
         uniText = uni.length ? `${uniNames.join(', ')} (UniProt)` : '',
-        recText = !wxs.length ? [] : folded ? speciesParts(wxs, 'writer', true) : speciesParts(wxs, 'writer', false),
+        recText = speciesParts(wxs),
         text = [
           ...(folded ? [uniText, ...recText] : [...recText, uniText]),
           ind.length ? `${ind.join(' and ')} (indirect)` : '',
@@ -2108,12 +2187,18 @@
   // the facts as the table: gene, site, accession, fact, value, count, source, id, link, data_version
   function factsTsv(f) {
     const cell = K.tsvCell;
-    return [
-      ['gene', 'site', 'accession', 'fact', 'value', 'count', 'source', 'id', 'link', 'data_version'].join('\t'),
-      ...f.rows.map((r) =>
-        [f.gene, f.site, f.acc, r.label, r.value, r.count, r.source, r.id, r.link, K.tsvTail()[0]].map(cell).join('\t')
-      ),
-    ].join('\n');
+    return (
+      K.preamble(`${f.gene} ${f.site}`, 'one row a fact of the site card, with its source.') +
+      [
+        ['gene', 'site', 'accession', 'fact', 'value', 'count', 'source', 'id', 'link', 'data_version'].join('\t'),
+        ...f.rows.map((r) =>
+          [f.gene, f.site, f.acc, r.label, r.value, r.count, r.source, r.id, r.link, K.tsvTail()[0]]
+            .map(cell)
+            .join('\t')
+        ),
+      ].join('\n') +
+      '\n'
+    );
   }
   function cardSummary(c, o = {}) {
     const rows = siteFacts(c, o).rows.filter((r) => !r.none);
@@ -2649,6 +2734,7 @@
     partnerCount: (c) => nPartners(partnerRecs(c)),
     partnerName,
     recordsTsv,
+    proteinRecordsTsv,
     writerBlock,
     cardSummary,
     siteFacts,

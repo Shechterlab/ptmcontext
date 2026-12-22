@@ -5536,6 +5536,7 @@
       : '';
   function download(name, data, type) {
     if (K.stem) name = K.stem(name); // one scheme for every file's name (kit-tabfig.js)
+    if (/\.tsv$/.test(name) && K.namedTsv) data = K.namedTsv(data); // the protein and position columns of every file (kit-tsv.js)
     if (vSlug() && !name.includes(vSlug())) name = name.replace(/(\.[A-Za-z0-9]+)?$/, (m) => '_' + vSlug() + m);
     const blob = data instanceof Blob ? data : new Blob([data], { type: type || 'application/octet-stream' });
     const url = URL.createObjectURL(blob),

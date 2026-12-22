@@ -97,7 +97,7 @@ def test_set_names_are_chips_without_folds_or_q():
 def test_clustering_is_one_sentence_with_the_picture_behind_a_toggle():
     js = read('kit-pcards.js')
     body = js.split('function clusteringBuild(p, rec, tb) {')[1].split('// ---- Other PTMs')[0]
-    assert 'no more bunched than its' in body and 'more than the spacing of its' in body
+    assert 'Not clustered beyond the spacing of the protein’s' in body and 'more than the spacing of its' in body
     assert '<details class="pc-more">' in body and 'Most significant cluster' not in body
     ma = (ROOT / 'sites' / 'methylarginine.yaml').read_text()
     assert 'label: Densest cluster' in ma and 'label: Most significant cluster' not in ma

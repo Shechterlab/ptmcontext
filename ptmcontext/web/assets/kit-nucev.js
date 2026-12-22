@@ -272,37 +272,48 @@
   const plainNum = (v) => String(v).replace(/−/g, '-');
   function tsv(cs) {
     const set = cs.map((c) => rows(c));
-    return [
+    return (
+      K.preamble(
+        nameOf(cs),
+        'one row a site and measurement: RNA and DNA contacts in PDB structures and crosslinks in cells at the site and near it; distance_aa: residues from the site.'
+      ) +
       [
-        'site',
-        'measured',
-        'result',
-        'precision',
-        'position',
-        'distance_aa',
-        'source',
-        'reference',
-        ...K.TAIL_HEAD,
-      ].join('\t'),
-      ...set.flatMap((s) =>
-        s.rows.map((r) =>
-          [
-            s.site,
-            r.measured,
-            resultWord(r),
-            r.precision,
-            plainNum(r.position),
-            plainNum(r.distance),
-            r.sources.map((x) => x.label).join('; '),
-            r.sources
-              .map((x) => x.url)
-              .filter(Boolean)
-              .join('; '),
-            ...K.tsvTail(),
-          ].join('\t')
-        )
-      ),
-    ].join('\n');
+        [
+          'uniprot_accession',
+          'site',
+          'uniprot_position',
+          'measured',
+          'result',
+          'precision',
+          'measured_position',
+          'distance_aa',
+          'source',
+          'reference',
+          ...K.TAIL_HEAD,
+        ].join('\t'),
+        ...set.flatMap((s, i) =>
+          s.rows.map((r) =>
+            [
+              cs[i].acc,
+              s.site,
+              cs[i].pos,
+              r.measured,
+              resultWord(r),
+              r.precision,
+              plainNum(r.position),
+              plainNum(r.distance),
+              r.sources.map((x) => x.label).join('; '),
+              r.sources
+                .map((x) => x.url)
+                .filter(Boolean)
+                .join('; '),
+              ...K.tsvTail(),
+            ].join('\t')
+          )
+        ),
+      ].join('\n') +
+      '\n'
+    );
   }
 
   // ---- the figure ----------------------------------------------------------------------------------------------------

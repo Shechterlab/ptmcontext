@@ -19,7 +19,7 @@ global.document = {{ createElement: () => {{ let h = ''; return {{ set innerHTML
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}})[c]);
 const clicks = [];
 const K = {{ esc, int: String, D: {{ site: {{ id: 'x' }}, proteins: [['P1', 'TARDBP'], ['P2', 'FUS']] }}, clicks: {{ push: (...a) => clicks.push(...a) }},
-  S: {{ view: 'interactions' }}, TAIL_HEAD: ['data_version', 'selection'], tsvTail: () => ['v1', 'sel'],
+  S: {{ view: 'interactions' }}, TAIL_HEAD: ['data_version', 'selection'], preamble: (t, w) => `# ${{t}}\\n# What: ${{w}}\\n`, tsvTail: () => ['v1', 'sel'],
   accent: () => '#1f6f8b', PAL: {{ ink: '#111', muted: '#555', line: '#eee' }}, tw: t => String(t).length * 6, fit: t => t,
   wrap: t => [String(t)], exp: {{ menu: (k, a, l) => `<menu ${{k.join()}} ${{a}} ${{l}}>` }},
   figureFrame: o => ({{ svg: o.body, H: o.bodyH, W: o.W, key: o.keySvg, note: o.note }}), exportFigure: () => {{}} }};
@@ -57,9 +57,10 @@ def test_the_grid_keeps_the_tabs_column_order_one_evidence_column_and_leaves_out
 @pytest.mark.skipif(not shutil.which('node'), reason='needs Node')
 def test_the_tsv_has_a_row_per_site_a_column_per_fact_the_words_and_the_accession_and_position():
     out = _run('console.log(JSON.stringify({ t: K.fewfig.tsv(sites) }));')
-    rows = [r.split('\t') for r in out['t'].split('\n')]
+    rows = [r.split('\t') for r in out['t'].rstrip('\n').split('\n') if not r.startswith('#')]
+    assert '# What: ' in out['t']
     assert rows[0] == [
-        'site', 'protein', 'position', 'Interaction evidence', 'partners', 'solved structures', 'features nearby',
+        'site', 'uniprot_accession', 'uniprot_position', 'Interaction evidence', 'partners', 'solved structures', 'features nearby',
         'partners source', 'data_version', 'selection',
     ]  # fmt: skip
     assert rows[1] == [

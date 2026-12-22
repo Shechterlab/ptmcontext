@@ -213,24 +213,52 @@
       html: head + `<div class="tags loc-tags">${ls.map(t).join(' ')}</div>` + ``,
     };
   }
+  // the rows of the two tables of maps, kept as drawn for their downloads
+  const FILES = { cellMaps: [], rnaMaps: [], perturbations: [] };
+  Object.assign((K.tableData ||= {}), {
+    cellMaps: (_t, title) =>
+      K.fileTsv(title, 'one row a map and compartment', ['map', 'method', 'cells', 'compartment'], FILES.cellMaps),
+    perturbations: (_t, title) =>
+      K.fileTsv(
+        title,
+        'one row a site and measurement; log2_change: treated over control, call: as the page shows it',
+        ['site', 'uniprot_position', 'experiment', 'antibody', 'call', ...PERT_COLS.map(([k]) => k)],
+        FILES.perturbations
+      ),
+    rnaMaps: (_t, title) =>
+      K.fileTsv(
+        title,
+        'one row a compartment the bound RNAs are enriched in; fold and q: the compartment’s test across this dataset',
+        ['map', 'compartment', 'compartment_id', 'fold', 'q'],
+        FILES.rnaMaps
+      ),
+  });
   // the maps' words on the protein (a table) and the drawings the maps color
-  const mapsTable = (p, ms) =>
-    `<h4 class="sub-h">Cell maps</h4>` +
-    (`<div class="tbl-wrap"><table class="pc-maps"><tbody>${ms
-      .map(
-        (m) =>
-          `<tr><th scope="row">${esc(m.name)}<br><span ` +
-          `class="muted small">${esc([m.method, m.cells].filter(Boolean).join(', '))}</span></th>` +
-          `<td>${
-            m.sets.length
-              ? esc(m.sets.join(' · '))
-              : m.placed
-                ? '<span class="muted">in this map, in none of its compartments</span>'
-                : '<span class="muted">not in this map</span>'
-          }</td></tr>`
+  const mapsTable = (p, ms) => {
+    FILES.cellMaps = ms.flatMap((m) =>
+      (m.sets.length ? m.sets : [m.placed ? 'in this map, in none of its compartments' : 'not in this map']).map(
+        (s) => [m.name, m.method, m.cells, s]
       )
-      .join('')}</tbody></table>` +
-      `</div>`);
+    );
+    return (
+      `<h4 class="sub-h">Cell maps</h4>` +
+      (`<div class="tbl-wrap"><table class="pc-maps" data-tsv="cellMaps"><tbody>${ms
+        .map(
+          (m) =>
+            `<tr><th scope="row">${esc(m.name)}<br><span ` +
+            `class="muted small">${esc([m.method, m.cells].filter(Boolean).join(', '))}</span></th>` +
+            `<td>${
+              m.sets.length
+                ? esc(m.sets.join(' · '))
+                : m.placed
+                  ? '<span class="muted">in this map, in none of its compartments</span>'
+                  : '<span class="muted">not in this map</span>'
+            }</td></tr>`
+        )
+        .join('')}</tbody></table>` +
+        `</div>`)
+    );
+  };
   function mapsHtml(p) {
     if (!K.cell || !K.sel.pdata(p.i)) return '';
     const ms = K.cell.maps(p);
@@ -294,11 +322,12 @@
       pic: '',
     };
   }
-  // where the RNAs the protein binds gather: for each map of the bound RNAs (protein-set questions), the compartments of the protein's own sets, each with the dataset's test of it
+  // where the RNAs the protein binds are: for each map of the bound RNAs (protein-set questions), the compartments of the protein's own sets, each with the dataset's test of it
   function rnaMapsHtml(cfg, p) {
     const sd = K.sel.pdata(p.i),
       out = [];
     let any = false;
+    FILES.rnaMaps = [];
     for (const aid of cfg.rna_maps) {
       const a = (D.analyses || []).find((x) => x.id === aid),
         ps = sd.protein_sets?.[aid];
@@ -312,6 +341,10 @@
           : '';
       };
       if (names.length) any = true;
+      for (const s of names) {
+        const r = K.setReading(aid, s);
+        FILES.rnaMaps.push([a.title, lab(s), s, r?.effect ?? '', r?.q ?? '']);
+      }
       out.push(
         `<tr><th scope="row">${esc(a.title)}</th><td>${
           names.length
@@ -322,8 +355,8 @@
     }
     if (out.length && !any) return K.noData('No compartments of bound RNAs for this protein.');
     return out.length
-      ? `<h4 class="sub-h">Where the RNAs ${esc(gene(p))} binds gather</h4><div class="tbl-wrap">` +
-          `<table class="pc-maps"><tbody>${out.join('')}</tbody></table></div>`
+      ? `<h4 class="sub-h">Location of RNAs bound by ${esc(gene(p))}</h4><div class="tbl-wrap">` +
+          `<table class="pc-maps" data-tsv="rnaMaps"><tbody>${out.join('')}</tbody></table></div>`
       : '';
   }
   function condensatesHtml(cfg, p, rec, tb) {
@@ -1272,6 +1305,48 @@
   }
 
   // ---- inhibitors, knockouts and knockdowns of the mark's enzymes: a site against each experiment, a mark per call -----------------------
+  // the download: one row a site and measurement, with the numbers behind each mark. The tables of the calls first, then any other
+  // table of the protein with a call and an experiment the calls name (a study's measurements per antibody), then the calls that
+  // stand alone
+  const PERT_COLS = [
+    ['log2_change', /^(value|log2.*)$/],
+    ['q', /^(q|adj_p.*)$/],
+    ['peptides', /^(n|n_peptides)$/],
+    ['peptides_decreased', /^(n_down|n_decreased)$/],
+    ['peptides_increased', /^(n_up|n_increased)$/],
+  ];
+  function perturbationRows(p, rec, tb, CL) {
+    const words = CL.words || {},
+      labels = Object.entries(CL.attributes || {}),
+      out = [],
+      got = new Set();
+    const put = (pos, experiment, detail, r) => {
+      const at = (re) => r[Object.keys(r).find((k) => re.test(k))] ?? '';
+      out.push([
+        siteName(rec, pos, p.acc),
+        pos,
+        experiment,
+        detail,
+        word(words, r.call),
+        ...PERT_COLS.map(([, re]) => at(re)),
+      ]);
+    };
+    for (const t of CL.tables || [])
+      for (const r of rows(tb, t)) put(r.position, (CL.conditions || {})[r.condition] || r.condition, '', r);
+    for (const t of Object.keys(tb || {}).filter((x) => !(CL.tables || []).includes(x)))
+      for (const r of rows(tb, t)) {
+        const hit = r.call && labels.find(([, lab]) => Object.values(r).includes(lab));
+        if (!hit) continue;
+        got.add(`${r.position}|${hit[0]}`);
+        put(r.position, hit[1], r.antibody || '', r);
+      }
+    for (const m of rec.marks)
+      for (const [a, lab] of labels) {
+        const v = SPECS[a] ? String(attrVal(m, a)) : '';
+        if (v && !got.has(`${m[0]}|${a}`)) put(m[0], lab, '', { call: v });
+      }
+    return out.sort((a, b) => a[1] - b[1]);
+  }
   function perturbationsBuild(p, rec, tb) {
     const cfg = PC.perturbations,
       CL = D.protein_view?.card?.calls || {},
@@ -1310,6 +1385,7 @@
           });
         }
     }
+    FILES.perturbations = perturbationRows(p, rec, tb, CL);
     const used = cols.filter((c) => [...cell.keys()].some((k) => k.endsWith('|' + c.key))),
       sites = rec.marks
         .map((m) => m[0])
@@ -1331,7 +1407,7 @@
     const html =
       head +
       keyP +
-      (`<div class="tbl-wrap"><table class="pc-tbl pert"><thead><tr><th scope="col">` +
+      (`<div class="tbl-wrap"><table class="pc-tbl pert" data-tsv="perturbations"><thead><tr><th scope="col">` +
         `Site</th>${used.map((c) => `<th scope="col">${esc(c.label)}</th>`).join('')}</tr></thead><tbody>`) +
       sites
         .map(
@@ -1414,12 +1490,12 @@
       .filter((c) => c.length);
     const sh = (q) => (K.prot?.shownPos ? K.prot.shownPos(p.acc, +q) : +q);
     const range = `${letter(rec, +r.window_start)}${sh(r.window_start)}–${sh(r.window_end)}`;
-    // one sentence answers "are they bunched?"; spacing, windows, architecture and the sequence picture sit behind a toggle
+    // one line says whether they are clustered; spacing, windows, architecture and the sequence picture sit behind a toggle
     const bunched = win != null && sites != null && q != null,
       verdict = !bunched
         ? ''
         : q > PADJ
-          ? `${esc(gene(p))}’s ${esc(W.marks)} are no more bunched than its ${esc(W.residues)} allow (q ${qf(q)}).`
+          ? `Not clustered beyond the spacing of the protein’s ${esc(W.residues)} (q ${qf(q)}).`
           : `${int(sites)} ${esc(W.marks)} within ${int(win)} aa (${esc(range)}), more than the spacing of its ${esc(W.residues)} predicts (q ${qf(q)}).`;
     const dl =
       '<dl class="pc-dl">' +
@@ -1510,6 +1586,26 @@
       win = near ? K.D.context_window || near : 0,
       nm = near && K.nearIn ? K.nearIn(cm, marks, win) : null;
     const by = (k) => rs.filter((r) => r.kind === k);
+    // the download: every site of every modification, with the nearest mark of this explorer
+    K.ptmFile = {
+      what: `one row a modified residue; nearest_site: the nearest ${W.mark}, distance_aa: residues between them`,
+      head: ['modification', 'site', 'uniprot_position', 'nearest_site', 'distance_aa', 'source'],
+      rows: kinds0.flatMap((k) =>
+        [...new Set(by(k).map((r) => r.start))]
+          .sort((a, b) => a - b)
+          .map((at) => {
+            const m = marks.reduce((b, x) => (b == null || Math.abs(x - at) < Math.abs(b - at) ? x : b), null);
+            return [
+              word(kinds, k),
+              siteName(rec, at, p.acc),
+              at,
+              m == null ? '' : siteName(rec, m, p.acc),
+              m == null ? '' : Math.abs(m - at),
+              by(k).find((x) => x.start === at)?.source || '',
+            ];
+          })
+      ),
+    };
     const body = kinds0
       .filter((k) => by(k).length)
       .map((k) => {

@@ -64,7 +64,7 @@ const K = {{ esc, int: String, D: {{ site: {{ id: 'x' }}, tables: {{ residues: {
     attribute_specs: {{ evidence: {{ kind: 'list', separator: '; ' }} }},
     protein_view: {{ map: {{ sources: {json.dumps(SOURCES)} }}, card: {{ evidence: {{ entries: {{ url: 'https://www.rcsb.org/structure/{{id}}' }},
       sequences: {{ tables: ['contacts', 'contacts_near'], kinds: {{ rna: 'RNA', dna: 'DNA' }} }}, levels: {json.dumps(_levels(site))} }} }} }} }},
-  clicks: {{ push: (...a) => clicks.push(...a) }}, TAIL_HEAD: ['data_version'], tsvTail: () => ['v1'],
+  clicks: {{ push: (...a) => clicks.push(...a) }}, TAIL_HEAD: ['data_version'], preamble: () => '# What: rows\\n', tsvTail: () => ['v1'],
   accent: () => '#b45309', PAL: {{ ink: '#111', muted: '#555', line: '#eee', bg: '#fff' }}, tw: t => String(t).length * 6,
   exp: {{ menu: (k, a, l) => `<menu ${{k.join()}} ${{a}}>` }},
   card: {{ rows: (tb, n) => asRows(tb[n] || []), at: (tb, n, pos) => (tb[n] || []).filter(r => r.position === pos) }},
@@ -146,9 +146,12 @@ def test_the_figure_the_table_and_the_tsv_carry_the_same_rows_and_no_rbdmap_or_p
         const f = K.nuc.figure(cs), t = K.nuc.tsv(cs), h = K.nuc.tableHtml(cs.map(c => K.nuc.rows(c)));
         console.log(JSON.stringify({{ svg: f.svg, key: f.key, t, h, rows: cs.map(c => K.nuc.rows(c)) }}));"""
     )
-    tsv = [r.split('\t') for r in out['t'].split('\n')]
+    tsv = [r.split('\t') for r in out['t'].rstrip('\n').split('\n') if not r.startswith('#')]
     assert 'RBDmap' in out['t'] and 'Castello 2016' in out['t'] and 'Mullari 2017' in out['t']  # a yes has its source
-    assert tsv[0][:8] == ['site', 'measured', 'result', 'precision', 'position', 'distance_aa', 'source', 'reference']
+    assert tsv[0][:10] == [
+        'uniprot_accession', 'site', 'uniprot_position', 'measured', 'result', 'precision', 'measured_position', 'distance_aa',
+        'source', 'reference',
+    ]  # fmt: skip
     ids_tsv = [(s['site'], r['id']) for s in out['rows'] for r in s['rows']]
     drawn = re.findall(r'<g data-row="([^"]+)" data-site="([^"]+)"', out['svg'])
     assert sorted((s, i) for i, s in drawn) == sorted(ids_tsv) and len(tsv) - 1 == len(ids_tsv)
@@ -176,7 +179,7 @@ def test_the_key_names_only_the_marks_the_figure_draws():
 def test_a_far_apart_site_is_left_out_of_the_figure_window_but_not_out_of_the_tsv():
     out = _run(
         """const cs = [ctx('TARDBP', 275, T.residues), ctx('TARDBP', 400, T.residues)];
-        console.log(JSON.stringify({ n: K.nuc.figureSites(cs).length, w: K.nuc.window(K.nuc.figureSites(cs)), t: K.nuc.tsv(cs).split('\\n').length - 1 }));"""
+        console.log(JSON.stringify({ n: K.nuc.figureSites(cs).length, w: K.nuc.window(K.nuc.figureSites(cs)), t: K.nuc.tsv(cs).trim().split('\\n').filter(l => l[0] !== '#').length - 1 }));"""
     )
     assert out['n'] == 1 and out['w']['b'] - out['w']['a'] <= 60
     assert out['t'] == 2 * 15  # the same rows for each site

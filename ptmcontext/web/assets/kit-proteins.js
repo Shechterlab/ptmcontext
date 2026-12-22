@@ -83,6 +83,7 @@
             all(e, '.chip').map(tx).join('; '),
           ]),
         ],
+        tsv: () => PV.kindFile || null,
       },
       'p-dis': {
         title: 'Disease associations',
@@ -106,12 +107,64 @@
               .join('; '),
           ]),
         ],
+        // one row a disease, with its identifier
+        tsv: (el) => {
+          const href = (e, s) => e.querySelector(s)?.href || '',
+            idOf = (u) => decodeURIComponent(u.split('/').pop() || '');
+          return {
+            what: 'one row a disease and source; fold and q: the set’s test in this dataset, score: Open Targets’ overall association score (0–1)',
+            head: ['source', 'disease', 'disease_id', 'family', 'fold', 'q', 'score', 'evidence', 'link'],
+            rows: [
+              ...all(el, '.uni-dis > li').map((e) => {
+                const u = href(e, 'a[href*="/diseases/"]');
+                return [
+                  'UniProt',
+                  tx(e.querySelector('b')),
+                  u && idOf(u),
+                  '',
+                  '',
+                  '',
+                  '',
+                  tx(e.querySelector('.muted')),
+                  u,
+                ];
+              }),
+              ...all(el, '.ot-list > li').map((e) => {
+                const u = href(e, '.ot-name a');
+                return [
+                  'Open Targets',
+                  tx(e.querySelector('.ot-name a') || e.querySelector('.ot-name')),
+                  u && idOf(u),
+                  '',
+                  '',
+                  '',
+                  tx(e.querySelector('.num')),
+                  tx(e.querySelector('.ot-name .muted')),
+                  u,
+                ];
+              }),
+              ...all(el, 'details[id^="dg-"]').flatMap((d) =>
+                all(d, 'li').map((e) => [
+                  'DisGeNET',
+                  tx(e.querySelector('button')),
+                  tx(e.querySelector('.qv-id')).replace(/\s*\u2197/g, ''),
+                  tx(d.querySelector('summary .strong')),
+                  tx(e.querySelector('.val')).replace('×', ''),
+                  tx(e.querySelector('.muted:last-child')).replace(/^q\s*/, ''),
+                  '',
+                  '',
+                  href(e, 'a.qv-id'),
+                ])
+              ),
+            ],
+          };
+        },
       },
       'p-cluster': {
         title: 'Clustering',
         head: ['Measure', 'Value'],
         rows: (el) => [
-          ...all(el, '.pc-verdict').map((e) => ['Verdict', tx(e)]),
+          ...all(el, '.pc-verdict').map((e) => ['Result', tx(e)]),
           ...all(el, '.pc-dl dt').map((e) => [tx(e), tx(e.nextElementSibling)]),
         ],
       },
@@ -124,6 +177,7 @@
             tx(e.querySelector('.num')),
             tx(e.querySelector('p')),
           ]),
+        tsv: () => K.ptmFile || null,
       },
     };
   }
@@ -555,6 +609,7 @@
   // for other modules (the map, the 3D viewer): a position as this site shows it, and a site's name
   K.prot = {
     uniModRes,
+    uniPos: (acc, n) => (byAcc[acc] ? uniPos(byAcc[acc], n) : ''), // the UniProt position of a site's number as the page gives it
     // a protein's gene where the release lists it, else ''; and whether it has a page
     gene: (acc) => byAcc[acc]?.gene || '',
     isListed: (acc) => !!byAcc[acc],
@@ -583,6 +638,20 @@
     amReady: (acc) => PV.acc === acc && !!PV.af?.am,
     // a mark's state as its colored pill and as text (the site's first colored category attribute); '' without one
     statePill: (m) => statePill(m),
+    // the sites of a protein's page as a download gives them: position, name, residue, modification and UniProt's features there
+    sitesOf: (acc) => {
+      const p = byAcc[acc],
+        uni = PV.acc === acc ? uniAtPos(PV.uniJson) : new Map();
+      return p && PV.acc === acc && PV.rec
+        ? PV.rec.marks.map((m) => ({
+            pos: m[0],
+            label: siteOf(p, m[0]),
+            residue: resAt(p, m[0]) || '',
+            state: K.prot.stateText(m),
+            uni: uni.get(m[0]) || [],
+          }))
+        : [];
+    },
     stateLabel: () => {
       const k = stateAttr();
       return k ? SPECS[k].label : '';
@@ -2455,6 +2524,12 @@
         .map(([s]) => ({ s, r: setRow(a.id, s, 'enricher') }))
         .filter((x) => x.r)
         .sort((x, y) => RANK[x.r.dir] - RANK[y.r.dir] || x.r.q - y.r.q);
+    const fileRows = [];
+    PV.kindFile = {
+      what: 'one row a class of the protein; fold, q and direction: the class’s test in this dataset',
+      head: ['set', 'class', 'class_id', 'fold', 'q', 'direction'],
+      rows: fileRows,
+    };
     const blocks = K.questionOrder()
       .filter((a) => a.kind === 'protein_sets' && sd.protein_sets?.[a.id] && !K.inSetCards?.(a.id) && !K.listHides(a))
       .map((a) => {
@@ -2469,6 +2544,16 @@
           none.push(esc(K.listTitle(a)));
           return '';
         }
+        fileRows.push(
+          ...mine.map((x) => [
+            K.listTitle(a),
+            x.r.label,
+            x.s,
+            x.r.eff ?? '',
+            x.r.q ?? '',
+            x.r.dir === 'ns' ? '' : x.r.dir,
+          ])
+        );
         const shown = PV.open['kinds:' + a.id] ? mine : mine.slice(0, 12);
         return (
           `<div class="kind-set"><a href="${esc(setHref(a, p, ''))}"><b>${esc(K.listTitle(a))}</b></a> ` +

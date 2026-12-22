@@ -92,11 +92,11 @@ def test_the_part_lists_are_one_column_on_a_phone_and_their_labels_wrap_by_words
     assert '.cp-n {\n  min-width: 0;\n  overflow-wrap: break-word;' in CSS
 
 
-def test_the_effect_summary_is_the_reference_share_and_the_legend_is_one_line_per_item():
+def test_the_effect_summary_is_the_reference_share_and_the_legend_flows_on_shared_lines():
     key = CELL[CELL.index('function pctKey') :]
     key = key[: key.index('const { range, ref } = parts(scoped')]
     order = [
-        'effect: vs mapped proteins',
+        'Effect vs mapped proteins',
         'Filled: q ≤ ${Q_MAX} and |effect| ≥ ${MIN_H}',
         'Outline: q ≤ ${Q_MAX}, |effect| &lt; ${MIN_H}',
         'Hatched: q &gt; ${Q_MAX}',
@@ -105,7 +105,7 @@ def test_the_effect_summary_is_the_reference_share_and_the_legend_is_one_line_pe
     ]
     at = [key.index(s) for s in order]
     assert at == sorted(at)
-    assert 'Filled where' not in key and 'pk-lines' in key and '.pk-lines .cell-key{flex:1 0 100%}' in CELL
+    assert 'Filled where' not in key and 'pk-lines' in key and '.pk-lines .cell-key{flex:1 0 100%}' not in CELL
 
 
 def test_the_variant_switch_is_in_the_filters_drawer_on_a_phone_and_not_in_the_scrolling_tab_bar():

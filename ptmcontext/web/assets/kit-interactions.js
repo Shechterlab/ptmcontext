@@ -1662,7 +1662,7 @@
         })()
       : null;
     const tbl = (rs) =>
-      `<div class="tbl-card"><table class="tbl ix-tbl"><thead><tr>${cols
+      `<div class="tbl-card"><table class="tbl ix-tbl" data-tsv="questionTable"><thead><tr>${cols
         .map(
           (c) =>
             `<th data-ix-sort="${esc(bkey(pg, sec, bi))}" data-v="${esc(c)}" tabindex="0"${
@@ -1945,10 +1945,11 @@
     );
   }
   const barsTsv = (b) =>
-    ['group', 'label', `${W.marked}_proteins`.replace(/\W+/g, '_'), 'genes'].join('\t') +
+    // one row a partner and protein, so each protein has its accession
+    ['group', 'label', `${W.marked}_proteins_with_the_label`.replace(/\W+/g, '_'), 'gene', 'accession'].join('\t') +
     '\n' +
     barsData(b)
-      .flatMap((g) => g.list.map((x) => [g.title, x.l, x.n, x.ps.map(gene).join(';')].join('\t')))
+      .flatMap((g) => g.list.flatMap((x) => x.ps.map((i) => [g.title, x.l, x.n, gene(i), prot(i)[0]].join('\t'))))
       .join('\n') +
     '\n';
   function barsBody(b, ex, Wd = 760) {
@@ -2304,7 +2305,7 @@
       t = table(b.table);
     return (
       [
-        'protein',
+        'accession',
         'gene',
         'site',
         'nucleic_acid',
@@ -3392,8 +3393,19 @@
       ) + body
     );
   }
+  // <site>_<page>_<the block's own title>, as its heading reads
   const fileName = (x) =>
-    `${D.site.id}_${x.pg.id}_${x.sec.id}${x.bi && x.bi !== '0' ? '_' + x.bi : ''}${selOn() ? '_selection' : ''}`;
+    `${D.site.id}_${x.pg.id}_${String(x.b.title || x.sec.title)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '')
+      .slice(0, 60)}${selOn() ? '_selection' : ''}`;
+  // a table of a question's rows shows a page of them: its TSV is the block's own, every row and every name
+  (K.tableData ||= {}).questionTable = (t) => {
+    const key = t.closest('[data-ix-open]')?.dataset.ixOpen,
+      x = key && findBlock(key);
+    return x?.b?.kind === 'table' ? tsvOf(x) : null;
+  };
 
   // ---- the Method page: the page's own section ---------------------------------------------------------------------
   PAGES.forEach((pg) =>

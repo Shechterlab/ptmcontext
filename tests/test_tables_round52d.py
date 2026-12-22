@@ -22,7 +22,7 @@ def test_the_table_reader_sets_child_elements_apart_gives_cut_names_whole_and_dr
     assert 'const cellText = (c, laid)' in tf and 't.startsWith(own.slice(0, -1).trimEnd())' in tf
     assert 'a[data-ext="arrow"]' in tf and 'const isAct = (c)' in tf
     # both readers (the figure's and the TSV's) use them
-    assert 'cellText(c, true)' in tf and 'cellText(c).replace' in tf and 'isAct(c)' in tf
+    assert 'cellText(c, true)' in tf and 'K.plainCell(cellText(c))' in tf and 'isAct(c)' in tf
     assert 'c.textContent).replace' not in tf
 
 

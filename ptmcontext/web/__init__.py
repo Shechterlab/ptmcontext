@@ -76,6 +76,7 @@ MODULES = (
     'kit-selview.js',
     'kit-shown.js',
     'kit-link.js',
+    'kit-tsv.js',
     'kit-tabfig.js',
     'kit-hilite.js',
     'kit-switch.js',

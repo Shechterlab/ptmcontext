@@ -1352,6 +1352,13 @@ never dropped; lists can be saved in the browser. The selection itself is highli
 the rows the page shows (the same sort, filter and page; a long table is drawn to its first rows and says so; the TSV has
 them all). Code: `kit-tabfig.js` (`K.tableFigure`, `K.tableExport`); the markup it reads is under "Page hooks".
 
+**TSV files.** Every TSV passes `K.namedTsv` (`kit-tsv.js`): the gene and UniProt accession of the protein, the UniProt
+position beside a site's name, and numbers other programs can read are put in where the file leaves them out. A table that
+shows less than there is (a cell of several names, "+6 more", the first rows) names its data: `data-tsv="key"` on the table
+and `K.tableData[key] = (table, title) => text`, or `tsv(el)` of a list in `K.lists`, written with `K.fileTsv(title, what one
+row is, columns, rows)`. `tools/audit/tsv_clear.js` reads every TSV of a built site and lists the files that are cut short,
+unnamed or without an accession.
+
 **`website.placeholders`** (examples inside the page's input boxes, so no gene or motif of one site shows on another):
 `highlight` (genes and sites for the Highlight box: `FUS, TDP-43, HNRNPA1 R218`), `partners` (gene symbols for the partner
 network's Always-include box), `motif` (example motifs for the motif box and the search help: `GXRG, [RK]XR`) and

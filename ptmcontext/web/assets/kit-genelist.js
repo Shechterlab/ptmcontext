@@ -259,7 +259,7 @@
       (chips ? `<p class="gl-chips">${chips}</p>` : '') +
       notes +
       (n ? sitesBlock(L) : '') +
-      `<h3>What they share</h3>` +
+      `<h3>Enriched sets</h3>` +
       (n
         ? toggle(bg) +
           `<p class="muted small gl-vs">Background: ${

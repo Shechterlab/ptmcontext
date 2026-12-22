@@ -1,4 +1,9 @@
 ## Unreleased
+- Downloads: every TSV names its protein by gene and UniProt accession and gives the UniProt position of a site; numbers use a plain minus sign; links in a table (papers, PDB, ClinVar) have a column of their own.
+- Downloads: "Proteins at the sites" is one row per site and record, with the partner's name, accession, species and class, the method, the source and its ID, and the paper. Protein partners, complexes, predicted complexes, PDB entries, interfaces, other modifications, protein classes, disease associations, cell maps and inhibitor and knockout tables also hold every row with its identifiers and numbers.
+- Downloads: the files of the Interactions page are named by their table's title, and "Show all rows" saves all rows.
+- Localization: the color key takes two lines.
+- Wording: plain headings for bound RNAs, evidence overlap, adjusted factors and clustering.
 - Localization: the pictures of the cell and nucleus come first, before the table of regions.
 - Localization: the statistics of the introduction moved to Methods; the color key stays.
 - RNA and DNA contact: the table and figure also show PDB contacts of residues within 5 aa of the site, each with its residue and entry.

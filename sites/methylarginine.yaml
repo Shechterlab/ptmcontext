@@ -470,7 +470,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     title: Disease families (DisGeNET)
     question: "Which disease gene sets are over-represented?"
     sub: "Genes of methylated proteins vs all reviewed human genes with a DisGeNET term, by disease family: the eight families checked by hand (one-sided hypergeometric test). Association, not causation"
-    set_note: "A family of DisGeNET disease terms gathered by name; one of the eight whose rules were checked by hand."
+    set_note: "A family of DisGeNET disease terms grouped by name; one of the eight whose rules were checked by hand."
     section: Protein classes and pathways
     identifiers:
       noun: gene
@@ -591,7 +591,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
   - id: condensate
     test: protein_sets
     title: Biomolecular condensates, against other condensate proteins
-    question: "Which biomolecular condensates stand out among condensate proteins (CD-CODE)?"
+    question: "Which biomolecular condensates are over-represented among condensate proteins (CD-CODE)?"
     sub: "CD-CODE condensates with a higher fraction of methylated members than all condensate proteins: every human condensate (not synthetic) with at least five members, its members against the proteins in any of these condensates, about half of which are methylated (one-sided hypergeometric test)"
     section: Protein classes and pathways
     sets:
@@ -746,7 +746,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Localization (Human Cell Map)
     question: "Where do methylated proteins localize in the cell, by Human Cell Map compartments: the nucleus, the cytoplasm, or the organelles and membranes?"
-    sub: "Methylated proteins against the other proteins the Human Cell Map localises (HEK293 BioID, NMF compartments), its compartments gathered into three regions of the cell (one-sided hypergeometric test)"
+    sub: "Methylated proteins against the other proteins the Human Cell Map localises (HEK293 BioID, NMF compartments), its compartments grouped into three regions of the cell (one-sided hypergeometric test)"
     section: Localization
     sets:
       input: hcm
@@ -761,7 +761,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Localization (organelle IP)
     question: "Where do methylated proteins localize in the cell, by organelle IP clusters: the nucleus, the cytoplasm, or the organelles and membranes?"
-    sub: "Methylated proteins against the other proteins classified by organelle IP (HEK293T), its clusters gathered into three regions of the cell (one-sided hypergeometric test)"
+    sub: "Methylated proteins against the other proteins classified by organelle IP (HEK293T), its clusters grouped into three regions of the cell (one-sided hypergeometric test)"
     section: Localization
     sets:
       input: organelle_ip
@@ -836,16 +836,16 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
   - id: eclip_rna_apexseq
     test: protein_sets
     title: Bound RNAs by APEX-seq
-    question: "Where do the RNAs that methylated proteins bind gather in the cell, by APEX-seq?"
+    question: "In which compartments are the RNAs bound by methylated proteins enriched, by APEX-seq?"
     sub: "Proteins with eCLIP data whose bound RNAs localize to an APEX-seq compartment (HEK293T; Fazal et al. 2019), methylated against the others (one-sided hypergeometric test)"
     section: Localization
     sets: {input: eclip_maps, set: compartment, protein: uniprot_accession, include: [{column: map, equals: apexseq}],
            member_when: [{column: gathers, equals: "true"}]}
     whole_universe: true
     min_size: 5
-    background: "the other proteins with eCLIP data that APEX-seq tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs gather in the compartment"
+    background: "the other proteins with eCLIP data that APEX-seq tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs are enriched in the compartment"
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
-    sizes: {value: odds_ratio, log2: true, background: "the log2 odds ratio of the bound RNAs of each other protein APEX-seq tests gathering in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared"}
+    sizes: {value: odds_ratio, log2: true, background: "the log2 odds ratio of the bound RNAs of each other protein APEX-seq tests being in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared"}
   - id: eclip_gene_tsaseq
     test: protein_sets
     title: Genes of bound RNAs by TSA-seq
@@ -856,9 +856,9 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
            member_when: [{column: gathers, equals: "true"}]}
     whole_universe: true
     min_size: 5
-    background: "the other proteins with eCLIP data that TSA-seq tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs gather in the compartment"
+    background: "the other proteins with eCLIP data that TSA-seq tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs are enriched in the compartment"
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
-    sizes: {value: odds_ratio, log2: true, background: "the log2 odds ratio of the bound RNAs of each other protein TSA-seq tests gathering in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared"}
+    sizes: {value: odds_ratio, log2: true, background: "the log2 odds ratio of the bound RNAs of each other protein TSA-seq tests being in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared"}
   - id: eclip_gene_hic
     test: protein_sets
     title: Genes of bound RNAs by Hi-C subcompartment
@@ -869,9 +869,9 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
            member_when: [{column: gathers, equals: "true"}]}
     whole_universe: true
     min_size: 5
-    background: "the other proteins with eCLIP data that Hi-C subcompartments tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs gather in the compartment"
+    background: "the other proteins with eCLIP data that Hi-C subcompartments tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs are enriched in the compartment"
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
-    sizes: {value: odds_ratio, log2: true, background: "the log2 odds ratio of the bound RNAs of each other protein Hi-C subcompartments tests gathering in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared"}
+    sizes: {value: odds_ratio, log2: true, background: "the log2 odds ratio of the bound RNAs of each other protein Hi-C subcompartments tests being in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared"}
   # Cancer cell lines (scripts/release_layers.py, CANCER): cancer cell genetics beside the sites, not evidence about
   # methylation. The dependency classes partition the entries whose gene DepMap 24Q4 screened (gene_effect)
   - id: depmap_dependency
@@ -1067,7 +1067,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: conditional_logit
     new: true
     title: Which features remain associated after adjusting for the others?
-    question: "Taking all factors together, which ones distinguish a methylarginine from the other arginines of its protein?"
+    question: "Which factors distinguish a methylarginine from the other arginines of its protein, after adjusting for the others?"
     sub: "One model: each methylarginine against the other arginines of its protein, all five factors at once. Each odds ratio is the factor's effect with the others held fixed; 'on its own' is the same factor in a model by itself"
     section: Position in the protein
     covariates:
@@ -3444,7 +3444,7 @@ website:                  # the look and words of the website (ptmc web); layout
         - name: Summary
           sections:
             - id: ix-evmap
-              title: How the evidence fits together
+              title: Overlap of the evidence types
               question: How do crosslink, structure, prediction and IntAct evidence overlap on the sites?
               blocks:
                 - {kind: shares, attribute: interaction, title: Interaction evidence at the site}
@@ -3613,7 +3613,7 @@ website:                  # the look and words of the website (ptmc web); layout
                     - {analysis: crosslink, category: dna_crosslinked_peptide}
                 - kind: lines            # the sequence-proximity chart, said as a sentence from its rows, the chart behind a toggle
                   analysis: sequence_proximity
-                  title: How far along the sequence
+                  title: Distance along the sequence
                   series: [rna_crosslink, rbdmap_fragment, capri_adj_peptide, capri_xl_peptide, pclap_peptide, rbrid_residue]
                   x: {within_0_residues: 0, within_3_residues: 3, within_5_residues: 5, within_10_residues: 10, within_20_residues: 20}
                   x_label: within this many residues of the evidence (aa)

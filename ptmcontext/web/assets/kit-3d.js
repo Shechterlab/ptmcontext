@@ -2598,13 +2598,45 @@
       });
     const base = T.acc.split('-')[0],
       own = T.mol?.mode === 'pdb' && !T.mol.pdb.pred && !T.mol.pdb.homolog ? T.mol.pdb.e.id : null;
+    T.pdbRows = () => [
+      [
+        'pdb_id',
+        'title',
+        'method',
+        'resolution_angstrom',
+        'chains',
+        'residues',
+        `${NOUNS.replace(/\W+/g, '_')}_in_construct`,
+        `${NOUNS.replace(/\W+/g, '_')}_with_a_contact`,
+        'other_molecules',
+        'link',
+      ],
+      list.map(({ e, n, at }) => {
+        const en = META[UP(e.id)];
+        return [
+          UP(e.id),
+          en?.struct?.title || '',
+          e.method || en?.rcsb_entry_info?.experimental_method || '',
+          e.resolution ?? '',
+          (e.chains || []).join(', '),
+          e.maps
+            .filter((m) => m.chain === e.maps[0].chain)
+            .map((m) => (K.prot?.range ? K.prot.range(T.acc, m.unpStart, m.unpEnd) : `${m.unpStart}–${m.unpEnd}`))
+            .join(', '),
+          e.maps.length ? (n ?? '') : '', // an entry PDBe does not map: not known, not none
+          at.map((c) => `${siteList([c[0]])[0]} (${c[3] || KIND_WORD[c[1]] || c[1]})`).join('; '),
+          en ? partnersText(en, base).join('; ') : '',
+          `https://www.rcsb.org/structure/${UP(e.id)}`,
+        ];
+      }),
+    ];
     box.innerHTML =
       `<p class="sub">${int(list.length)} PDB entr${list.length === 1 ? 'y maps' : 'ies map'} to ${esc(base)}${
         res.modified.size ? `; <b>${res.modified.size}</b> model a ${esc(NOUN)}` : ''
       }${te.size ? `; ${int(te.size)} have a contact ` + `at a ${esc(NOUN)}` : ''}.${
         res.failed ? ' The PDBe list did not answer, so only the entries named elsewhere are shown.' : ''
       }</p>` +
-      (`<div class="tbl-card"><table class="tbl s3d-tbl"><thead><tr><th>Entry</th><th>Method</th><th class="num">` +
+      (`<div class="tbl-card"><table class="tbl s3d-tbl" data-tsv="pdbEntries"><thead><tr><th>Entry</th><th>Method</th><th class="num">` +
         `Resolution</th><th>Chain · residues</th><th>${esc(cap(NOUNS))}</th><th><span class="sr-only">View</span>` +
         `</th></tr></thead><tbody>`) +
       shown
@@ -3041,6 +3073,22 @@
     }
     return [...out.values()].sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || b.sites.size - a.sites.size);
   }
+  const siteList = (xs) => [...xs].sort((a, b) => a - b).map((x) => rl(x));
+  Object.assign((K.tableData ||= {}), {
+    // one row a partner, source and site: every partner and site, not the first of them
+    predictedPartners: (_t, title) =>
+      K.fileTsv(
+        title,
+        'one row a predicted complex and site at its interface',
+        ['site', 'uniprot_position', 'partner', 'partner_accession', 'source', 'score', 'distance_angstrom'],
+        predPartners().flatMap((x) =>
+          [...x.sites]
+            .sort((a, b) => a - b)
+            .map((s) => [rl(s), s, x.partner || x.acc, x.acc, x.source, x.score ?? '', x.dist.get(s)?.toFixed(1) ?? ''])
+        )
+      ),
+    pdbEntries: (_t, title) => (T.pdbRows ? K.fileTsv(title, 'one row a PDB entry', ...T.pdbRows()) : null),
+  });
   function paintPredicted() {
     const box = document.getElementById('s3d-pred-list');
     if (!box) return;
@@ -3053,7 +3101,7 @@
         ? `<p class="flabel" title="${esc(SD.predicted.help || '')}">${esc(
             SD.predicted.label || 'Predicted partners at a site'
           )}</p><div ` +
-          `class="tbl-card"><table class="tbl s3d-tbl"><thead><tr><th>Partner</th><th>Source</th><th class="num">` +
+          `class="tbl-card"><table class="tbl s3d-tbl" data-tsv="predictedPartners"><thead><tr><th>Partner</th><th>Source</th><th class="num">` +
           `Score</th><th>${esc(cap(NOUNS))} at the interface</th><th><span class="sr-only">View</span></th></tr>` +
           `</thead><tbody>` +
           pv

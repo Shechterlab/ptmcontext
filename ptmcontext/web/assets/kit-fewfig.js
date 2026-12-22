@@ -166,28 +166,32 @@
   function tsv(sites, sel) {
     const { cols, rows } = grid(sites);
     const cnt = cols.filter((c) => c.count && rows.some((r) => r.src[c.key]));
-    return [
+    return (
+      K.preamble('Evidence grid', 'one row a site: the number of records of each kind at it, and their sources.') +
       [
-        'site',
-        'protein',
-        'position',
-        ...cols.map((c) => c.label),
-        ...cnt.map((c) => `${c.label} source`),
-        ...K.TAIL_HEAD,
-      ].join('\t'),
-      ...rows.map((r) =>
         [
-          r.label,
-          r.acc,
-          r.pos,
-          ...cols.map((c) => r.cells[c.key]?.word ?? (r.cells[c.key] === true ? 1 : (r.cells[c.key] ?? 0))),
-          ...cnt.map((c) => r.src[c.key] || ''),
-          ...((t) => (sel && K.sel?.active() && K.sel.data() ? [t[0], K.sel.describe() || 'selection'] : t))(
-            K.tsvTail()
-          ),
-        ].join('\t')
-      ),
-    ].join('\n');
+          'site',
+          'uniprot_accession',
+          'uniprot_position',
+          ...cols.map((c) => c.label),
+          ...cnt.map((c) => `${c.label} source`),
+          ...K.TAIL_HEAD,
+        ].join('\t'),
+        ...rows.map((r) =>
+          [
+            r.label,
+            r.acc,
+            r.pos,
+            ...cols.map((c) => r.cells[c.key]?.word ?? (r.cells[c.key] === true ? 1 : (r.cells[c.key] ?? 0))),
+            ...cnt.map((c) => r.src[c.key] || ''),
+            ...((t) => (sel && K.sel?.active() && K.sel.data() ? [t[0], K.sel.describe() || 'selection'] : t))(
+              K.tsvTail()
+            ),
+          ].join('\t')
+        ),
+      ].join('\n') +
+      '\n'
+    );
   }
   const slug = (t) =>
     String(t)

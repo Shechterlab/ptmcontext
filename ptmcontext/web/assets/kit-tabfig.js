@@ -417,7 +417,8 @@
   // the nearest heading above the table in its section: a heading before it, or the summary of a fold that holds it (the
   // "Show all rows" fold of a list is no name)
   const headOf = (t) => {
-    const c = t.closest(CONTAINER) || document.getElementById('view') || document.body;
+    const more = t.closest('.ix-rows'); // a "Show all rows" fold: the heading above it names the table
+    const c = (more ? more.parentElement : t).closest(CONTAINER) || document.getElementById('view') || document.body;
     const named = [...c.querySelectorAll('h2, h3, h4, summary')].filter(
       (h) =>
         h.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING &&
@@ -455,13 +456,25 @@
   };
   // every row of the table, shown or kept out of sight beyond the page's first rows (data-more), one line each, without the
   // columns of buttons and links
+  // K.tableData[key](table, title): the TSV of a table drawn with data-tsv="key", from the data behind it where the page shows less
+  // than there is (a cell of several names, "+6 more"); null: not ready, so the table as drawn
+  const tsvOf = (t, title) => K.tableData?.[t.dataset.tsv]?.(t, title) || domTsv(t, title);
   const domTsv = (t, title) => {
-    const cells = (r) => [...r.cells].map((c) => ({ t: cellText(c).replace(/\t/g, ' '), act: isAct(c) }));
-    const head = [...(t.tHead?.rows || [])].map(cells),
-      body = [...t.tBodies]
-        .flatMap((b) => [...b.rows])
-        .filter((r) => !r.classList.contains('ev-row'))
-        .map(cells);
+    const cells = (r) => [...r.cells].map((c) => ({ t: K.plainCell(cellText(c)), act: isAct(c) }));
+    const trs = [...t.tBodies].flatMap((b) => [...b.rows]).filter((r) => !r.classList.contains('ev-row'));
+    const head = [...(t.tHead?.rows || [])].map((r) => cells(r).map((c) => ({ ...c, t: K.plainHead(c.t) }))),
+      body = trs.map(cells);
+    // the accession or address behind a cell's links, as columns of their own beside it (a plain table: one header row, no spans)
+    if (head.length === 1 && trs.every((r) => r.cells.length === head[0].length)) {
+      const more = K.linkColumns(
+        head[0].map((h) => h.t),
+        trs.map((r) => [...r.cells])
+      );
+      for (const c of more.reverse()) {
+        head[0].splice(c.after + 1, 0, { t: c.name });
+        body.forEach((r, i) => r.splice(c.after + 1, 0, { t: c.values[i] }));
+      }
+    }
     const n = Math.max(0, ...head.map((r) => r.length), ...body.map((r) => r.length));
     const drop = Array.from(
       { length: n },
@@ -568,7 +581,10 @@
         holder,
         { title, cite: slug(spec.title), sub: '', total: rows.length },
         fileOf(spec.title),
-        () => domTsv(t, title)
+        () => {
+          const f = spec.tsv?.(body);
+          return f ? K.fileTsv(title, f.what, f.head, f.rows) : domTsv(t, title);
+        }
       );
       setTimeout(done, 8000);
     },
@@ -592,7 +608,7 @@
           total: [...t.tBodies].reduce((n, b) => n + b.rows.length, 0),
         },
         fileOf(title),
-        () => domTsv(t, shown)
+        () => tsvOf(t, shown)
       );
     },
   ]);

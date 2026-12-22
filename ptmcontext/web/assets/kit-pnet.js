@@ -735,7 +735,9 @@
     const sp = a ? siteProtein(a) : null;
     return sp
       ? `<a href="${esc(K.link('protein', sp.acc))}"><b>${esc(g || sp.gene)}</b></a>`
-      : `<b>${esc(g || a || 'a partner')}</b>`;
+      : a && K.card?.protRef
+        ? K.card.protRef(a, g)
+        : `<b>${esc(g || a || 'a partner')}</b>`;
   };
   const siteBtn = (acc, pos) =>
     `<button type="button" class="linkish mono" data-cc-pos="${pos}" data-cc-acc="${esc(acc)}">${esc(
@@ -782,6 +784,21 @@
               .join(', '),
           ]);
         }),
+      // one row a partner and site, with the partner's accession
+      tsv: (el) => ({
+        what: 'one row a partner and site; evidence: whether the interface is in a PDB structure or only in a predicted complex',
+        head: ['evidence', 'partner', 'partner_accession', 'site'],
+        rows: [...el.querySelectorAll('.pn-iface ul.pn-ilist > li')].flatMap((li) => {
+          const h = li.parentElement.previousElementSibling,
+            a = li.querySelector('a[href]'),
+            who = [
+              h?.matches('h5') ? h.textContent.replace(/\s+/g, ' ').trim() : '',
+              li.firstElementChild?.textContent.replace(/\s+/g, ' ').trim() || '',
+              a ? K.accOfLink(a) : '',
+            ];
+          return [...li.querySelectorAll('button')].map((b) => [...who, b.textContent.trim()]);
+        }),
+      }),
     },
   };
   function ifaceHtml(p, rec) {
@@ -1490,12 +1507,14 @@
         K.download(
           `${base}_edges.tsv`,
           tsvOf([
-            ['source', 'target', 'interaction', 'score'],
+            ['source', 'target', 'interaction', 'score', 'source_accession', 'target_accession'],
             ...L.edges.map((e) => [
               nm(e.a),
               nm(e.b),
               OPT.net === 'physical' ? 'physical association' : 'association',
               (+e.s).toFixed(3),
+              L.nodes[e.a]?.acc || '',
+              L.nodes[e.b]?.acc || '',
             ]),
           ]),
           'text/tab-separated-values'

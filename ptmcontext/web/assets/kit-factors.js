@@ -274,8 +274,8 @@
         `factor alone</div>`) +
       (`<div class="fm-plot"><svg viewBox="0 0 ${FW} ${f.H}" class="fm-svg" role="img" aria-label="${esc(a.title)}: odds ratio ` +
         `of each factor, together and alone">${f.body}</svg></div>`) +
-      (`<div class="tbl-card"><table class="tbl fm-tbl"><thead><tr><th>Factor</th><th>Taking all factors ` +
-        `together</th><th>On its own</th><th class="num">${esc(W.marks)} with it</th></tr></thead><tbody>${rows}</tbody></table>` +
+      (`<div class="tbl-card"><table class="tbl fm-tbl"><thead><tr><th>Factor</th><th>Adjusted for the ` +
+        `others</th><th>On its own</th><th class="num">${esc(W.marks)} with it</th></tr></thead><tbody>${rows}</tbody></table>` +
         `</div>`) +
       `<p class="note small muted">${esc(noteOf(id))}</p>${drop}` +
       `<p class="note small muted">${esc(info(id))}${
@@ -306,7 +306,7 @@
   ]);
   function tipHtml(f) {
     return (
-      `<b>${esc(f.label)}</b>${f.help ? `<br>${esc(f.help)}` : ''}<br>Taking all factors together: ${
+      `<b>${esc(f.label)}</b>${f.help ? `<br>${esc(f.help)}` : ''}<br>Adjusted for the other factors: ${
         f.adj && f.adj.or != null
           ? `${esc(K.fx(f.adj.or))}${esc(unitOf(f))} (95% CI ${esc(K.fx(f.adj.lo))} to ${esc(K.fx(f.adj.hi))}), q ${esc(K.fq(f.adj.q))}: ${esc(reading(f.adj))}`
           : 'not estimated'

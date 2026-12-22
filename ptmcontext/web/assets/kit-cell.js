@@ -329,7 +329,7 @@
     '.pk-bar .p0{background:var(--fig-seq-1)}.pk-bar .p1{background:var(--fig-seq-2)}.pk-bar .p2{background:var(--fig-seq-3)}.pk-bar .p3{background:var(--fig-seq-4)}.pk-bar .p4{background:var(--fig-seq-5)}',
     '.pk-brk{width:9px;height:14px;margin:0 -.35rem 0 -.3rem;fill:none;stroke:var(--ink-2);stroke-width:1.4}',
     '.pk-ref{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink)}',
-    '.pk-lines .cell-key{flex:1 0 100%}',
+    '.pk-lines{gap:.15rem .9rem}.pk-scale{display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap}',
     '.pk-tick{display:inline-block;width:2px;height:12px;background:var(--ink);margin-right:.3rem}',
     '@media (max-width:700px){.cell-view button{padding:.3rem .55rem}}',
     '@media(max-width:700px){.cell-cell svg,.cell-svg.cell-cell,.cell-svg.cell-nucleus,.cell-svg.cell-bars,.cell-svg.cell-funnel{min-width:0}.tbl-wrap:has(>.cell-funnel-tbl){overflow-x:auto}}', // a phone: the drawings scale to the width and the funnel table scrolls inside its box, instead of widening the page
@@ -3770,9 +3770,9 @@
       const { ref } = parts(scoped, 'z'),
         steps = ['f3', 'f2', 'f1', 'f0', 'ns', 'm0', 'm1', 'm2', 'm3'];
       return (
-        `<div class="key cell-keys pct-key pk-lines" role="group" aria-label="Color key"><span>effect: vs mapped proteins</span><span class="pk-lo">effect −1</span><span class="pk-bar" role="img" aria-label="effect from −1 to +1; red above, slate below">${steps
+        `<div class="key cell-keys pct-key pk-lines" role="group" aria-label="Color key"><span>Effect vs mapped proteins</span><span class="pk-scale"><span class="pk-lo">−1</span><span class="pk-bar" role="img" aria-label="effect from −1 to +1; red above, slate below">${steps
           .map((s) => `<i class="${s === 'ns' ? 'f0' : s}"></i>`)
-          .join('')}<b class="pk-ref" style="left:50%"></b></span><span class="pk-hi">effect +1</span>` +
+          .join('')}<b class="pk-ref" style="left:50%"></b></span><span class="pk-hi">+1</span></span>` +
         `<span class="cell-key">Red: above, slate: below</span>` +
         `<span class="cell-key"><i class="cg-k u3"></i><i class="cg-k d3"></i>Filled: q ≤ ${Q_MAX} and |effect| ≥ ${MIN_H}</span>` +
         `<span class="cell-key"><i class="cg-k sm"></i>Outline: q ≤ ${Q_MAX}, |effect| &lt; ${MIN_H}</span>` +

@@ -539,7 +539,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     new: true
     test: protein_sets
     title: Biomolecular condensates, against other condensate proteins
-    question: "Which biomolecular condensates stand out among condensate proteins (CD-CODE)?"
+    question: "Which biomolecular condensates are over-represented among condensate proteins (CD-CODE)?"
     sub: "CD-CODE condensates with a higher fraction of phosphorylated members than all condensate proteins: every human condensate (not synthetic) with at least five members, its members against the proteins in any of these condensates, about half of which are phosphorylated (one-sided hypergeometric test)"
     section: Location, chromatin and condensates
     sets:
@@ -629,7 +629,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Localization (Human Cell Map)
     question: "Where do phosphorylated proteins localize in the cell, by Human Cell Map compartments: the nucleus, the cytoplasm, or the organelles and membranes?"
-    sub: "Phosphorylated proteins against the other proteins the Human Cell Map localises (HEK293 BioID, NMF compartments), its compartments gathered into three regions of the cell (one-sided hypergeometric test)"
+    sub: "Phosphorylated proteins against the other proteins the Human Cell Map localises (HEK293 BioID, NMF compartments), its compartments grouped into three regions of the cell (one-sided hypergeometric test)"
     section: Location, chromatin and condensates
     sets:
       input: hcm
@@ -645,7 +645,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Localization (organelle IP)
     question: "Where do phosphorylated proteins localize in the cell, by organelle IP clusters: the nucleus, the cytoplasm, or the organelles and membranes?"
-    sub: "Phosphorylated proteins against the other proteins classified by organelle IP (HEK293T), its clusters gathered into three regions of the cell (one-sided hypergeometric test)"
+    sub: "Phosphorylated proteins against the other proteins classified by organelle IP (HEK293T), its clusters grouped into three regions of the cell (one-sided hypergeometric test)"
     section: Location, chromatin and condensates
     sets:
       input: organelle_ip
@@ -730,7 +730,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     title: Disease families (DisGeNET)
     question: "Which disease gene sets are over-represented?"
     sub: "Genes of phosphorylated proteins vs all reviewed human genes with a DisGeNET term, by disease family: the eight families checked by hand (one-sided hypergeometric test). Association, not causation"
-    set_note: "A family of DisGeNET disease terms gathered by name; one of the eight whose rules were checked by hand."
+    set_note: "A family of DisGeNET disease terms grouped by name; one of the eight whose rules were checked by hand."
     section: Disease associations
     identifiers:
       noun: gene
@@ -1230,7 +1230,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
   - id: eclip_rna_apexseq
     test: protein_sets
     title: Bound RNAs by APEX-seq
-    question: Where do the RNAs that phosphorylated proteins bind gather in the cell, by APEX-seq?
+    question: In which compartments are the RNAs bound by phosphorylated proteins enriched, by APEX-seq?
     sub: Proteins with eCLIP data whose bound RNAs localize to an APEX-seq compartment (HEK293T; Fazal et al. 2019), phosphorylated against the others (one-sided hypergeometric test)
     section: Location, chromatin and condensates
     sets:
@@ -1245,7 +1245,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
         equals: 'true'
     whole_universe: true
     min_size: 5
-    background: the other proteins with eCLIP data that APEX-seq tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs gather in the compartment
+    background: the other proteins with eCLIP data that APEX-seq tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs are enriched in the compartment
     abundance:
       input: abundance
       protein: canonical_UniProtAC
@@ -1254,7 +1254,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     sizes:
       value: odds_ratio
       log2: true
-      background: the log2 odds ratio of the bound RNAs of each other protein APEX-seq tests gathering in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared
+      background: the log2 odds ratio of the bound RNAs of each other protein APEX-seq tests being in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared
     new: true
   - id: eclip_gene_tsaseq
     test: protein_sets
@@ -1274,7 +1274,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
         equals: 'true'
     whole_universe: true
     min_size: 5
-    background: the other proteins with eCLIP data that TSA-seq tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs gather in the compartment
+    background: the other proteins with eCLIP data that TSA-seq tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs are enriched in the compartment
     abundance:
       input: abundance
       protein: canonical_UniProtAC
@@ -1283,7 +1283,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     sizes:
       value: odds_ratio
       log2: true
-      background: the log2 odds ratio of the bound RNAs of each other protein TSA-seq tests gathering in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared
+      background: the log2 odds ratio of the bound RNAs of each other protein TSA-seq tests being in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared
     new: true
   - id: eclip_gene_hic
     test: protein_sets
@@ -1303,7 +1303,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
         equals: 'true'
     whole_universe: true
     min_size: 5
-    background: the other proteins with eCLIP data that Hi-C subcompartments tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs gather in the compartment
+    background: the other proteins with eCLIP data that Hi-C subcompartments tests (at least 20 bound RNAs placed). A set is the proteins whose bound RNAs are enriched in the compartment
     abundance:
       input: abundance
       protein: canonical_UniProtAC
@@ -1312,7 +1312,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     sizes:
       value: odds_ratio
       log2: true
-      background: the log2 odds ratio of the bound RNAs of each other protein Hi-C subcompartments tests gathering in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared
+      background: the log2 odds ratio of the bound RNAs of each other protein Hi-C subcompartments tests being in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared
     new: true
 controls:
   - id: inidr
