@@ -310,3 +310,39 @@ def test_the_partners_of_a_site_are_read_from_the_card_summary_and_the_interacti
 def test_the_audit_compares_the_overview_tiles_more_with_the_classes_the_page_outlines():
     src = SCRIPT.read_text()
     assert "'tile_more'" in src and 'more-mark' in src and 'tmore' in src
+
+
+def _call(expression):
+    script = f'const C = require({json.dumps(str(SCRIPT))}); console.log(JSON.stringify({expression}));'
+    done = subprocess.run(['node', '-e', script], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)
+
+
+@needs_node
+def test_a_column_of_a_table_by_protein_is_counted_for_the_protein_alone():
+    # the Sites filter of a question's or an attribute's column; a page table's column has none
+    columns = [
+        {'analysis': 'q', 'classes': ['a', 'b c']},
+        {'attribute': 'e', 'values': ['x']},
+        {'table': 't', 'column': 'kind', 'values': ['k']},
+    ]
+    assert _call(f'{json.dumps(columns)}.map(C.byProteinFilter)') == ['a:q~a|b%20c', 't:e~x', None]
+    # a table's column: the protein's sites with a row of its kinds, each site once
+    table = {
+        'columns': [{'name': 'kind'}],
+        'rows': [[0, 5, 'k'], [0, 5, 'k'], [0, 7, 'other'], [0, 9, 'k'], [1, 7, 'k']],
+    }
+    assert _call(f"C.tableCount({json.dumps(table)}, 0, [5, 5, 7, 8], 'kind', ['k'])") == 1
+
+
+@needs_node
+def test_the_tables_by_protein_are_read_for_two_proteins_even_with_one_probed():
+    proteins = [['P1', 'A', 'a', 100, 2], ['P2', 'B', 'b', 100, 9], ['P3', 'C', 'c', 100, 5]]
+
+    def pair(probes):
+        rows = [{'acc': a} for a in probes]
+        return _call(f'C.byProteinPair({json.dumps(rows)}, {json.dumps(proteins)})')
+
+    assert pair(['P1', 'P1', 'P3']) == ['P1', 'P3']
+    assert pair(['P1', 'P1']) == ['P1', 'P2']

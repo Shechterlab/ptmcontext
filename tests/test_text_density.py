@@ -1,4 +1,8 @@
+import shutil
 from pathlib import Path
+
+import pytest
+from node_harness import run_modules
 
 ASSETS = Path(__file__).resolve().parents[1] / 'ptmcontext' / 'web' / 'assets'
 
@@ -32,11 +36,19 @@ def test_the_site_table_legend_is_one_line_of_sources_and_marks():
     assert 'Counts are of those with a change' not in js
 
 
+@pytest.mark.skipif(not shutil.which('node'), reason='needs Node')
 def test_a_tile_with_no_row_at_the_threshold_says_so_briefly():
-    js = src('kit-tile.js')
-    assert (
-        'None ≥ 1.1×' in js and "'No row reaches q ≤ 0.05.'" in js
-    )  # a fold above 1.1× that is not significant is not "none"
+    setup = (
+        'const K = { D: {}, W: {}, S: {}, A: {}, esc, int: String, cap: t => t, fxn: String, PADJ: 0.05, clicks: [] };'
+    )
+    body = """
+const row = (q, dir, v) => ({ label: 'x', q, dir, v });
+console.log(JSON.stringify([[row(0.4, 'ns', 1.5), row(0.9, 'ns', 1)], [row(0.4, 'ns', 1.5), row(0.01, 'same', 1.05)]]
+  .map(rows => K.tilekit.answerOf(rows, false, 'title'))));"""
+    none, near = run_modules([Path(ASSETS) / 'kit-tile.js'], setup, body)
+    assert none == 'No row reaches q ≤ 0.05.'
+    # a fold under 1.1× that its test finds is said, not hidden as "no row"
+    assert near == 'None ≥ 1.1×; 1 with q ≤ 0.05 below 1.1×.'
 
 
 def test_a_class_tag_wraps_under_its_name():

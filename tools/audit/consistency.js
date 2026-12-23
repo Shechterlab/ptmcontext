@@ -48,6 +48,9 @@
      site_partners       the site card's records summary ("28 partners, 26 papers") and the Interactions tab's chip for the same selected site
      p_<source>          also the p_more of the Mutations page's ranked table download (TCGA), against the p the card's rows print
      tile_more           an Overview tile's "+N more" and the classes the question's page outlines when it is opened from the link
+     by_protein <page>: <column>  each cell of a page's table by protein, for a selection of two proteins, against the count for the
+                         protein selected alone: the Sites page filtered to the column's classes or values, or the sites of the Sites
+                         TSV that have a row of the column's kinds in its page table
      list_lengths        a number that summarizes a list equals the list's length ("Showing the first K of N", "All N protein partners",
                          "Writers or readers on record: K of N")
    Exit 1 on any mismatch; one line per mismatch on stderr: explorer | protein site | fact | views and their values | routes.
@@ -262,7 +265,28 @@ function compare(observations) {
 const line = (m) =>
   `${m.explorer} | ${m.key} | ${m.fact} | ${m.views.map((v) => `${v.view}: ${v.value}`).join(' vs ')} | ${[...new Set(m.views.map((v) => v.route))].join(' ; ')}`;
 
-module.exports = { compare, splitNames, agree, line, mutFacts, rankedRows, landedFacts, srcKeyOf: SRCKEY, fq, cardPartners, chipPartners, tsvP };
+/* ---------- the tables by protein (website.by_protein) ---------- */
+
+// the Sites filter that keeps what a column counts; null for a column of a page table, which Sites has no filter for
+const byProteinFilter = (c) => {
+  const key = c.analysis ? 'a:' + c.analysis : c.attribute ? 't:' + c.attribute : null;
+  return key && `${key}~${(c.classes || c.values).map(encodeURIComponent).join('|')}`;
+};
+// of a protein's sites (positions), those with a row of the column's kinds in its page table (data/pages/<table>.json)
+function tableCount(table, protein, positions, column, values) {
+  const j = table.columns.findIndex((x) => x.name === column) + 2,
+    want = new Set(values),
+    at = new Set(table.rows.filter((r) => r[0] === protein && want.has(r[j])).map((r) => r[1]));
+  return [...new Set(positions)].filter((p) => at.has(p)).length;
+}
+// the two proteins the tables are read for: the probes' first two, else one of them and the protein with most sites
+function byProteinPair(probes, proteins) {
+  const accs = [...new Set(probes.map((p) => p.acc))];
+  const rest = [...proteins].sort((a, b) => b[4] - a[4]).map((p) => p[0]);
+  return [...new Set([...accs, ...rest])].slice(0, 2);
+}
+
+module.exports = { byProteinFilter, tableCount, byProteinPair, compare, splitNames, agree, line, mutFacts, rankedRows, landedFacts, srcKeyOf: SRCKEY, fq, cardPartners, chipPartners, tsvP };
 
 /* ---------- the run ---------- */
 function run() {
@@ -579,7 +603,8 @@ async function main() {
         return { few, text: document.querySelector('#view').innerText };
       });
       const R = routes.ix;
-      const tot = /(\d[\d,]*)\s+[A-Za-z][A-Za-z ]*?\s+on\s+(\d+)\s+proteins?/.exec(ix.text);
+      // "N of M <marks> on 1 protein": N is the protein's count, M the dataset's
+      const tot = /(\d[\d,]*)(?:\s+of\s+[\d,]+)?\s+[A-Za-z][A-Za-z ]*?\s+on\s+(\d+)\s+proteins?/.exec(ix.text);
       if (tot && +tot[2] === 1) add(probe, null, 'sites_per_protein', 'Interactions heading', R, toNum(tot[1]));
       const showing = /Showing the first (\d+) of (\d[\d,]*)/.exec(ix.text);
       if (showing) addList(probe, '"Showing the first K of N"', 'Interactions cards', R, Math.min(toNum(showing[1]), toNum(showing[2])), ix.few.length);
@@ -936,6 +961,76 @@ async function main() {
       } catch (e) {
         unreadable.push(`${gene} ${site} interactions tab: ${e.message.slice(0, 100)}`);
       }
+  }
+
+  // each cell of a table by protein of two proteins, against the same count for the protein selected alone: the Sites page
+  // filtered to what the column counts, or (a page table's column) the protein's sites in the Sites download with such a row
+  try {
+    await open('#overview', { folds: false });
+    const D = await page.evaluate(() => {
+      const d = JSON.parse(document.getElementById('site-data').textContent);
+      return { by_protein: d.by_protein || {}, proteins: d.proteins };
+    });
+    const pair = byProteinPair(ex.probes, D.proteins);
+    const sitesShown = async (route) => {
+      await open(route, { folds: false });
+      const t = await page.evaluate(() => document.querySelector('#view').innerText);
+      const m = /(\d[\d,]*)\s+of\s+[\d,]+\s+[A-Za-z][A-Za-z ]*?\s+on\s+(\d+)\s+proteins?/.exec(t);
+      if (!m) throw new Error(`no count on ${route}`);
+      return toNum(m[1]);
+    };
+    const tables = {},
+      positions = {},
+      alone = {};
+    const countAlone = async (acc, c) => {
+      const filter = c && byProteinFilter(c),
+        route = `#sites?q=${acc}${filter ? '&f=' + filter : ''}`;
+      if (!c || filter) return [route, (alone[route] ??= await sitesShown(route))];
+      tables[c.table] ??= await page.evaluate((n) => fetch(`data/pages/${n}.json`).then((r) => r.json()), c.table);
+      if (!positions[acc]) {
+        await open(route, { folds: false });
+        const rows = await download('#view .xm-item[data-sites-exp=tsv]');
+        positions[acc] = rows.filter((r) => r.uniprot_accession === acc).map((r) => +col(r, ['uniprot_position', ...[].concat(cols.position || [])]));
+      }
+      const pi = D.proteins.findIndex((p) => p[0] === acc);
+      return [route + ' (Sites TSV)', tableCount(tables[c.table], pi, positions[acc], c.column, c.values)];
+    };
+    for (const [pid, cfg] of Object.entries(D.by_protein)) {
+      const route = `#${pid}?q=${pair.join('%20')}`;
+      await open(route, { folds: false });
+      const t = await page.evaluate(() => {
+        const el = document.querySelector('#view section.byp table');
+        return (
+          el && {
+            heads: [...el.querySelectorAll('thead th')].map((h) => h.textContent.trim()),
+            rows: [...el.querySelectorAll('tbody tr')].map((tr) => ({
+              path: tr.querySelector('th a').getAttribute('href').split('/').map(decodeURIComponent),
+              cells: [...tr.querySelectorAll('td')].map((c) => c.textContent.trim()),
+            })),
+          }
+        );
+      });
+      if (!t || t.rows.length !== 2) {
+        unreadable.push(`${pid}: no table of the two proteins at ${route}`);
+        continue;
+      }
+      // a row's protein, read from its link (the accession is one part of the address)
+      for (const row of t.rows) row.acc = row.path.find((x) => D.proteins.some((p) => p[0] === x));
+      // the first column of numbers is every selected site; a column the build lacks data for is not on the page
+      const columns = [null, ...cfg.columns];
+      for (const [j, head] of t.heads.slice(1).entries()) {
+        const c = columns.find((x) => x && x.label === head) || null;
+        for (const row of t.rows) {
+          const label = `by_protein ${pid}: ${j ? head : 'sites'}`;
+          const [aloneRoute, n] = await countAlone(row.acc, c);
+          // a dash is "not measured": none of the protein's sites may then be counted
+          add({ gene: row.acc }, null, label, 'table by protein', route, /^[–-]$/.test(row.cells[j]) ? 0 : toNum(row.cells[j]));
+          add({ gene: row.acc }, null, label, 'the protein alone', aloneRoute, n);
+        }
+      }
+    }
+  } catch (e) {
+    unreadable.push(`tables by protein: ${e.message.slice(0, 100)}`);
   }
 
   // each Overview tile's "+N more" and the classes its question outlines when opened from the link (once for the explorer)

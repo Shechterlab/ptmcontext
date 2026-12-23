@@ -2,11 +2,13 @@
 sites that have each kind of evidence, from the page's table or a question's classes, and the settings that name the columns."""
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+from node_harness import run_modules
 
 from ptmcontext import site as S
 from ptmcontext.web import MODULES
@@ -96,6 +98,89 @@ failed = 'The table t could not be read.'; r.push(K.byprot.html('interactions'))
 console.log(JSON.stringify(r));""")
     assert 'Loading' in out[0]
     assert 'Loading' not in out[1] and 'could not be read' in out[1]
+
+
+def _drawn(marks, body, columns=None, skip=()):
+    """kit-byprot.js with the real grid (kit-fewfig.js): `marks` are [protein, [attribute codes]] of the selected sites and
+    `body` sees what the figure frame was handed (FRAME), the file saved (SAVED) and the page (K.byprot)."""
+    if not shutil.which('node'):
+        pytest.skip('node is not installed')
+    columns = columns or [{'label': v, 'attribute': 'evidence', 'values': [v]} for v in ('a', 'b')]
+    proteins = 1 + max(m[0] for m in marks)
+    data = {
+        'attribute_names': ['evidence'],
+        'attributes': {'evidence': ['a', 'b']},
+        'analyses': ['q'],
+        'classes': {'q': ['yes']},
+        'counted': {'q': {'skip': list(skip)}},
+        'marks': [[p, i + 1, [[]], [codes]] for i, (p, codes) in enumerate(marks)],
+    }
+    site = {
+        'site': {'id': 'x'},
+        'proteins': [[f'P{i}', f'G{i:02d}', f'Protein {i}'] for i in range(proteins)],
+        'by_protein': {'interactions': {'title': 'By protein', 'columns': columns}},
+    }
+    setup = f"""
+const data = {json.dumps(data)}, all = data.marks.map((_, i) => i);
+let FRAME = null, SAVED = null;
+const count = () => data.marks.reduce((c, m) => ((c[m[0]] = (c[m[0]] || 0) + 1), c), {{}});
+const K = {{ esc, int: String, W: {{ mark: 'site', marks: 'sites' }}, S: {{ view: 'interactions' }}, TAIL_HEAD: ['data_version', 'selection'],
+  D: {json.dumps(site)}, clicks: [], link: v => '#' + v, loading: t => t, render: noop, PAL: {{ ink: '#111', bg: '#fff', muted: '#666', line: '#ccc' }},
+  accent: () => '#336699', tw: t => t.length * 6, wrap: t => [t], fit: t => t, exp: {{ menu: () => '' }},
+  figDois: key => ['10.0/' + key], figureFrame: o => (FRAME = o), tsvTail: () => ['v1'], tsvCell: String, preamble: () => '# t\\n',
+  exportFigure: (kind, make, name, el, tsv) => (make(), (SAVED = tsv())),
+  sel: {{ active: () => true, peek: () => data, nProteins: () => Object.keys(count()).length, nMarks: () => all.length,
+    compute: () => ({{ key: 'k', marks: all }}), selectedCountByProtein: count, describe: () => 'sel' }} }};
+const click = (sel, el) => K.clicks.find(c => c[0] === sel)[1](el);
+const download = () => click('[data-bypdl]', {{ dataset: {{ bypdl: 'svg' }}, closest: () => ({{ dataset: {{ byp: 'interactions' }} }}) }});
+"""
+    return run_modules([ASSETS / 'kit-fewfig.js', ASSETS / 'kit-byprot.js'], setup, body)
+
+
+def test_the_figure_shades_equal_counts_alike_and_cites_the_pages_references():
+    # protein 0: 4 sites, 4 with a and 2 with b; protein 1: 2 sites, both with a and b
+    marks = [[0, [0, 1]], [0, [0, 1]], [0, [0]], [0, [0]], [1, [0, 1]], [1, [0, 1]]]
+    frame = _drawn(marks, "K.byprot.html('interactions'); download(); console.log(JSON.stringify(FRAME));")
+    cells = re.findall(r'fill="(rgb[^"]*)"/><text[^>]*>(\d+)</text>', frame['body'])
+    assert sorted(int(n) for _, n in cells) == [2, 2, 2, 2, 4, 4]
+    assert len({f for f, n in cells if n == '2'}) == 1 and len({f for f, n in cells if n == '4'}) == 1
+    assert 'per column' not in frame['keySvg'] and '>count<' in frame['keySvg']
+    assert frame['dois'] == ['10.0/interactions_by_protein']
+
+
+def test_a_not_measured_cell_is_a_dash_with_its_key_entry_in_the_figure():
+    column = [{'label': 'Class', 'analysis': 'q', 'classes': ['yes']}]
+    frame = _drawn(
+        [[0, []], [1, []]],
+        "K.byprot.html('interactions'); download(); console.log(JSON.stringify(FRAME));",
+        columns=column,
+        skip=[1],
+    )
+    assert len(re.findall(r'>–</text>', frame['body'])) == 1
+    assert '>– not measured</text>' in frame['keySvg']
+
+
+def test_of_many_proteins_the_page_shows_ten_the_figure_forty_and_the_tsv_all():
+    out = _drawn(
+        [[p, []] for p in range(45)],
+        """
+const rows = () => K.byprot.html('interactions').split('<tr><th scope="row">').length - 1;
+const first = K.byprot.html('interactions'), before = rows();
+click('[data-byp-all]');
+const after = rows(); download();
+console.log(JSON.stringify({ first, before, after, FRAME, SAVED }));""",
+    )
+    assert out['before'] == 10 and 'Showing 10 of 45 proteins' in out['first'] and out['after'] == 45
+    assert out['FRAME']['extra']['rows_drawn'] == 40 and 'of 45.' in out['FRAME']['note']
+    assert len([x for x in out['SAVED'].splitlines() if x.startswith('G')]) == 45
+
+
+@pytest.mark.parametrize('name', EXPLORERS)
+def test_every_page_with_a_table_by_protein_lists_the_references_of_its_figure(name):
+    website = S.load_site(REPO / 'sites' / f'{name}.yaml')['website']
+    assert website['by_protein']
+    for page in website['by_protein']:
+        assert website['figure_cites'].get(f'{page}_by_protein'), page
 
 
 def test_the_four_explorers_have_the_same_columns():
