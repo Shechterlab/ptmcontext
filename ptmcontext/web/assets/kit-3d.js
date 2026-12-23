@@ -65,8 +65,8 @@
   // ---- colours: one meaning each, in both themes (exports always light) ----------------------------------------------
   const TOK = {
     light: {
-      rna: '#7B4FBF',
-      dna: '#B7791F',
+      rna: K.NUC.rna,
+      dna: K.NUC.dna,
       protein: '#0E7490',
       self: '#7FA9B6',
       other: '#8A99A3',
@@ -4877,10 +4877,10 @@
 .s3d-site i.dot { width: .6rem; height: .6rem; display: inline-block; }
 .s3d-tag { display: inline-block; border-radius: .3rem; padding: 0 .35rem; font-size: .72rem; font-weight: 600; ` +
     `background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); white-space: nowrap; }
-.s3d-tag.k-rna { background: color-mix(in srgb, #7B4FBF 16%, var(--surface)); color: color-mix(in srgb, #7B4FBF ` +
-    `70%, var(--ink)); border-color: color-mix(in srgb, #7B4FBF 35%, var(--surface)); }
-.s3d-tag.k-dna, .s3d-tag.k-hybrid { background: color-mix(in srgb, #B7791F 18%, var(--surface)); color: ` +
-    `color-mix(in srgb, #B7791F 70%, var(--ink)); border-color: color-mix(in srgb, #B7791F 35%, var(--surface)); }
+.s3d-tag.k-rna { background: color-mix(in srgb, ${K.NUC.rna} 16%, var(--surface)); color: color-mix(in srgb, ${K.NUC.rna} ` +
+    `70%, var(--ink)); border-color: color-mix(in srgb, ${K.NUC.rna} 35%, var(--surface)); }
+.s3d-tag.k-dna, .s3d-tag.k-hybrid { background: color-mix(in srgb, ${K.NUC.dna} 18%, var(--surface)); color: ` +
+    `color-mix(in srgb, ${K.NUC.dna} 70%, var(--ink)); border-color: color-mix(in srgb, ${K.NUC.dna} 35%, var(--surface)); }
 .s3d-tag.k-protein { background: color-mix(in srgb, #0E7490 14%, var(--surface)); color: color-mix(in srgb, ` +
     `#0E7490 70%, var(--ink)); border-color: color-mix(in srgb, #0E7490 35%, var(--surface)); }
 .s3d-tag.k-self { background: color-mix(in srgb, #7FA9B6 22%, var(--surface)); color: var(--ink-2); }

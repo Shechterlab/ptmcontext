@@ -1,7 +1,7 @@
 /* The evidence grid of the selected-sites layout (K.few), as a download only: one row per listed site, one column per fact
    that a tab hands over as a count or a yes/no, drawn through the kit's figure frame (PDF, SVG, PNG) beside a TSV. A tab marks
-   the facts it wants in the grid: {text, key, label, n?}; n is the count (a cell shaded by it, per column), no n is a yes/no (a dot).
-   Facts without a key stay chips only. A module of the site kit: K.fewfig.
+   the facts it wants in the grid: {text, key, label, n?}; n is the count (a cell shaded by it, per column), no n is a yes/no (a dot),
+   dash is what an en dash stands for in the cell. Facts without a key stay chips only. A module of the site kit: K.fewfig.
      K.fewfig.grid(sites)         { cols: [{key, label, count}], rows: [{label, acc, pos, cells: {key: n | true}}] }
      K.fewfig.bar(title, sites, note)   the Download menu's HTML ('' when no fact is in the grid); the sites are kept for the click */
 (window.PTMC_MODULES ||= []).push((K) => {
@@ -49,7 +49,11 @@
             cols.splice(prev >= 0 ? prev + 1 : next >= 0 ? next : cols.length, 0, c);
           }
           if (f.src) (r.src ||= {})[f.key] = f.src;
-          if (f.word) {
+          if (f.dash) {
+            r.cells[f.key] = { dash: f.dash };
+            c.count = true;
+            c.dash = f.dash;
+          } else if (f.word) {
             r.cells[f.key] = { word: f.word, ring: !!f.ring };
             (c.words ||= new Map()).set(f.word, !!f.ring);
           } else if (f.n == null) r.cells[f.key] = true;
@@ -108,7 +112,11 @@
       cols.forEach((c, i) => {
         const v = r.cells[c.key],
           cx = x0 + i * CW + CW / 2;
-        if (v === true || v?.word)
+        if (v?.dash)
+          p.push(
+            `<text x="${cx}" y="${y + RH / 2 + 3.5}" font-size="${SZ}" text-anchor="middle" fill="${PAL.muted}">–</text>`
+          );
+        else if (v === true || v?.word)
           p.push(
             v.ring
               ? `<circle cx="${cx}" cy="${y + RH / 2}" r="3.6" fill="none" stroke="${K.accent()}" stroke-width="1.4"/>`
@@ -152,6 +160,7 @@
           keyText(word);
         })
     );
+    [...new Set(cols.map((c) => c.dash).filter(Boolean))].forEach((t) => keyText(`– ${t}`));
     const keyH = keySvg ? 22 : 0;
     return K.figureFrame({
       title,

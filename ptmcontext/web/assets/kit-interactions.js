@@ -216,6 +216,7 @@
     }
     return null;
   }
+  K.pageTable = { read: table, error: (name) => TERR[name] || '' }; // a page table for the other modules (null while it loads)
   const colIdx = (t, name) => {
     const k = t.key === 'residue' ? 2 : t.key === 'protein' ? 1 : 0,
       j = t.columns.findIndex((c) => c.name === name);
@@ -2760,9 +2761,8 @@
   // ---- the page's head: its question, the answer, highlights ---------------------------------------------------------
   function answerHtml(pg) {
     if (!pg.answer || !pg.answer.rows.length) return '';
-    if (selOn() && !ready()) return ''; // the selection's data are still coming: no counts to state yet
-    if (selOn() && testable()) return ''; // the tiles state the tests of a selection
-    if (selOn() && !testable())
+    if (selOn() && (!ready() || testable())) return ''; // still loading, or the tiles state the tests of the selection
+    if (selOn())
       return `<p class="ix-answer">Too few to compare: the tests need at least ${K.sel.MIN.proteins} proteins and ${K.sel.MIN.marks} ${esc(W.marks)}.</p>`;
     const rs = rowsFor(pg.answer.rows, 'mantel_haenszel').filter((x) => dirOf(shown(x)) === 'more');
     const phrases = [...new Set(rs.map((x) => x.ref.phrase || x.label))];
@@ -2789,6 +2789,8 @@
       titles.length < 2 ? titles.join('') : titles.slice(0, -1).join(', ') + ' and ' + titles[titles.length - 1];
     return `<p class="ix-answer" title="${tested ? '' : 'No test is run on this page for this explorer.'}">Evidence: ${esc(list)}.</p>`;
   }
+  // {marked_share} in a label: the share of the reviewed entries that have a mark
+  const words = (t) => String(t).replace('{marked_share}', () => pcS(D.counts.proteins, D.run.snapshot?.entries));
   function highlightValue(h) {
     if (h.rows && h.rows.length) {
       if (selOn() && !ready()) return ['…', '', '…']; // the selection's tests are not in yet: no reading
@@ -2882,30 +2884,14 @@
           (h.glyph
             ? `<svg class="ix-glyph" viewBox="0 0 28 20" aria-hidden="true">${GLYPH[h.glyph] || ''}</svg>`
             : '') +
-          `<b>${esc(v)}</b><span>${esc(h.label)}${compareOf(h) ? `, ${esc(compareOf(h))}` : ''}</span>${note ? `<em class="ix-hq">${esc(note)}</em>` : ''}${h.tag ? `<small>${esc(h.tag)}</small>` : ''}</a>`
+          `<b>${esc(v)}</b><span>${esc(words(h.label))}${compareOf(h) ? `, ${esc(compareOf(h))}` : ''}</span>${note ? `<em class="ix-hq">${esc(note)}</em>` : ''}${h.tag ? `<small>${esc(h.tag)}</small>` : ''}</a>`
         );
       })
       .join('')}</div>`;
   }
-  // the selection in words, with the search words that matched nothing left out (as the chip leaves them out)
-  function selName() {
-    const d = K.sel.describe(),
-      c = K.sel.compute?.() || {},
-      bad = new Set([...(c.unresolved || []), ...(c.q?.absent || [])].map((x) => String(x).toLowerCase()));
-    if (!bad.size || !S.q || !d.startsWith(S.q)) return d;
-    const kept = S.q
-      .split(/(\s+)/)
-      .filter((t) => !bad.has(t.toLowerCase()))
-      .join('')
-      .replace(/\s+/g, ' ')
-      .trim();
-    return (kept + d.slice(S.q.length)).replace(/^;\s*/, '');
-  }
   // the selection under the title: how much of the data it is (the bar above names it); its proteins, unless the page lists them
   function selLine(listed) {
     if (!selOn() || !SD()) return '';
-    if (K.sel.loading?.())
-      return `<p class="sel-lead">Your selection: ${esc(selName())} · ${esc(K.sel.loadingText())}</p>`;
     const byP = Object.entries(K.sel.selectedCountByProtein()).sort((x, y) => y[1] - x[1]),
       cut = byP.length > PILLS + 3 ? PILLS : byP.length, // "+1 more" is never shorter than the names it hides
       pills = byP
@@ -3140,7 +3126,7 @@
     return (
       `<div class="page-head"><h2>${esc(pg.title)}</h2><span class="tools">${K.exp.pageMenu()}</span></div>` +
       selLine(K.byprot.on(pg.id) || ownOn(pg)) +
-      K.byprot.html(pg.id, table) +
+      K.byprot.html(pg.id) +
       ownHtml(pg) +
       answerHtml(pg) +
       evidenceLine(pg) +
@@ -3232,7 +3218,7 @@
       .map((f) => {
         if (f.share) {
           const [v] = highlightValue({ share: f.share });
-          return v && v !== '…' ? { head: `<b>${esc(v)}</b> ${esc(f.label)}`, section: f.section } : null;
+          return v && v !== '…' ? { head: `<b>${esc(v)}</b> ${esc(words(f.label))}`, section: f.section } : null;
         }
         const xs = rowsFor(f.rows, 'mantel_haenszel').filter((x) => shown(x));
         if (!xs.length) return null;

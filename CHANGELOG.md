@@ -24,7 +24,10 @@
   - Interactions: the share of partners with a site is given beside the share of all human proteins in every explorer.
   - Network: up to 30 proteins are all named, with more space between them; one line of counts, with the proteins that have no link; Download is beside the other buttons.
   - Overview: a card with no significant row says so ("No row reaches q ≤ 0.05") in place of "None ≥ 1.1×".
+  - The RNA-bound peptide or region column of methylarginine counts RBDmap and pCLAP too, and a protein whose sites were not measured has a dash in the figure, as on the page.
   - Mutations: Download is at the right of each heading, and the boxes that take a site show an example from the explorer.
+- Header: the PTM menu is in the full header of every page, not only the Overview's and the small header.
+- The share of human proteins with a site, the counts and release links in Methods, and the mutation sources' names are computed or read from the site file, not written in the code.
 - Citations: the phosphorylation, methyllysine and lysine explorers now also cite ProtVar and the AlphaFold-Multimer models behind their predicted interfaces.
 - Downloads: every TSV names its protein by gene and UniProt accession and gives the UniProt position of a site; numbers use a plain minus sign; links in a table (papers, PDB, ClinVar) have a column of their own. Partners outside the dataset have their full protein name (read from `data/names.json` when a table is downloaded), and an evidence grid of a longer selection says how many of its sites it lists.
 - Downloads: "Proteins at the sites" is one row per site and record, with the partner's name, accession, species and class, the method, the source and its ID, and the paper. Protein partners, complexes, predicted complexes, PDB entries, interfaces, other modifications, protein classes, disease associations, cell maps and inhibitor and knockout tables also hold every row with its identifiers and numbers.

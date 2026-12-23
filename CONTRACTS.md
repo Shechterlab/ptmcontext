@@ -292,11 +292,14 @@ figure's plain name as in its file name (`clinvar`, `gnomad`, `tcga_changes`, `p
 references, the site's datasets and the citation; a figure not listed names every reference of the site. `ptmc check` says when a DOI is
 not a reference of the citation file.
 
+A `highlights` or `findings` label may hold `{marked_share}`: the share of the reviewed entries that have a mark, computed by the page.
+
 **`website.by_protein`** (kit-byprot.js): `{<page>: {title, columns: [...]}}`, the table by protein that Interactions and Mutations show
 for a selection of two or more proteins: one row per protein, one column per kind of evidence, each cell the number of the protein's
 selected sites that have it. A column is `{label, help?, table, column, values}` (sites with a row of the page table whose column has
-one of the values) or `{label, help?, analysis, classes}` (sites in those classes of a question; a protein none of whose selected sites
-the question covers is empty). `ptmc check` says when a table or question is not in the site file.
+one of the values), `{label, help?, attribute, values}` (sites whose list attribute has one of the values; the way to count
+`presence_only` values, whose rows no page table holds) or `{label, help?, analysis, classes}` (sites in those classes of a question; a protein none of whose selected sites
+the question covers is empty). `ptmc check` says when a page, table, column, value, attribute, question or class is not in the site file.
 
 **`website.set_views`** (kit-values.js): a protein-set question drawn with its proteins' numbers. Each `{analysis,
 meter?, meter_words?, population?, intro?, box?: {value, title?, sub?, axis?}, caveat?, chips?: [{title, note?, value? |
@@ -1441,7 +1444,8 @@ website:
     residues: [R]                      # the site's residue letters
     set: methylarginine                # its name in site_set_propensity (default: the site id)
     sources:                           # card: the id of its change_counts or variant_counts entry
-      - {id: tcga, set_source: tcga_mc3, label: TCGA, long: "TCGA tumors (MC3)", kind: somatic, table: site_propensity_tcga_mc3, frequency_source: tcga_mc3, card: tcga, unit: [tumor, tumors]}
+      - {id: tcga, set_source: tcga_mc3, label: TCGA, long: "TCGA tumors (MC3)", kind: somatic, table: site_propensity_tcga_mc3, frequency_source: tcga_mc3, card: tcga, unit: [tumor, tumors],
+         row: {label: TCGA tumors, analysis: cancer_change, category: tcga_tumours}}   # its row of the Mutations page's table: the name, and the question and class whose fold it shows
       - {id: gnomad, set_source: gnomad_v4_1, label: gnomAD, kind: germline, table: site_propensity_gnomad_v4_1, card: gnomad, lower_tail: true}
     frequency: site_frequency_by_group # the waterfall
     denominators: group_denominators   # samples profiled per group: the frequencies' denominators
@@ -1454,6 +1458,7 @@ website:
     site_sets: site_set_propensity     # the Mutations page's line for the whole list
     controls: propensity_controls
     validation: propensity_validation
+    method: {coding_entries: 18717, hotspot_example: "TP53 R273, R248 and R175", controls: ...}   # facts of the release that the Methods text states
     hotspot_min_changes: 20            # optional: a protein is dominated by its enriched residues when its changes at residues of a type total at least this ...
     hotspot_min_share: 0.30            # ... and the residues of that type with q < 0.05 carry at least this share (these are the defaults)
 ```

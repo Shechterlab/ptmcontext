@@ -1,12 +1,12 @@
 /* A selection of several proteins, by protein: one row per protein with the number of its selected sites that have each kind of
    evidence, the same on every page that names its columns (website.by_protein.<page>) and in every explorer. Its Download is the
    evidence grid's figure with a row per protein (kit-fewfig.js) and a TSV of every protein. A module of the site kit: K.byprot.
-     K.byprot.html(page, table)   the section's HTML, '' when the selection has one protein or the page has no columns;
-                                  table(name) reads a page table (null while it loads)
+     K.byprot.html(page)          the section's HTML, '' when the selection has one protein or the page has no columns
      K.byprot.on(page)            true when the page shows it for the selection now made
      K.byprot.countLine()         "50 of 11,632 <marks> on 13 proteins", the line under every tab's title
-   A column is { label, table, column, values } (rows of a page table at a selected site) or { label, analysis, classes } (the
-   classes of a question the site is in). */
+   A column is { label, table, column, values } (rows of a page table at a selected site, read through K.pageTable),
+   { label, attribute, values } (values of a list attribute of the site) or { label, analysis, classes } (the classes of a
+   question the site is in). */
 (window.PTMC_MODULES ||= []).push((K) => {
   'use strict';
   const { D, W, S, esc, int } = K;
@@ -20,11 +20,11 @@
   const isAll = () => ALL.q === K.sel.compute().key;
 
   // per protein, the positions of its selected sites that a column counts; { n: Map(protein -> count), none: Set(not covered) }
-  function columnOf(c, marks, sd, table) {
+  function columnOf(c, marks, sd) {
     const n = new Map(),
       none = new Set();
     if (c.table) {
-      const t = table?.(c.table);
+      const t = K.pageTable?.read(c.table);
       if (!t) return null;
       const j = t.columns.findIndex((x) => x.name === c.column) + 2,
         want = new Set(c.values),
@@ -33,6 +33,16 @@
       marks.forEach((i) => {
         const m = sd.marks[i];
         if (at.has(`${m[0]}:${m[1]}`)) n.set(m[0], (n.get(m[0]) || 0) + 1);
+      });
+      return { n, none };
+    }
+    if (c.attribute) {
+      const ti = (sd.attribute_names || D.mark_attributes || []).indexOf(c.attribute);
+      if (ti < 0) return { n, none, missing: true };
+      const codes = new Set(c.values.map((v) => sd.attributes[c.attribute].indexOf(v)).filter((x) => x >= 0));
+      marks.forEach((i) => {
+        const m = sd.marks[i];
+        if ((m[3][ti] || []).some((x) => codes.has(x))) n.set(m[0], (n.get(m[0]) || 0) + 1);
       });
       return { n, none };
     }
@@ -49,11 +59,11 @@
     marks.forEach((i) => !seen.has(sd.marks[i][0]) && !n.has(sd.marks[i][0]) && none.add(sd.marks[i][0]));
     return { n, none };
   }
-  function rowsOf(page, table) {
+  function rowsOf(page) {
     const sd = K.sel.peek(),
       marks = [...(K.sel.compute().marks || [])],
       own = K.sel.selectedCountByProtein(),
-      cols = CFG[page].columns.map((c) => ({ ...c, got: columnOf(c, marks, sd, table) }));
+      cols = CFG[page].columns.map((c) => ({ ...c, got: columnOf(c, marks, sd) }));
     if (cols.some((c) => !c.got)) return null;
     const used = cols.filter((c) => !c.got.missing),
       rows = Object.entries(own)
@@ -66,10 +76,15 @@
     return { cols: used, rows };
   }
   const title = (page) => CFG[page].title;
-  function html(page, table) {
+  // a table that is not here: still loading, or why it could not be read
+  const waiting = (page) => {
+    const err = CFG[page].columns.map((c) => c.table && K.pageTable?.error(c.table)).find(Boolean);
+    return err ? `<p class="muted">${esc(err)}</p>` : K.loading('Loading…');
+  };
+  function html(page) {
     if (!on(page)) return '';
-    const T = rowsOf(page, table);
-    if (!T) return `<section class="pcard byp"><h3>${esc(title(page))}</h3>${K.loading('Loading…')}</section>`;
+    const T = rowsOf(page);
+    if (!T) return `<section class="pcard byp"><h3>${esc(title(page))}</h3>${waiting(page)}</section>`;
     const max = Math.max(1, ...T.rows.map((r) => r.sites)), // one scale for all columns: every cell counts sites
       total = T.rows.length,
       shown = total <= SHOW || isAll() ? T.rows : T.rows.slice(0, FIRST),
@@ -79,7 +94,7 @@
       if (v == null) return '<td class="num muted" title="Not measured">–</td>';
       if (!v) return '<td class="num muted">0</td>';
       const s = K.fewfig.shade(v / max);
-      return `<td class="num"><span class="byp-n" style="background:${s.fill};color:${s.dark ? '#fff' : '#111827'}">${int(v)}</span></td>`;
+      return `<td class="num"><span class="byp-n" style="background:${s.fill};color:${s.dark ? K.PAL.bg : K.PAL.ink}">${int(v)}</span></td>`;
     };
     return (
       `<section class="pcard byp"><div class="few-top"><h3>${esc(title(page))}</h3>` +
@@ -117,10 +132,14 @@
         acc: prot(r.pi)[0],
         facts: [
           { key: 'sites', label: W.marks, n: r.sites },
-          ...T.cols.map((c, j) => ({ key: `c${j}`, label: c.label, n: r.cells[j] || 0 })),
+          ...T.cols.map((c, j) => ({
+            key: `c${j}`,
+            label: c.label,
+            ...(r.cells[j] == null ? { dash: 'not measured' } : { n: r.cells[j] }),
+          })),
         ],
       })),
-      `Number of selected ${W.marks}.${rows.length < T.rows.length ? ` The ${FIGMAX} proteins with most of ${int(T.rows.length)}.` : ''}`,
+      `Number of selected ${W.marks}.${rows.length < T.rows.length ? ` The ${FIGMAX} proteins with most selected ${W.marks}, of ${int(T.rows.length)}.` : ''}`,
       { oneScale: true, dois: K.figDois?.(`${page}_by_protein`) }
     );
   }

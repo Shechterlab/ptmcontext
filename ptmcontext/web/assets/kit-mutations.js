@@ -911,15 +911,15 @@
       `</div>`
     );
   }
-  // a source's id as the page names it: spelled out once, here
-  const SRCKEY = { tcga_mc3: 'TCGA', depmap_24q4: 'DepMap', clinvar: 'ClinVar', gnomad_v4_1: 'gnomAD' };
-  const srcLab = (id) => (SRCKEY[id] ? K.srcName(SRCKEY[id]) : id);
+  // the source of a release table's `source` value, and its name on the page
+  const bySet = (id) => PR.sources.find((s) => s.set_source === id);
+  const srcLab = (id) => (bySet(id) ? K.srcName(bySet(id).label) : id);
   // a residue letter spelled out: "Serine (S)"
   const resLabel = (l) => (D.residue_names?.[l] ? `${cap1(D.residue_names[l])} (${l})` : l);
   function setSummary() {
     const rows = PR.summary?.sets || [];
     if (!rows.length || K.sel.active()) return '';
-    const pick = rows.filter((r) => ['tcga_mc3', 'depmap_24q4', 'clinvar', 'gnomad_v4_1'].includes(r.source));
+    const pick = rows.filter((r) => bySet(r.source));
     const fo = (v) => (v == null ? '–' : v >= 10 ? v.toFixed(0) : v.toFixed(2));
     const fp = (v) => (v == null ? '–' : v < 0.001 ? v.toExponential(1).replace('e-', 'e−') : v.toFixed(3));
     return (
@@ -2080,24 +2080,14 @@
   };
   // one row per source: the sites with q < 0.05 of those tested (the per-site test) and the dataset's fold of the marks against
   // the other residues of the same proteins (the Overview's rows of the three questions); a dash where a source has no such test
-  const SRCROW = {
-    tcga_mc3: ['TCGA tumors', 'cancer_change', 'tcga_tumours'],
-    depmap_24q4: ['DepMap cell lines', 'cancer_change', 'depmap_cell_lines'],
-    clinvar: ['ClinVar (clinical variants)', 'clinvar_plp', 'clinvar_plp'],
-    gnomad_v4_1: ['gnomAD (population variants)', 'gnomad_variant', 'gnomad_variant'],
-  };
-  const SRCORDER = Object.keys(SRCROW);
   function sourceTable(lists) {
     if (!lists) return '';
-    const key = (l) => l.s.set_source || l.s.id;
-    const keys = [
-      ...SRCORDER.filter((k) => lists.some((l) => key(l) === k) || (k === 'clinvar' && PR.cv)),
-      ...lists.map(key).filter((k) => !SRCROW[k]),
-    ];
-    if (!keys.length) return '';
-    const rows = keys.map((k) => {
-      const l = lists.find((x) => key(x) === k),
-        [name, qid, cat] = SRCROW[k] || [l.s.label],
+    const listOf = (s) => lists.find((l) => l.s.id === s.id);
+    const srcs = PR.sources.filter((s) => listOf(s) || (s.id === 'clinvar' && PR.cv));
+    if (!srcs.length) return '';
+    const rows = srcs.map((s) => {
+      const l = listOf(s),
+        { label: name, analysis: qid, category: cat } = s.row || { label: s.label },
         r = qid && K.foldRows?.(qid).find((x) => x.category === cat && !x.absent && K.valOf(x) != null),
         sites =
           l && l.rows.length
@@ -2248,7 +2238,7 @@
   // (the expected count the release computes: the protein's own changes spread over its residues of the type by codon rate)
   function whyCommon(o) {
     const r = o.top[0],
-      s = SRC.find((x) => x.set_source === 'tcga_mc3') || SRC[0],
+      s = SRC[0], // the oncoprint's samples: the first source
       m = r && s.kind !== 'germline' ? model(s) : null,
       row = m?.rows[m.index.get(r.acc + ':' + r.pos)];
     if (!row || row.q == null || row.q < RING_Q) return '';
@@ -2465,29 +2455,33 @@
     return { pass: n('pass'), fail: n('fail'), nt: n('not_tested'), all: r.reduce((a, x) => a + x.n, 0) };
   };
   const methodPart = () => {
-    const ctl = ['oncohistone', 'recurrent hotspot']
+    const ctl = [...new Set((PR.summary?.controls || []).map((x) => x.kind))]
+      .sort()
       .map((kind) =>
-        ['tcga_mc3', 'depmap_24q4']
+        PR.sources
+          .filter((s) => s.kind === 'somatic')
+          .map((s) => s.set_source)
           .map((src) => ['all', 'no_hypermutated'].map((co) => ({ kind, src, co, ...sumC(kind, src, co) })))
           .flat()
       )
       .flat()
       .filter((x) => x.all);
-    const lab = { tcga_mc3: 'TCGA', depmap_24q4: 'DepMap' };
+    const words = PR.method || {};
+    const readme = PR.dataset?.url ? `${PR.dataset.url.replace('/tree/', '/blob/')}/README.md` : '';
     const val = (PR.summary?.validation || []).filter((v) => v.cohort === 'all');
     return (
       `<section id="m-propensity"><h3>Changes vs expected</h3>` +
       `<p>For each candidate residue (every known ${esc(W.mark)}, and every other residue of the same type with a change), the release counts the tumor samples and cell lines with a missense or stop change there, and the ClinVar and gnomAD variants that cause one (k). It compares k with the count the residue's codon predicts. ` +
       `The expected count is n × w / Σw. Here n is the number of changes or variants at the protein's residues of the same type, w is the residue's expected rate of change (the rate of each base change that alters the residue, summed over its codon, each in its trinucleotide context), and Σw is the sum of w over those residues. ` +
       `k is tested against Binomial(n, w / Σw). observed/expected is k over the expected count. q is the Benjamini–Hochberg value over every residue tested for the source and residue type. ` +
-      `The weights need a coding sequence that translates to the UniProt sequence (18,717 of 20,416 reviewed entries). For any other entry, observed/expected treats every residue of the type as equally likely and there is no q. ` +
-      `The release's data dictionary defines every column (<a href="https://github.com/Shechterlab/PTM_Pipeline/blob/v1.7.0/releases/v1.7.0/README.md" target="_blank" rel="noopener">PTM_Pipeline v1.7.0, README</a>). The only calculation the site adds is the lower tail for TCGA and DepMap, below.</p>` +
+      `The weights need a coding sequence that translates to the UniProt sequence${words.coding_entries ? ` (${int(words.coding_entries)} of ${int(D.run.snapshot?.entries)} reviewed entries)` : ''}. For any other entry, observed/expected treats every residue of the type as equally likely and there is no q. ` +
+      `The release's data dictionary defines every column${readme ? ` (<a href="${esc(readme)}" target="_blank" rel="noopener">${esc(PR.dataset.label)} ${esc(PR.dataset.version)}, README</a>)` : ''}. The only calculation the site adds is the lower tail for TCGA and DepMap, below.</p>` +
       `<p>TCGA and DepMap use each source's own spectrum: the residue-changing single-base changes in the coding sequences, per trinucleotide class. ClinVar and gnomAD use gnomAD's germline rates (mutation_rate_methylation_bins, from <a href="https://doi.org/10.1038/s41586-020-2308-7" target="_blank" rel="noopener">Karczewski et al., Nature 581:434 (2020)</a>, gnomAD v2.1.1).</p>` +
       `<p>Hypermutated samples have more than ${PR.hypermutated.per_mb} coding calls per Mb (<a href="https://pubmed.ncbi.nlm.nih.gov/29056344/" target="_blank" rel="noopener">Campbell et al., Cell 171:1042 (2017)</a>). The cards and pages leave them out by default. The release repeats the test without them, using the spectrum of the remaining samples. A switch puts them back.</p>` +
       `<p>For a site you picked beforehand, read the raw p. q corrects across every residue of that type tested in that source, which such a site does not need. The Holm p corrects only for the sites you chose, over their tails and sources. Choose the sites before you look at the results.</p>` +
       `<p>ClinVar variants reflect clinical testing and submission more than how often residues change, so its observed/expected is descriptive: no ring, no q. gnomAD also has a lower tail (fewer variants than expected); a dashed ring marks q &lt; 0.05 there.</p>` +
       `<p>On the cancer and germline cards, stick height is the count in the card's table, circle size grows with observed/expected, and a ring marks q &lt; 0.05.</p>` +
-      `<p>Expected counts are within a protein. Where the residues of a type that are themselves enriched (q &lt; 0.05) carry ${Math.round((PR.hotspot?.min_share ?? 0.3) * 100)}% or more of a protein's changes or variants (and the protein has at least ${PR.hotspot?.min_changes ?? 20}), such as TP53 R273, R248 and R175, the expected count at its other residues is inflated and they look depleted. The explorer flags such a protein per source and cohort, names up to three of those residues on the waterfall tooltip, the site card and the tested-sites table, and leaves its ${esc(W.marks)} out of the default waterfall labels. You can still label them. The flag changes no count, expected value, observed/expected, p or q.</p>` +
+      `<p>Expected counts are within a protein. Where the residues of a type that are themselves enriched (q &lt; 0.05) carry ${Math.round((PR.hotspot?.min_share ?? 0.3) * 100)}% or more of a protein's changes or variants (and the protein has at least ${PR.hotspot?.min_changes ?? 20})${words.hotspot_example ? `, such as ${esc(words.hotspot_example)},` : ','} the expected count at its other residues is inflated and they look depleted. The explorer flags such a protein per source and cohort, names up to three of those residues on the waterfall tooltip, the site card and the tested-sites table, and leaves its ${esc(W.marks)} out of the default waterfall labels. You can still label them. The flag changes no count, expected value, observed/expected, p or q.</p>` +
       `<p><b>Mutations page.</b> The tiles at the top are the Overview's tests of changes in tumors and cell lines, ClinVar pathogenic variants and gnomAD variants against the other ${esc(W.residues)} of the same proteins. Below them are three views of the sites of your selection, or of every ${esc(W.mark)} when nothing is selected, and a chart of all sites. Hypermutated tumors are left out unless you choose With hypermutated. Cancer types are pooled, so p and q do not change with them.</p>` +
       `<p><b>Ranked sites.</b> Each table lists the sites of one source with q &lt; 0.05, ranked by p (at most 100; the download has every tested site). The header gives how many of the tested sites that is. For TCGA and DepMap, tested means the ${esc(W.marks)} with a change in at least one sample that the release gives a test; sites without a change are not listed. Show the top 20 by p adds the next rows, lighter, with their q. The first two (tumors, cell lines) hold sites with more changes than expected (q is the release's, for the upper tail). The third holds sites with fewer inherited gnomAD variants than expected (q for the lower tail, the dashed-ring sites of the chart). k is the count, expected the count the residue's codon predicts, and observed/expected their ratio. A protein flagged as dominated by a few enriched residues (see above) says so in its row. A row opens the site's card.</p>` +
       `<p><b>Cancer: tumors.</b> This is an oncoprint. The ${esc(W.marks)} with the most changed TCGA tumors are the rows, the tumors that carry them are the columns, and the bar above each tumor is its coding calls per Mb from the release's sample_burden (capped at 40; the dashed line is the hypermutated threshold). A tumor with two changes at one site counts once, so a table that counts changes can show a higher number. The oncoprint counts the sites changed in at least one tumor of the chosen cohort, which is not the tested set of the ranked table (it leaves out sites changed only in hypermutated tumors, and includes a few changed sites the release has no test for).</p>` +
@@ -2495,12 +2489,12 @@
       `<p><b>All sites as a chart.</b> The chart ranks the sites from most above to most below the expected count. Height is the signed −log10 p: −log10 of the upper-tail p for a site with observed/expected above 1, log10 of the lower-tail p for a site with observed/expected below 1. A site with no change has observed/expected 0 and sits on the lower side; one with a small expected count has no stored test and is drawn at 0. The release gives the lower tail for gnomAD only. For TCGA and DepMap this explorer computes it at build time with the release's own model, P(X ≤ k) for Binomial(n, expected / n), after checking that this model gives back the release's p_upper for every row; it has no q. Circles are colored by observed/expected and a solid ring marks q &lt; 0.05; a dashed ring marks q &lt; 0.05 for fewer variants than expected (gnomAD). The gray curve is the same score for ${esc(W.residues)} that are not ${esc(W.marks)}, with ranks scaled to the number of ${esc(W.marks)}. The top and bottom sites are labeled, except those of a flagged protein; click a point to open its card; Space on the focused chart labels it (up to 20, saved in the link). Highlight genes outlines every site of the genes you paste and labels each one's most extreme site; it changes no statistic. The header counts the sites with a score and, of them, the sites with a q (the tested sites of the ranked tables). Under the chart, a table lists the ${esc(W.marks)} with no change, most expected first, with the raw lower-tail p. Whole list against expectation is the release's own test for the site set.</p>` +
       `<p>The page counts the sites this explorer counts, so a count can be lower than the release table's, which also holds sites the explorer shows without counting (UniProt records by similarity, for example).</p>` +
       (ctl.length
-        ? `<p>Positive controls (H3 oncohistone residues and recurrent cancer hotspots; <a href="https://doi.org/10.1038/nbt.3391" target="_blank" rel="noopener">Chang et al., Nat Biotechnol 34:155 (2016)</a>). A control passes when q &lt; 0.05. A failed control is reported here and does not block the release.</p>` +
+        ? `<p>Positive controls (${esc(words.controls || '')}; <a href="https://doi.org/10.1038/nbt.3391" target="_blank" rel="noopener">Chang et al., Nat Biotechnol 34:155 (2016)</a>). A control passes when q &lt; 0.05. A failed control is reported here and does not block the release.</p>` +
           `<div class="tbl-card"><table class="tbl"><thead><tr><th>Controls</th><th>Source</th><th>Samples</th><th>Pass</th><th>Fail</th><th>Not tested</th></tr></thead><tbody>` +
           ctl
             .map(
               (x) =>
-                `<tr><td>${esc(x.kind)}</td><td>${esc(lab[x.src])}</td><td>${x.co === 'all' ? 'all' : 'without hypermutated'}</td><td>${int(x.pass)}</td><td>${int(x.fail)}</td><td>${int(x.nt)}</td></tr>`
+                `<tr><td>${esc(x.kind)}</td><td>${esc(bySet(x.src).label)}</td><td>${x.co === 'all' ? 'all' : 'without hypermutated'}</td><td>${int(x.pass)}</td><td>${int(x.fail)}</td><td>${int(x.nt)}</td></tr>`
             )
             .join('') +
           `</tbody></table></div>`

@@ -4617,6 +4617,7 @@
     ns: '#ffffff',
     bg: '#ffffff',
   };
+  const NUC = { rna: '#7B4FBF', dna: '#B7791F' }; // RNA and DNA in every figure and viewer
   // the site's accent for exports (which sit on white: the light theme's) and a pale tint of it, from the site file's
   // website.accent; a neutral grey where the page has none
   const accent = () => {
@@ -5821,6 +5822,7 @@
     variantSwitch,
     CIT,
     PAL,
+    NUC,
     accent,
     accentSoft,
     FF,

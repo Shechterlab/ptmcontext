@@ -317,8 +317,7 @@
   }
 
   // ---- the figure ----------------------------------------------------------------------------------------------------
-  const RNA = '#7B4FBF',
-    DNA = '#B7791F';
+  const { rna: RNA, dna: DNA } = K.NUC;
   function window_(cs) {
     const ps = cs.map((c) => c.pos).sort((x, y) => x - y),
       len = cs[0].seq?.length || cs[0].p?.len || Infinity;

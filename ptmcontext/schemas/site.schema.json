@@ -6142,7 +6142,7 @@
         },
         "by_protein": {
           "type": "object",
-          "description": "a selection of several proteins, by protein (kit-byprot.js): for a page (interactions, mutations), the title and the columns, each the number of a protein's selected sites with rows of a page table (table, column, values) or in classes of a question (analysis, classes)",
+          "description": "a selection of several proteins, by protein (kit-byprot.js): for a page (interactions, mutations), the title and the columns, each the number of a protein's selected sites with rows of a page table (table, column, values), with values of a list attribute (attribute, values) or in classes of a question (analysis, classes)",
           "additionalProperties": {
             "type": "object",
             "required": ["title", "columns"],
@@ -6161,6 +6161,7 @@
                     "table": {"type": "string"},
                     "column": {"type": "string"},
                     "values": {"type": "array", "items": {"type": "string"}},
+                    "attribute": {"type": "string"},
                     "analysis": {"type": "string"},
                     "classes": {"type": "array", "items": {"type": "string"}}
                   }
@@ -6566,6 +6567,17 @@
                     "minItems": 2,
                     "maxItems": 2
                   },
+                  "row": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["label", "analysis", "category"],
+                    "properties": {
+                      "label": {"type": "string"},
+                      "analysis": {"type": "string"},
+                      "category": {"type": "string"}
+                    },
+                    "description": "the source's row of the Mutations page's table: its name there, and the question and class whose fold it shows"
+                  },
                   "lower_tail": {
                     "type": "boolean",
                     "description": "the table has p_lower and q_lower (fewer changes than expected): kept for the tooltip"
@@ -6631,6 +6643,16 @@
             "validation": {
               "type": "string",
               "description": "manifest input: propensity_validation"
+            },
+            "method": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "coding_entries": {"type": "integer", "description": "the reviewed entries whose coding sequence translates to the UniProt sequence"},
+                "hotspot_example": {"type": "string"},
+                "controls": {"type": "string", "description": "what the positive controls are"}
+              },
+              "description": "facts of the release that the Methods text states"
             },
             "hotspot_min_changes": {
               "type": "integer",

@@ -1006,11 +1006,12 @@
   };
   // the number of proteins drawn, beside the line that says how many are: the cause and its remedy together
   // (a selection of one to three proteins, or a pinned protein, draws them with their partners whatever the number: no select then)
+  const TOP_CHOICES = [100, 150, 200, 300, 500];
   const topSelect = () =>
-    cache.M && (cache.M.seeds || UI.nb || (K.sel?.active() && K.sel.nProteins() <= 100 && UI.top >= 100))
+    cache.M && (cache.M.seeds || UI.nb || (K.sel?.active() && K.sel.nProteins() <= TOP_CHOICES[0] && UI.top >= TOP_CHOICES[0]))
       ? ''
       : `<label class="nw-inl"><span>Proteins: top</span><select data-nw="top" aria-label="Number of proteins drawn, those with most ${esc(W.marks)} first">${[
-          ...new Set([100, 150, 200, 300, 500, OPT.top, UI.top]),
+          ...new Set([...TOP_CHOICES, OPT.top, UI.top]),
         ]
           .sort((a, b) => a - b)
           .map((v) => `<option value="${v}"${v === UI.top ? ' selected' : ''}>${int(v)}</option>`)

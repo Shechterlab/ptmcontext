@@ -100,12 +100,12 @@
   const mount = (list, parent, bar, word, pages) => {
     const me = list.find((s) => s.id === here),
       uid = bar ? 'site-switch-list-bar' : 'site-switch-list';
-    // the bar is short of room: it drops the words every site's name ends with ("Site Explorer"); the full name stays in the label and the menu
+    // the button drops the words every site's name ends with ("Site Explorer"); the full name stays in its label and the menu
     const words = list.map((s) => (s.label || '').split(' '));
     let cut = 0;
     while (words.every((w) => w.length > cut + 1 && w[w.length - 1 - cut] === words[0][words[0].length - 1 - cut]))
       cut++;
-    const shown = bar && cut && me?.label ? me.label.split(' ').slice(0, -cut).join(' ') : me?.label || '';
+    const shown = cut && me?.label ? me.label.split(' ').slice(0, -cut).join(' ') : me?.label || '';
     const wrap = document.createElement('div');
     wrap.className = bar ? 'site-switch in-bar' : 'site-switch';
     wrap.innerHTML =

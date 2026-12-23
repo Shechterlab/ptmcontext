@@ -7102,9 +7102,7 @@ html[data-density='compact'] .tbl th {
   .tabs a,
   .tab,
   .sel-chip,
-  .doi-badge,
-  .pn-opt,
-  .lk-chip
+  .pn-opt
 ) {
   column-gap: 0.35em;
 }
@@ -7737,19 +7735,6 @@ details.sc-vars[open] > summary {
   }
   .fr-n {
     font-size: 0.72rem;
-  }
-}
-/* the Sections grid and the question page's related toggle */
-.sc-grid:has(> .sc-tile) {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
-  gap: 0.6rem;
-} /* the classic site card has its own .sc-grid (above) */
-
-@media (max-width: 700px) {
-  .sc-grid:has(> .sc-tile) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.45rem;
   }
 }
 /* card download menu, card notes behind a disclosure */
@@ -11550,7 +11535,7 @@ button.ixp-chip[aria-pressed='true'] {
 }
 
 /* A wide screen, on every page but the Overview: one compact header row. The site name on the left, the four counts as small links
-   on the right (they keep their targets); the lede, the art and the lab and link menu are on the Overview and in the footer.
+   on the right (they keep their targets), then the site switcher; the lede, the art and the lab and link menu are on the Overview and in the footer.
    The search, the selection line and the tabs follow in the toolbar. website.header.compact: true still gives the 56 px band. */
 @media (min-width: 701px) {
   body.compact-phone:not(.slim) .hero {
@@ -11566,8 +11551,20 @@ button.ixp-chip[aria-pressed='true'] {
   body.compact-phone:not(.slim) .hero .lede,
   body.compact-phone:not(.slim) .hero-art,
   body.compact-phone:not(.slim) .hero-intro,
-  body.compact-phone:not(.slim) .brand-side {
+  body.compact-phone:not(.slim) .brand-side:not(:has(.brand-top)),
+  body.compact-phone:not(.slim) .brand-side > :not(.brand-top) {
     display: none;
+  }
+  /* the name, the counts and the switcher share the row */
+  body.compact-phone:not(.slim) .brand {
+    display: contents;
+  }
+  body.compact-phone:not(.slim) .brand > :first-child {
+    margin-right: auto;
+  }
+  body.compact-phone:not(.slim) .brand-side {
+    order: 1;
+    flex: none;
   }
   body.compact-phone:not(.slim) .brand h1 {
     font-size: 1.3rem;
@@ -11594,6 +11591,13 @@ button.ixp-chip[aria-pressed='true'] {
   }
   body.compact-phone:not(.slim) .stat b {
     font-size: 0.95rem;
+  }
+}
+
+/* short of room, the pages beside the explorers are in the switcher's menu only */
+@media (min-width: 701px) and (max-width: 1100px) {
+  body.compact-phone:not(.slim) .hero .brand-top .page-link {
+    display: none;
   }
 }
 

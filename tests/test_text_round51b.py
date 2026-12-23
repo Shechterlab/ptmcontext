@@ -72,9 +72,8 @@ console.log(JSON.stringify(K.few.html({{ title: 'T', sites: [site('a'), site('b'
     assert 'few-b-w' not in h
 
 
-def test_selected_sites_head_uses_the_matched_names():
+def test_the_page_head_does_not_repeat_the_selections_name():  # the bar above it names the selection
     src = _js('kit-interactions.js')
-    assert 'function selName()' in src
     assert 'K.sel.describe()}' not in src.split('function selLine(')[1].split('function ')[0]
 
 

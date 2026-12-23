@@ -48,7 +48,15 @@ const { chromium, devices } = require('playwright');
     out.push({ w, url: p.url() });
     await c.close();
   }
-  console.log(JSON.stringify({ out, errs }));
+  // a computer: the menu is in the full header of every page, not only the home page's
+  const p = await b.newPage({ viewport: { width: 1200, height: 800 } }), head = {};
+  for (const r of ['#overview', '#sites', '#method']) {
+    await p.goto(process.argv[2] + '/toy/index.html' + r);
+    await p.reload();
+    await p.waitForSelector('.site-switch-btn', { state: 'attached', timeout: 30000 });
+    head[r] = await p.locator('.hero .site-switch-btn').isVisible();
+  }
+  console.log(JSON.stringify({ out, errs, head }));
   await b.close();
 })();
 """
@@ -86,6 +94,7 @@ def test_the_open_site_menu_fits_the_phone_and_each_item_can_be_tapped(tmp_path)
     assert run.returncode == 0, run.stderr[-1500:]
     got = json.loads(run.stdout.strip().splitlines()[-1])
     assert got['errs'] == []
+    assert got['head'] == {'#overview': True, '#sites': True, '#method': True}
     menus = [o for o in got['out'] if 'inside' in o]
     assert menus
     for o in menus:

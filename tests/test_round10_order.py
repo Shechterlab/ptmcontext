@@ -111,9 +111,12 @@ def test_the_site_card_has_a_mutations_block_then_an_interactions_block():
 def test_the_mutations_page_leads_with_the_chart_then_one_compact_table():
     mu = (ROOT / 'ptmcontext/web/assets/kit-mutations.js').read_text()
     assert "answer = (c ? c.html : '') + sourceTable(lists) + (c ? c.forms : '')" in mu
-    body = mu[mu.index('const SRCROW') : mu.index('function chartCard')]
-    for name in ('TCGA tumors', 'DepMap cell lines', 'ClinVar (clinical variants)', 'gnomAD (population variants)'):
-        assert name in body
+    body = mu[mu.index('function sourceTable') : mu.index('function chartCard')]
+    names = ['TCGA tumors', 'DepMap cell lines', 'ClinVar (clinical variants)', 'gnomAD (population variants)']
+    for site in sorted((ROOT / 'sites').glob('*.yaml')):  # each source names its row, its question and its class
+        cfg = yaml.safe_load(site.read_text())
+        if (cfg.get('website') or {}).get('propensity'):
+            assert [s['row']['label'] for s in cfg['website']['propensity']['sources']] == names, site.name
     assert body.count('<th scope="col">') == 3 and 'Sites with q &lt; 0.05' in body and 'vs other' in body
     assert 'sourceTiles' not in mu and 'mu-src-0' not in mu and 'Per-site tests:' not in mu
     # the ranked tables follow the table; the bar and the chart come first in the ranked view

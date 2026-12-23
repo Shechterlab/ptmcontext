@@ -1651,7 +1651,7 @@ website:                  # the look and words of the website (ptmc web); layout
       title: Interaction evidence by protein
       columns:
         - {label: RNA crosslink, table: interactions, column: kind, values: [rna_crosslink, capri_xl_peptide]}
-        - {label: RNA-bound peptide or region, table: interactions, column: kind, values: [capri_adj_peptide, rbrid_residue]}
+        - {label: RNA-bound peptide or region, help: "CAPRI (ADJ) and RBR-ID", table: interactions, column: kind, values: [capri_adj_peptide, rbrid_residue]}
         - {label: DNA crosslink, table: interactions, column: kind, values: [dna_crosslink]}
         - {label: DNA-binding region, table: interactions, column: kind, values: [dna_binding_region]}
         - {label: Protein interface (PDB), table: interactions, column: kind, values: [pdb_protein, pdb_self]}
@@ -2190,10 +2190,10 @@ website:                  # the look and words of the website (ptmc web); layout
   propensity:
     residues: [S, T, Y]
     sources:
-      - {id: tcga, set_source: tcga_mc3, label: TCGA, long: "TCGA tumors (MC3)", kind: somatic, table: site_propensity_tcga_mc3, frequency_source: tcga_mc3, card: tcga, unit: [tumor, tumors]}
-      - {id: depmap, set_source: depmap_24q4, label: DepMap, long: "DepMap 24Q4 cell lines", kind: somatic, table: site_propensity_depmap_24q4, frequency_source: depmap_24q4, card: depmap, unit: [cell line, cell lines]}
-      - {id: clinvar, set_source: clinvar, label: ClinVar, long: "ClinVar variations", kind: germline, table: site_propensity_clinvar, card: clinvar, unit: [variant, variants]}
-      - {id: gnomad, set_source: gnomad_v4_1, label: gnomAD, long: "gnomAD v4.1 exomes", kind: germline, table: site_propensity_gnomad_v4_1, card: gnomad, unit: [variant, variants], lower_tail: true}
+      - {id: tcga, set_source: tcga_mc3, label: TCGA, long: "TCGA tumors (MC3)", kind: somatic, table: site_propensity_tcga_mc3, frequency_source: tcga_mc3, card: tcga, unit: [tumor, tumors], row: {label: TCGA tumors, analysis: cancer_change, category: tcga_tumours}}
+      - {id: depmap, set_source: depmap_24q4, label: DepMap, long: "DepMap 24Q4 cell lines", kind: somatic, table: site_propensity_depmap_24q4, frequency_source: depmap_24q4, card: depmap, unit: [cell line, cell lines], row: {label: DepMap cell lines, analysis: cancer_change, category: depmap_cell_lines}}
+      - {id: clinvar, set_source: clinvar, label: ClinVar, long: "ClinVar variations", kind: germline, table: site_propensity_clinvar, card: clinvar, unit: [variant, variants], row: {label: ClinVar (clinical variants), analysis: clinvar_plp, category: clinvar_plp}}
+      - {id: gnomad, set_source: gnomad_v4_1, label: gnomAD, long: "gnomAD v4.1 exomes", kind: germline, table: site_propensity_gnomad_v4_1, card: gnomad, unit: [variant, variants], row: {label: gnomAD (population variants), analysis: gnomad_variant, category: gnomad_variant}, lower_tail: true}
     frequency: site_frequency_by_group
     denominators: group_denominators
     burden: sample_burden
@@ -2205,6 +2205,7 @@ website:                  # the look and words of the website (ptmc web); layout
     site_sets: site_set_propensity
     controls: propensity_controls
     validation: propensity_validation
+    method: {coding_entries: 18717, hotspot_example: "TP53 R273, R248 and R175", controls: H3 oncohistone residues and recurrent cancer hotspots}   # the release's facts in the Methods text
   protein:                 # the protein page
     complex_names:         # complexes and families a writer name must never resolve to one protein (they link to a UniProt search)
       [AMPK, CK2, CK1, IKK, PKA, PKC, CaMKII, CDK, MAPK, ERK, PP2A, PP1]
@@ -2566,7 +2567,7 @@ website:                  # the look and words of the website (ptmc web); layout
         contacts.distance: {label: Closest (Å)}
         contacts.entry: {label: PDB, type: pdb}
       highlights:
-        - {share: {table: string, of: partner_accession, flag: partner_marked}, label: of their partners are phosphorylated (60% of human proteins), tag: Protein partners, section: ixs-partners, glyph: protein}
+        - {share: {table: string, of: partner_accession, flag: partner_marked}, label: "of their partners are phosphorylated ({marked_share} of human proteins)", tag: Protein partners, section: ixs-partners, glyph: protein}
         - {rows: [{analysis: pdb_interface, category: protein}], label: at protein interfaces in PDB structures, tag: Protein · experimental structures, section: ixs-pdb, glyph: protein}
         - {rows: [{analysis: predicted_interface, category: pdockq_0.23}, {analysis: predicted_interface, category: pdockq_0.5}], label: at predicted protein interfaces, tag: Protein · predicted models, section: ixs-predicted, glyph: protein}
         - {rows: [{analysis: intact, category: mutation_changes_interaction}, {analysis: intact, category: binding_region}, {analysis: intact, category: binding_region_disordered}], label: in IntAct binding regions or at mutations that change an interaction, tag: Curated · IntAct, section: ixs-intact, glyph: protein}
