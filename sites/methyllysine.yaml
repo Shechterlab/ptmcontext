@@ -1668,13 +1668,15 @@ website:                  # the look and words of the website (ptmc web); layout
         - {label: ClinVar pathogenic or likely pathogenic, analysis: clinvar_plp, classes: [clinvar_plp]}
         - {label: gnomAD, analysis: gnomad_variant, classes: [gnomad_variant]}
   figure_cites:            # the references a figure rests on, for its credit strip (the figure's file-name key: DOIs of the citation file); a figure not listed credits them all
+    interactions_by_protein: ["10.1093/nar/gkae1010", "10.1093/nar/gkac1077", "10.1093/nar/gkab988", "10.1093/nar/gky1114", "10.1038/s41594-022-00910-8", "10.1093/nar/gkae413", "10.1093/nar/gkab1006", "10.1038/nmeth.3092", "10.1016/j.cell.2018.11.004", "10.1038/s41594-020-0436-2", "10.1038/s41467-021-26317-5", "10.1038/s41467-019-10585-3", "10.1016/j.molcel.2023.06.012", "10.1016/j.molcel.2016.09.034", "10.1016/j.cell.2025.04.037"]   # UniProt, PDB, PDBe-KB, SIFTS; ProtVar and its models; IntAct; the crosslink and RNA-bound peptide studies
+    mutations_by_protein: ["10.1016/j.cels.2018.03.002", "10.1016/j.cell.2018.03.022", "10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7", "10.1093/nar/gkae1090", "10.1038/s41586-023-06045-0", "10.1093/nar/gkae1010"]   # TCGA, DepMap, ClinVar, gnomAD; UniProt
     clinvar: ["10.1093/nar/gkae1090", "10.1093/nar/gkae1010"]                       # ClinVar; UniProt (the residues)
     gnomad: ["10.1038/s41586-023-06045-0", "10.1093/nar/gkae1010"]                  # gnomAD; UniProt
     tcga_changes: ["10.1016/j.cels.2018.03.002", "10.1016/j.cell.2018.03.022", "10.1093/nar/gkae1010"]   # TCGA MC3 and its sample calls; UniProt
     depmap_changes: ["10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7", "10.1093/nar/gkae1010"]   # DepMap; UniProt
     disease_associations: ["10.1093/nar/gkae1010", "10.1093/nar/gkae1128", "10.1093/nar/gkz1021"]   # UniProt, Open Targets, DisGeNET
     clustering: []
-    proteins_at_interfaces: ["10.1093/nar/gkae1010", "10.1093/nar/gkac1077", "10.1093/nar/gkab988", "10.1093/nar/gky1114"]   # UniProt, RCSB PDB, PDBe-KB, SIFTS; AlphaFold-Multimer models served by ProtVar
+    proteins_at_interfaces: ["10.1093/nar/gkae1010", "10.1093/nar/gkac1077", "10.1093/nar/gkab988", "10.1093/nar/gky1114", "10.1038/s41594-022-00910-8", "10.1093/nar/gkae413"]   # UniProt, RCSB PDB, PDBe-KB, SIFTS; AlphaFold-Multimer models served by ProtVar
     rna_dna_contact: ["10.1093/nar/gkae1010", "10.1093/nar/gkae1082", "10.1093/nar/gkac1077"]   # UniProt (sequence), InterPro (domains), RCSB PDB (structures); the studies of its rows are added
     site_card: ["10.1093/nar/gkae1010"]                                            # UniProt: the sequence window; the rows add the references of the facts they show
     site_card_domains: ["10.1093/nar/gkae1082"]                                    # InterPro: the domains on the protein bar

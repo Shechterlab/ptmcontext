@@ -70,7 +70,7 @@
     if (!on(page)) return '';
     const T = rowsOf(page, table);
     if (!T) return `<section class="pcard byp"><h3>${esc(title(page))}</h3>${K.loading('Loading…')}</section>`;
-    const max = Math.max(1, ...T.rows.flatMap((r) => r.cells.map((v) => v || 0))), // one scale, so the shades of all columns compare
+    const max = Math.max(1, ...T.rows.map((r) => r.sites)), // one scale for all columns: every cell counts sites
       total = T.rows.length,
       shown = total <= SHOW || isAll() ? T.rows : T.rows.slice(0, FIRST),
       cap1 = (s) => s.replace(/^./, (c) => c.toUpperCase());
@@ -120,7 +120,8 @@
           ...T.cols.map((c, j) => ({ key: `c${j}`, label: c.label, n: r.cells[j] || 0 })),
         ],
       })),
-      `Number of selected ${W.marks}.${rows.length < T.rows.length ? ` The ${FIGMAX} proteins with most of ${int(T.rows.length)}.` : ''}`
+      `Number of selected ${W.marks}.${rows.length < T.rows.length ? ` The ${FIGMAX} proteins with most of ${int(T.rows.length)}.` : ''}`,
+      { oneScale: true, dois: K.figDois?.(`${page}_by_protein`) }
     );
   }
   function tsv(page) {

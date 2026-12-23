@@ -34,7 +34,7 @@ def test_reset_and_fit_bring_the_figure_clear_of_the_sticky_bars():
 def test_zoom_controls_are_on_the_figure_and_not_under_more_options():
     assert 'class="nw-zoom"' in NET and 'aria-label="Zoom in"' in NET and 'aria-label="Zoom out"' in NET
     assert 'nw-zb' not in NET and 'nw-zb' not in CSS
-    extra = NET[NET.index('// the size of names and the download') : NET.index('stringLink() +')]
+    extra = NET[NET.index('// the size of names and what the download frames') : NET.index('stringLink();')]
     assert 'data-nw-zoom' not in extra and 'data-nw-fitpin' not in extra
     # the figure's own pan starts on empty space only, never on the buttons
     assert "e.target.closest('.nw-zoom')" in NET

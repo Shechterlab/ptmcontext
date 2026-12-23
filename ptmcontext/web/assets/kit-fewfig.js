@@ -70,7 +70,8 @@
       c = x.map((v) => Math.round(255 + (v - 255) * u));
     return { fill: `rgb(${c})`, dark: 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] < 140 };
   };
-  function figure(title, sites, note) {
+  // oneScale: one shading scale for all columns, as they count the same thing; dois: the references of the credit strip
+  function figure(title, sites, note, { oneScale = false, dois } = {}) {
     const { cols, rows } = grid(sites),
       PAL = K.PAL,
       lab = rows.map((r) => r.label),
@@ -89,6 +90,7 @@
           Math.max(1, ...rows.map((r) => (typeof r.cells[c.key] === 'number' ? r.cells[c.key] : 0))),
         ])
       ),
+      top = Math.max(...Object.values(max)),
       p = [];
     cols.forEach((c, i) =>
       heads[i].forEach((t, k) =>
@@ -113,7 +115,7 @@
               : `<circle cx="${cx}" cy="${y + RH / 2}" r="4" fill="${K.accent()}"/>`
           );
         else if (typeof v === 'number' && v > 0) {
-          const s = shade(v / max[c.key]);
+          const s = shade(v / (oneScale ? top : max[c.key]));
           p.push(
             `<rect x="${cx - CW / 2 + 3}" y="${y + 2}" width="${CW - 6}" height="${RH - 4}" rx="2" fill="${s.fill}"/>`,
             `<text x="${cx}" y="${y + RH / 2 + 3.5}" font-size="${SZ}" text-anchor="middle" fill="${s.dark ? '#ffffff' : PAL.ink}">${esc(int(v))}</text>`
@@ -136,7 +138,7 @@
         .map((t, i) => `<rect x="${PAD + i * 16}" y="2" width="14" height="10" rx="2" fill="${shade(t).fill}"/>`)
         .join('');
       kx = PAD + 5 * 16 + 4;
-      keyText('count, per column');
+      keyText(oneScale ? 'count' : 'count, per column');
     }
     // the dot and the ring of a column of words (the evidence class), each with its word
     cols.forEach((c) =>
@@ -159,6 +161,7 @@
       keySvg,
       keyH,
       note: note || '',
+      ...(dois ? { dois } : {}),
       extra: { figure_kind: 'evidence_grid', rows_drawn: rows.length },
     });
   }

@@ -2566,9 +2566,7 @@
               ? `<b>${range(more)}</b> more often`
               : less.length
                 ? `<b>${range(less)}</b>: less often`
-                : rs.some((r) => r.q != null)
-                  ? 'No difference (q > 0.05)'
-                  : 'Not tested'
+                : 'No difference (q > 0.05)'
           }${
             rs.length > 1 && (more.length || less.length)
               ? ` <span class="muted">· ` +
@@ -2848,16 +2846,18 @@
   }
   function highlightsHtml(pg) {
     // a selection under the test minimums ran no test: its tests' tiles are left out (the answer line says why)
-    // and so is a tile none of whose tests could be run on the selection
-    const hls = pg.highlights.filter(
-      (h) =>
-        !(
-          h.rows?.length &&
-          selOn() &&
-          ready() &&
-          (!testable() || rowsFor(h.rows, 'mantel_haenszel').every((x) => shown(x)?.q == null))
-        )
-    );
+    const hls = pg.highlights
+      .filter((h) => !(h.rows?.length && selOn() && ready() && !testable()))
+      // and so is a tile none of whose tests could be run on the selection
+      .filter(
+        (h) =>
+          !(
+            h.rows?.length &&
+            selOn() &&
+            ready() &&
+            rowsFor(h.rows, 'mantel_haenszel').every((x) => shown(x)?.q == null)
+          )
+      );
     if (!hls.length) return '';
     return `<div class="ix-hls">${hls
       .map((h) => {

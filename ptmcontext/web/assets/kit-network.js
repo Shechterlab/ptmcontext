@@ -1286,7 +1286,7 @@
       main = phone ? [] : CONTROL_ORDER.filter((id) => want.has(id) && !LESS_USED.has(id)),
       rest = CONTROL_ORDER.filter((id) => !main.includes(id));
     const html = (ids) => ids.map((id) => built[id]()).join('');
-    // the size of names and the download: under "More options" with the other less-used controls (zoom is on the figure)
+    // the size of names and what the download frames: under "More options" with the other less-used controls (zoom is on the figure)
     const extra =
       (UI.mode === 'network'
         ? sel(

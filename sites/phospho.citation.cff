@@ -477,6 +477,24 @@ references:   # the data sources: cited with every export
     end: D489
     year: 2019
     doi: "10.1093/nar/gky1114"
+  - type: article   # predicted interfaces
+    authors: [{family-names: Stephenson, given-names: J}, {family-names: Totoo, given-names: P}, {family-names: Burke, given-names: DF}, {name: "et al."}]
+    title: "ProtVar: mapping and contextualizing human missense variation"
+    journal: "Nucleic Acids Res"
+    volume: 52
+    start: W140
+    end: W147
+    year: 2024
+    doi: "10.1093/nar/gkae413"
+  - type: article   # AlphaFold-Multimer models served by ProtVar
+    authors: [{family-names: Burke, given-names: DF}, {family-names: Bryant, given-names: P}, {family-names: Barrio-Hernandez, given-names: I}, {name: "et al."}]
+    title: "Towards a structurally resolved human protein interaction network"
+    journal: "Nat Struct Mol Biol"
+    volume: 30
+    start: 216
+    end: 225
+    year: 2023
+    doi: "10.1038/s41594-022-00910-8"
   - type: preprint   # bioRxiv; the pepR-MS compendium (RNA-crosslinked residues); CC BY-NC
     authors: [{family-names: Sha, given-names: S}, {family-names: Kuster, given-names: B}, {family-names: Trendel, given-names: J}]
     title: "Peptide-RNA photocrosslinks with tunable RNA chain map RNA interfaces proteome-wide"

@@ -17,7 +17,7 @@
 (window.PTMC_MODULES ||= []).push((K) => {
   'use strict';
   const { D, W, S, esc, int } = K;
-  const EXSITE = (K.D.site.examples || []).find((e) => /^\S+ [A-Z]\d+$/.test(e)) || 'GENE 123'; // the example in the boxes that take a site
+  const EXSITE = (K.D.site?.examples || []).find((e) => /^\S+ [A-Z]\d+$/.test(e)) || 'GENE 123'; // the example in the boxes that take a site
   const PR = D.propensity;
   if (!PR || !PR.wf || !K.prop) return;
   // the sources with a waterfall: those with samples by group, and the germline source whose variants are summed (data/gn.json)

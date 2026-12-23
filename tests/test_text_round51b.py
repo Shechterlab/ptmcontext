@@ -75,7 +75,7 @@ console.log(JSON.stringify(K.few.html({{ title: 'T', sites: [site('a'), site('b'
 def test_selected_sites_head_uses_the_matched_names():
     src = _js('kit-interactions.js')
     assert 'function selName()' in src
-    assert 'K.sel.describe()}' not in src.split('function selLine()')[1].split('function ')[0]
+    assert 'K.sel.describe()}' not in src.split('function selLine(')[1].split('function ')[0]
 
 
 def test_counts_of_one_are_singular():
