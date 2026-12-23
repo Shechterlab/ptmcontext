@@ -20,6 +20,7 @@ from pathlib import Path
 import pandas as pd
 
 from ..site import count_row_id
+from ..statistics import set_background
 
 
 def _median(values: list[float]):
@@ -200,7 +201,7 @@ def tested_rows(site: dict, folder: Path, aid: str) -> dict | None:
     return {
         'id': aid,
         'title': spec.get('title', aid),
-        'background': spec.get('background', ''),
+        'background': set_background(spec.get('background', '')),
         'rows': sorted(rows, key=lambda x: (x['q'] is None, x['q'] or 0, x['label'])),
     }
 

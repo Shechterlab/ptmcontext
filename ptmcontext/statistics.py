@@ -8,6 +8,7 @@ integers without decimals, numbers in up to 6 significant digits, empty for miss
 from __future__ import annotations
 
 import math
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -71,3 +72,9 @@ def write(rows: pd.DataFrame, path: str | Path) -> None:
 
 def read(path: str | Path) -> pd.DataFrame:
     return pd.read_csv(path, sep='\t', dtype=str, keep_default_na=False)
+
+
+def set_background(text: str) -> str:
+    """The background of a one-sided set test in the pages' words. Its counts are of all proteins, the marked ones included, while
+    `background:` in a site file (and the release's statistics) names the other proteins, which the test within strata uses."""
+    return re.sub(r'^(the )?other ', 'all ', text or '')

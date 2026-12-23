@@ -15,6 +15,8 @@ import html
 import json
 from pathlib import Path
 
+from ..statistics import set_background
+
 PADJ, MIN_EFFECT = 0.05, 1.1  # the explorers' reading: q at most 0.05 and a fold of at least 1.1 either way (kit.js)
 FOLD_METHODS = ('fisher', 'mantel_haenszel', 'study')  # a residue row's fold is read from these rows' counts
 BIG = 1e300  # an infinite odds ratio (every set member marked), as the explorers write it
@@ -146,7 +148,9 @@ def read_rows(path: Path) -> dict:
                 'hi': _num(r['odds_ratio_ci_high']),
                 'p': _num(r['p']),
                 'q': _num(r['q']),
-                'background': r.get('background', ''),
+                'background': set_background(r.get('background', ''))
+                if r['method'] == 'enricher'
+                else r.get('background', ''),
             }
     return out
 

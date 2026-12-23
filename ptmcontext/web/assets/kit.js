@@ -3852,7 +3852,7 @@
     const ranked = rs.filter((r) => rankable(r) && !EXCL.test(r.label)),
       top = best(ranked.length ? ranked : rs);
     const nSig = rs.filter((r) => r.q != null && r.q <= PADJ && r.eff > 1).length,
-      what = String(a.describe || 'proteins of the universe').replace(/^other /, '');
+      what = String(a.describe || 'proteins of the universe').replace(/^(other|all) /, '');
     return (
       `<p class="note ix-ceiling">Maximum possible fold <b>${fxn(cap)}×</b> (${pcS(marked / total)} of ${esc(what)} are ${esc(W.marked)}). ` +
       `Highest: ${esc(top.label)}, ${fxn(top.eff)}×; ${int(nSig)} of ${int(rs.length)} sets > 1× (q ≤ ${PADJ}).</p>`

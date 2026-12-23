@@ -438,7 +438,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       unclassified: No PANTHER protein class
     universe: snapshot
     whole_universe: true
-    background: all reviewed human proteins
+    background: other reviewed human proteins
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
   - id: panther_class
     new: true
@@ -456,7 +456,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       unclassified: No PANTHER protein class
     universe: snapshot
     whole_universe: true
-    background: all reviewed human proteins
+    background: other reviewed human proteins
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
   - id: panther_subclass
     new: true
@@ -474,7 +474,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     universe: snapshot
     whole_universe: true
     min_size: 10
-    background: all reviewed human proteins
+    background: other reviewed human proteins
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
   - id: reactome_top_level
     new: true
@@ -485,7 +485,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     section: Protein classes and pathways
     sets: {input: reactome, set: pathway_id, protein: canonical_UniProtAC}
     names: {input: reactome_names, set: pathway_id, name: name, include: [{column: depth, equals: "0"}]}
-    background: all reviewed human proteins with at least one Reactome 97 pathway
+    background: other reviewed human proteins with at least one Reactome 97 pathway
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
   - id: reactome_pathway
     new: true
@@ -498,7 +498,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     names: {input: reactome_names, set: pathway_id, name: name}
     min_size: 10
     max_size: 500
-    background: all reviewed human proteins with at least one Reactome 97 pathway
+    background: other reviewed human proteins with at least one Reactome 97 pathway
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
   # Biomolecular condensates (scripts/12_condensate_enrichment.py): CD-CODE's membership (export v2.2), kept for human
   # proteins (its protein table) in human condensates that are not synthetic (its condensate table); a member named by
@@ -530,7 +530,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     whole_universe: true
     min_size: 5
     order: [{by: fold_enrichment, descending: true}, {by: a, descending: true}]
-    background: all reviewed human proteins
+    background: other reviewed human proteins
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
     scores: {input: cdcode_members, set: condensate_uid, protein: uniprot_accession, value: confidence_score, label: Membership confidence (CD-CODE),
              help: "CD-CODE's 0-5 confidence that the protein belongs to the condensate (CD-CODE 2.3)", levels: [2, 3, 4, 5], max: 5}
@@ -638,7 +638,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       families: {rules: sites/data/methylarginine_cell_regions.yaml}
     whole_universe: true
     min_size: 5
-    background: "the other proteins the Human Cell Map localizes (HEK293 BioID, NMF compartments). A region is the Human Cell Map compartments it holds (scripts/cell_maps.py, REGION_OF)"
+    background: "the other proteins the Human Cell Map localises (HEK293 BioID, NMF compartments). A region is the Human Cell Map compartments it holds (scripts/cell_maps.py, REGION_OF)"
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
   - id: cell_region_organelle_ip
     new: true
@@ -667,7 +667,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     sets: {input: hcm, set: nmf_compartment, protein: canonical_UniProtAC}
     whole_universe: true
     min_size: 5
-    background: the other proteins the Human Cell Map localizes (HEK293 BioID, NMF compartments)
+    background: the other proteins the Human Cell Map localises (HEK293 BioID, NMF compartments)
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
   - id: cell_hcm_domain
     new: true
@@ -836,7 +836,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
         - {set: few_or_none}
     whole_universe: true
     order: [{categories: [common_essential, most_lines, some_lines, few_or_none]}]
-    background: all reviewed human proteins whose gene DepMap 24Q4 screened (CRISPR, Chronos)
+    background: other reviewed human proteins whose gene DepMap 24Q4 screened (CRISPR, Chronos)
     labels: {common_essential: Commonly essential, most_lines: "Most lines (≥ 50%)", some_lines: "Some lines (5–50%)", few_or_none: "Few or none (< 5%)"}
     help:
       common_essential: "DepMap 24Q4 calls the gene commonly essential (CRISPRInferredCommonEssentials: it ranks among the strongest dependencies of at least 90% of lines)"
@@ -1038,31 +1038,31 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       - set: rna_xl
         name: RNA-crosslinked residue (pepR-MS compendium)
         units: rna_crosslinks
-        background: all reviewed human proteins
+        background: other reviewed human proteins
       - set: rna_capri
         name: Peptide next to an RNA crosslink (CAPRI)
         units:
         - capri_measured_adjacent
         - capri_adj
         universe_units: capri_measured
-        background: all reviewed human proteins the experiment measured
+        background: other reviewed human proteins the experiment measured
       - set: rna_rbrid
         name: RNA-contact peptide (RBR-ID)
         units: rbrid_residues
         universe_units: rbrid_quantified
-        background: all reviewed human proteins the experiment measured
+        background: other reviewed human proteins the experiment measured
       - set: dna_xl
         name: DNA-crosslinked residue or peptide (Trendel 2025)
         units:
         - dna_crosslink_candidates
         - dna_crosslinked_peptides
-        background: all reviewed human proteins
+        background: other reviewed human proteins
       - set: dna_interactome
         name: DNA interactome protein (Trendel 2025)
         table:
           input: dna_interactome
           protein: uniprot_accession
-        background: all reviewed human proteins
+        background: other reviewed human proteins
     universe: snapshot
     whole_universe: true
     abundance:
@@ -1490,7 +1490,7 @@ website:                  # the look and words of the website (ptmc web); layout
     - {label: Publications, url: "https://www.shechterlab.org/publications/"}
   examples: [TP53, "AKT1 MAPK1 EGFR", "motif:[ST]P", "TP53 S15", "AKT1 S473"]   # the first three are the chips under the search box
   placeholders: {highlight: "TP53 S15, AKT1 S473, EGFR Y1068", partners: "AKT1, CDK1, YWHAZ", motif: "SPXK, RXXS, DSGXXS", motif_either: "SP,TP"}
-  default_background: all reviewed human proteins   # examples inside the Highlight and partner boxes
+  default_background: other reviewed human proteins   # examples inside the Highlight and partner boxes
   start:                   # the Overview's start panel for a first visit, and the Help page's starts (kit-help.js)
     protein: TP53
     text: "Each tile compares the phosphosites with the other serines, threonines and tyrosines of the same proteins. Search a protein or gene list to test your own selection."

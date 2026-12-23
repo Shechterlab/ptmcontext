@@ -424,7 +424,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       unclassified: No PANTHER protein class
     universe: snapshot
     whole_universe: true
-    background: all reviewed human proteins
+    background: other reviewed human proteins
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
   - id: panther_class
     test: protein_sets
@@ -441,7 +441,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       unclassified: No PANTHER protein class
     universe: snapshot
     whole_universe: true
-    background: all reviewed human proteins
+    background: other reviewed human proteins
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
   - id: panther_subclass
     test: protein_sets
@@ -458,7 +458,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     universe: snapshot
     whole_universe: true
     min_size: 10
-    background: all reviewed human proteins
+    background: other reviewed human proteins
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
   # Disease families (scripts/14_disease_enrichment.py): DisGeNET terms (as DOSE 4.4.0 ships them) gathered into
   # families by name (the release's rules, sites/data/methylarginine_disease_families.yaml); the sets are Entrez genes,
@@ -583,7 +583,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     whole_universe: true
     min_size: 5
     order: [{by: fold_enrichment, descending: true}, {by: a, descending: true}]
-    background: all reviewed human proteins
+    background: other reviewed human proteins
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
     scores: {input: cdcode_members, set: condensate_uid, protein: uniprot_accession, value: confidence_score, label: Membership confidence (CD-CODE),
              help: "CD-CODE's 0-5 confidence that the protein belongs to the condensate (CD-CODE 2.3)", levels: [2, 3, 4, 5], max: 5}
@@ -674,19 +674,19 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     order: as_listed
     sets:
       each:
-        - {set: rna_xl, name: RNA-crosslinked residue (pepR-MS compendium), units: rna_crosslinks, background: all reviewed human proteins}
+        - {set: rna_xl, name: RNA-crosslinked residue (pepR-MS compendium), units: rna_crosslinks, background: other reviewed human proteins}
         - {set: rna_rbdmap, name: RNA-bound fragment (RBDmap), units: [rbdmap_measured_bound, rbdmap_fragments], universe_units: rbdmap_measured,
-           background: all reviewed human proteins the experiment measured}
+           background: other reviewed human proteins the experiment measured}
         - {set: rna_capri, name: Peptide next to an RNA crosslink (CAPRI), units: [capri_measured_adjacent, capri_adj], universe_units: capri_measured,
-           background: all reviewed human proteins the experiment measured}
+           background: other reviewed human proteins the experiment measured}
         - {set: rna_pclap, name: RNA-bound fragment (pCLAP), units: pclap_peptides, universe_units: [pclap_measured, pclap_peptides],
-           background: all reviewed human proteins the experiment measured}
+           background: other reviewed human proteins the experiment measured}
         - {set: rna_rbrid, name: RNA-contact peptide (RBR-ID), units: rbrid_residues, universe_units: rbrid_quantified,
-           background: all reviewed human proteins the experiment measured}
+           background: other reviewed human proteins the experiment measured}
         - {set: dna_xl, name: DNA-crosslinked residue or peptide (Trendel 2025), units: [dna_crosslink_candidates, dna_crosslinked_peptides],
-           background: all reviewed human proteins}
+           background: other reviewed human proteins}
         - {set: dna_interactome, name: DNA interactome protein (Trendel 2025), table: {input: dna_interactome, protein: uniprot_accession},
-           background: all reviewed human proteins}
+           background: other reviewed human proteins}
     universe: snapshot
     whole_universe: true
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
@@ -698,7 +698,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     section: Protein classes and pathways
     sets: {input: reactome, set: pathway_id, protein: canonical_UniProtAC}
     names: {input: reactome_names, set: pathway_id, name: name, include: [{column: depth, equals: "0"}]}
-    background: all reviewed human proteins with at least one Reactome 97 pathway
+    background: other reviewed human proteins with at least one Reactome 97 pathway
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
   - id: reactome_pathway
     test: protein_sets
@@ -710,7 +710,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     names: {input: reactome_names, set: pathway_id, name: name}
     min_size: 10
     max_size: 500
-    background: all reviewed human proteins with at least one Reactome 97 pathway
+    background: other reviewed human proteins with at least one Reactome 97 pathway
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
   - id: hpa_location
     test: protein_sets
@@ -755,7 +755,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       families: {rules: sites/data/methylarginine_cell_regions.yaml}
     whole_universe: true
     min_size: 5
-    background: "the other proteins the Human Cell Map localizes (HEK293 BioID, NMF compartments). A region is the Human Cell Map compartments it holds (scripts/cell_maps.py, REGION_OF)"
+    background: "the other proteins the Human Cell Map localises (HEK293 BioID, NMF compartments). A region is the Human Cell Map compartments it holds (scripts/cell_maps.py, REGION_OF)"
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
   - id: cell_region_organelle_ip
     test: protein_sets
@@ -782,7 +782,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     sets: {input: hcm, set: nmf_compartment, protein: canonical_UniProtAC}
     whole_universe: true
     min_size: 5
-    background: the other proteins the Human Cell Map localizes (HEK293 BioID, NMF compartments)
+    background: the other proteins the Human Cell Map localises (HEK293 BioID, NMF compartments)
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
   - id: cell_hcm_domain
     test: protein_sets
@@ -890,7 +890,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
         - {set: few_or_none}
     whole_universe: true
     order: [{categories: [common_essential, most_lines, some_lines, few_or_none]}]
-    background: all reviewed human proteins whose gene DepMap 24Q4 screened (CRISPR, Chronos)
+    background: other reviewed human proteins whose gene DepMap 24Q4 screened (CRISPR, Chronos)
     labels: {common_essential: Commonly essential, most_lines: "Most lines (≥ 50%)", some_lines: "Some lines (5–50%)", few_or_none: "Few or none (< 5%)"}
     help:
       common_essential: "DepMap 24Q4 calls the gene commonly essential (CRISPRInferredCommonEssentials: it ranks among the strongest dependencies of at least 90% of lines)"
@@ -1180,17 +1180,17 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     candidates_from: marks_and_left_out    # the proteins of left-out sites count too, as the release counts them
     tests:
       - {category: any_within_4a, inside: {role: na_any, where: [{column: class, at_most: 4}]}, covered_by: na_any, label: "RNA or DNA within 4 Å",
-         background: other arginines of the same proteins modeled in a PDB entry with RNA or DNA}
+         background: other arginines of the same proteins modelled in a PDB entry with RNA or DNA}
       - {category: any_within_8a, inside: {role: na_any, where: [{column: class, at_most: 8}]}, covered_by: na_any, label: "RNA or DNA within 8 Å",
-         background: other arginines of the same proteins modeled in a PDB entry with RNA or DNA}
+         background: other arginines of the same proteins modelled in a PDB entry with RNA or DNA}
       - {category: dna_within_4a, inside: {role: na_dna, where: [{column: class, at_most: 4}]}, covered_by: na_dna, label: "DNA within 4 Å",
-         background: other arginines of the same proteins modeled in a PDB entry with DNA}
+         background: other arginines of the same proteins modelled in a PDB entry with DNA}
       - {category: dna_within_8a, inside: {role: na_dna, where: [{column: class, at_most: 8}]}, covered_by: na_dna, label: "DNA within 8 Å",
-         background: other arginines of the same proteins modeled in a PDB entry with DNA}
+         background: other arginines of the same proteins modelled in a PDB entry with DNA}
       - {category: rna_within_4a, inside: {role: na_rna, where: [{column: class, at_most: 4}]}, covered_by: na_rna, label: "RNA within 4 Å",
-         background: other arginines of the same proteins modeled in a PDB entry with RNA}
+         background: other arginines of the same proteins modelled in a PDB entry with RNA}
       - {category: rna_within_8a, inside: {role: na_rna, where: [{column: class, at_most: 8}]}, covered_by: na_rna, label: "RNA within 8 Å",
-         background: other arginines of the same proteins modeled in a PDB entry with RNA}
+         background: other arginines of the same proteins modelled in a PDB entry with RNA}
   - id: intact
     title: IntAct binding regions and mutations
     question: "Are methylarginines where IntAct maps interactions?"
@@ -1500,7 +1500,7 @@ website:                  # the look and words of the website (ptmc web); layout
     - {label: Publications, url: "https://www.shechterlab.org/publications/"}
   examples: [FUS, TAF15 EWSR1 FUS, "disease:als", FUS R216, "motif:RGG"]   # the first three are the chips under the search box
   placeholders: {highlight: "FUS, TDP-43, HNRNPA1 R218", partners: "PRMT5, SMN1", motif: "GXRG, [RK]XR, PRPR", motif_either: "RGG,GAR"}
-  default_background: all reviewed human proteins   # examples inside the Highlight and partner boxes
+  default_background: other reviewed human proteins   # examples inside the Highlight and partner boxes
   front:                   # the front block (CONTRACTS.md, 'The front block'): short names, row labels, pathways
     mode: classic
     rows: 5
