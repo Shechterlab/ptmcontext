@@ -808,7 +808,11 @@
         ? `<div id="t-cite"><p class="muted small"><button class="btn small" type="button" data-sites-all>Load every ${esc(W.mark)} to cite them</button></p></div>`
         : K.tables.citeBox(
             counted,
-            K.sel.active() ? `these ${int(total)} ${total === 1 ? W.mark : W.marks}` : `the ${W.marks} of this site`
+            K.sel.active()
+              ? total === 1
+                ? `this ${W.mark}`
+                : `these ${int(total)} ${W.marks}`
+              : `the ${W.marks} of this site`
           ))
     );
   }

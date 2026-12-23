@@ -89,11 +89,12 @@
   // no other protein's old or alternative symbol answers to it, and no near symbol is suggested for it
   const ABSENT = new Set((D.absent_genes || []).map((g) => String(g).toUpperCase()));
   // a name: the protein(s) it names, and whether by another name than the gene, accession or entry name
+  const LINK_WORD = /^(a|an|and|as|at|by|for|in|is|of|on|or|the|to|with)$/; // in lower case, never another name of a gene (OF is BRIP1's)
   const lookup = (t) => {
     const ex = protOf(t);
     if (ex) return { ps: ex, via: false };
     const u = String(t).toUpperCase();
-    if (ABSENT.has(u)) return null;
+    if (ABSENT.has(u) || LINK_WORD.test(t)) return null;
     const al = byAlias[u] || (norm(u).length >= 3 ? byNorm[norm(u)] : null);
     return al ? { ps: al, via: true } : null;
   };
@@ -1241,7 +1242,7 @@
   //   study            within studies: Mantel–Haenszel over the marks reported by exactly the same sources (the
   //                    attribute website.compare.stratify names), so a difference is not which studies report them
   // Protein sets: the selection's proteins against the other marked proteins of the background (hypergeometric), or
-  // against the other selection's (Fisher). BH within each question and test.
+  // against the other selection's (Fisher). BH over the tests of all questions together.
   const MIN_SIDE = 10;
   const STUDY = (() => {
     const c = D.compare?.stratify;

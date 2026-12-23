@@ -2397,8 +2397,8 @@
     return (
       K.preamble(
         `${C.title || 'Where in the cell'}: ${L.key === 'region' ? 'regions' : 'compartments'} against maps`,
-        `${who(scoped)} in each map, against ${alike}${
-          allStrat && scoped ? ' (Mantel–Haenszel odds ratio over the abundance strata, BH within each map)' : ''
+        `${who(scoped)} in each map, against ${scoped ? 'all the proteins the map places' : alike}${
+          scoped ? ' (one-sided hypergeometric test, BH within each map)' : ''
         }; members: ${here}`
       ) +
       head +
@@ -2643,11 +2643,10 @@
   const testWords = (view = pctOn() ? 'percent' : 'fold') =>
     view === 'percent'
       ? `A protein counts as having a ${W.mark} when it has at least one. Each map's proteins are the reviewed proteins it places; a part takes the median of the maps that have it. This view makes no test.`
-      : (allStrat && scopedNow()
-          ? `In each map, the fold: the share of ${who(scopedNow())} placed in the part over the share of all the ` +
-            `proteins the map places; tested against ${alike} (Mantel–Haenszel across the abundance strata, ` +
-            `continuity-corrected Cochran–Mantel–Haenszel test, Benjamini–Hochberg within the map), colored at q ≤ ${PADJ} ` +
-            `and at least 1.1×.`
+      : (scopedNow()
+          ? `In each map, the fold: the share of ${who(true)} placed in the part over the share of all the proteins the map ` +
+            `places (one-sided hypergeometric test, Benjamini–Hochberg within the map; not adjusted for protein abundance), ` +
+            `colored at q ≤ ${PADJ} and at least 1.1×.${allStrat ? ' The odds ratio within abundance deciles (Mantel–Haenszel) is given beside it as an estimate.' : ''}`
           : `In each map, the fold against the other proteins the map places (one-sided hypergeometric test, ` +
             `Benjamini–Hochberg within the map; not adjusted for protein abundance), colored at q ≤ ${PADJ} and at least 1.1×.`) +
         ` A map with fewer than ${READ.min_group} ${W.marked} or other proteins in a part is not colored there. A part takes ` +

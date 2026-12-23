@@ -26,6 +26,11 @@
   - Overview: a card with no significant row says so ("No row reaches q ≤ 0.05") in place of "None ≥ 1.1×".
   - The RNA-bound peptide or region column of methylarginine counts RBDmap and pCLAP too, and a protein whose sites were not measured has a dash in the figure, as on the page.
   - Mutations: Download is at the right of each heading, and the boxes that take a site show an example from the explorer.
+  - Search: a pathway, term or disease typed in full and entered selects it ("Metabolism of RNA"); "of", "and", "in" and similar words are no longer read as other names of genes.
+  - An empty result says the same on every tab, with the filters and words that can be removed.
+  - A gene named by more than one protein (H3, H2A) has its accession beside it.
+  - Phone: Filters, the count and Clear all stay in view.
+- Sites table, phosphorylation, methyllysine and lysine: the RNA/DNA column has short names, and the sequence column shows sequence motifs only; the other evidence is in the filters and on the site card.
 - Header: the PTM menu is in the full header of every page, not only the Overview's and the small header.
 - The share of human proteins with a site, the counts and release links in Methods, and the mutation sources' names are computed or read from the site file, not written in the code.
 - Citations: the phosphorylation, methyllysine and lysine explorers now also cite ProtVar and the AlphaFold-Multimer models behind their predicted interfaces.
@@ -33,6 +38,9 @@
 - Downloads: "Proteins at the sites" is one row per site and record, with the partner's name, accession, species and class, the method, the source and its ID, and the paper. Protein partners, complexes, predicted complexes, PDB entries, interfaces, other modifications, protein classes, disease associations, cell maps and inhibitor and knockout tables also hold every row with its identifiers and numbers.
 - Downloads: the files of the Interactions page are named by their table's title, and "Show all rows" saves all rows.
 - Mutations on a protein page: a source with no change at the residues counted has no empty chart with a Download that gives nothing.
+- Downloads: each group of "Proteins that write or bind" and similar tables saves its own rows; "Sites with no change" says which sites it lists; the Conservation file has the gene and accession; PubMed IDs are in one column, not two.
+- Statistics, descriptions only (no value changed): the q values of a selection compared with the other sites are over the tests of all questions together, not within each question; the cell map of a selection names its one-sided hypergeometric test; the background of the protein-set tests is all reviewed human proteins, not the others; the Mutations summary gives the odds ratio beside the fold; "not significant" in place of "no difference"; a q just under 0.05 reads "< 0.05".
+- Citations: the Gene Ontology papers are in every explorer's citation file, and the by-protein interaction figure cites the pepR-MS compendium.
 - Localization: the color key takes two lines.
 - Wording: plain headings for bound RNAs, evidence overlap, adjusted factors and clustering.
 - Localization: the pictures of the cell and nucleus come first, before the table of regions.

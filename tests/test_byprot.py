@@ -36,6 +36,7 @@ const K = {{ esc, int: String, W: {{ mark: 'site', marks: 'sites' }}, S: {{ view
   link: (v, a) => `#${{v}}/${{a}}`, loading: t => t, tsvTail: () => ['v1'], tsvCell: String, preamble: (t, w) => `# ${{t}}\\n# ${{w}}\\n`, clicks: [],
   fewfig: {{ shade: () => ({{ fill: '#fff', dark: false }}), figure: (t, rows, note) => ({{ t, rows, note }}) }}, exp: {{ menu: () => '<menu>' }} }};
 let saved = null;
+K.protName = i => K.D.proteins[i][1] || K.D.proteins[i][0];
 K.PAL = {{ ink: '#111', bg: '#fff' }};
 K.exportFigure = (_k, make, name, _b, tsv) => (saved = {{ fig: make(), name, tsv: tsv() }});
 eval(require('fs').readFileSync({json.dumps(str(ASSETS / 'kit-byprot.js'))}, 'utf8')); window.PTMC_MODULES.forEach(m => m(K));

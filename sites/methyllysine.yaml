@@ -260,7 +260,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
         - {set: non_histone}
     universe: snapshot
     whole_universe: true
-    background: other reviewed human proteins
+    background: all reviewed human proteins
     order: [{categories: [histone, non_histone]}]
     labels: {histone: Histones, non_histone: Other proteins}
     help:
@@ -298,7 +298,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       unclassified: No PANTHER protein class
     universe: snapshot
     whole_universe: true
-    background: other reviewed human proteins
+    background: all reviewed human proteins
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
   - id: panther_class
     new: true
@@ -316,7 +316,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       unclassified: No PANTHER protein class
     universe: snapshot
     whole_universe: true
-    background: other reviewed human proteins
+    background: all reviewed human proteins
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
   - id: panther_subclass
     new: true
@@ -334,7 +334,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     universe: snapshot
     whole_universe: true
     min_size: 10
-    background: other reviewed human proteins
+    background: all reviewed human proteins
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
   - id: reactome_top_level
     new: true
@@ -345,7 +345,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     section: Histones, protein classes and pathways
     sets: {input: reactome, set: pathway_id, protein: canonical_UniProtAC}
     names: {input: reactome_names, set: pathway_id, name: name, include: [{column: depth, equals: "0"}]}
-    background: other reviewed human proteins with at least one Reactome 97 pathway
+    background: all reviewed human proteins with at least one Reactome 97 pathway
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
   - id: reactome_pathway
     new: true
@@ -358,7 +358,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     names: {input: reactome_names, set: pathway_id, name: name}
     min_size: 10
     max_size: 500
-    background: other reviewed human proteins with at least one Reactome 97 pathway
+    background: all reviewed human proteins with at least one Reactome 97 pathway
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
   # Biomolecular condensates (scripts/12_condensate_enrichment.py): CD-CODE's membership (export v2.2), kept for human
   # proteins (its protein table) in human condensates that are not synthetic (its condensate table); a member named by
@@ -390,7 +390,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     whole_universe: true
     min_size: 5
     order: [{by: fold_enrichment, descending: true}, {by: a, descending: true}]
-    background: other reviewed human proteins
+    background: all reviewed human proteins
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
     scores: {input: cdcode_members, set: condensate_uid, protein: uniprot_accession, value: confidence_score, label: Membership confidence (CD-CODE),
              help: "CD-CODE's 0-5 confidence that the protein belongs to the condensate (CD-CODE 2.3)", levels: [2, 3, 4, 5], max: 5}
@@ -489,7 +489,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Localization (Human Cell Map)
     question: "Where do methylated proteins localize in the cell, by Human Cell Map compartments: the nucleus, the cytoplasm, or the organelles and membranes?"
-    sub: "Methylated proteins against the other proteins the Human Cell Map localises (HEK293 BioID, NMF compartments), its compartments grouped into three regions of the cell (one-sided hypergeometric test)"
+    sub: "Methylated proteins against the other proteins the Human Cell Map localizes (HEK293 BioID, NMF compartments), its compartments grouped into three regions of the cell (one-sided hypergeometric test)"
     section: Location, chromatin and condensates
     sets:
       input: hcm
@@ -498,7 +498,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       families: {rules: sites/data/methylarginine_cell_regions.yaml}
     whole_universe: true
     min_size: 5
-    background: "the other proteins the Human Cell Map localises (HEK293 BioID, NMF compartments). A region is the Human Cell Map compartments it holds (scripts/cell_maps.py, REGION_OF)"
+    background: "the other proteins the Human Cell Map localizes (HEK293 BioID, NMF compartments). A region is the Human Cell Map compartments it holds (scripts/cell_maps.py, REGION_OF)"
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
   - id: cell_region_organelle_ip
     new: true
@@ -522,12 +522,12 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Human Cell Map compartments
     question: "Where do methylated proteins localize in the cell, by the Human Cell Map's compartments?"
-    sub: "Methylated proteins against the other proteins the Human Cell Map localises (HEK293 BioID from 192 baits; Go et al. 2021), by NMF compartment (one-sided hypergeometric test)"
+    sub: "Methylated proteins against the other proteins the Human Cell Map localizes (HEK293 BioID from 192 baits; Go et al. 2021), by NMF compartment (one-sided hypergeometric test)"
     section: Location, chromatin and condensates
     sets: {input: hcm, set: nmf_compartment, protein: canonical_UniProtAC}
     whole_universe: true
     min_size: 5
-    background: the other proteins the Human Cell Map localises (HEK293 BioID, NMF compartments)
+    background: the other proteins the Human Cell Map localizes (HEK293 BioID, NMF compartments)
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
   - id: cell_hcm_domain
     new: true
@@ -576,7 +576,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     whole_universe: true
     min_size: 5
     background: the other proteins with an interphase chromatin probability
-    labels: {"ICP >= 0.8 (chromatin)": "Chromatin (probability ≥ 0.8)", "ICP 0.5-0.8": "Chromatin probability 0.5–0.8", "ICP 0.2-0.5": "Chromatin probability 0.2–0.5",
+    labels: {"ICP >= 0.8 (chromatin)": "Chromatin (probability ≥ 0.8)", "ICP 0.5-0.8": "Chromatin (probability 0.5–0.8)", "ICP 0.2-0.5": "Chromatin (probability 0.2–0.5)",
              "ICP < 0.2 (not chromatin)": "Not chromatin (probability < 0.2)"}
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
   # Disease families (scripts/14_disease_enrichment.py): DisGeNET terms (as DOSE 4.4.0 ships them) gathered into
@@ -696,7 +696,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
         - {set: few_or_none}
     whole_universe: true
     order: [{categories: [common_essential, most_lines, some_lines, few_or_none]}]
-    background: other reviewed human proteins whose gene DepMap 24Q4 screened (CRISPR, Chronos)
+    background: all reviewed human proteins whose gene DepMap 24Q4 screened (CRISPR, Chronos)
     labels: {common_essential: Commonly essential, most_lines: "Most lines (≥ 50%)", some_lines: "Some lines (5–50%)", few_or_none: "Few or none (< 5%)"}
     help:
       common_essential: "DepMap 24Q4 calls the gene commonly essential (CRISPRInferredCommonEssentials: it ranks among the strongest dependencies of at least 90% of lines)"
@@ -984,31 +984,31 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       - set: rna_xl
         name: RNA-crosslinked residue (pepR-MS compendium)
         units: rna_crosslinks
-        background: other reviewed human proteins
+        background: all reviewed human proteins
       - set: rna_capri
         name: Peptide next to an RNA crosslink (CAPRI)
         units:
         - capri_measured_adjacent
         - capri_adj
         universe_units: capri_measured
-        background: other reviewed human proteins the experiment measured
+        background: all reviewed human proteins the experiment measured
       - set: rna_rbrid
         name: RNA-contact peptide (RBR-ID)
         units: rbrid_residues
         universe_units: rbrid_quantified
-        background: other reviewed human proteins the experiment measured
+        background: all reviewed human proteins the experiment measured
       - set: dna_xl
         name: DNA-crosslinked residue or peptide (Trendel 2025)
         units:
         - dna_crosslink_candidates
         - dna_crosslinked_peptides
-        background: other reviewed human proteins
+        background: all reviewed human proteins
       - set: dna_interactome
         name: DNA interactome protein (Trendel 2025)
         table:
           input: dna_interactome
           protein: uniprot_accession
-        background: other reviewed human proteins
+        background: all reviewed human proteins
     universe: snapshot
     whole_universe: true
     abundance:
@@ -1474,7 +1474,7 @@ website:                  # the look and words of the website (ptmc web); layout
     - {label: Publications, url: "https://www.shechterlab.org/publications/"}
   examples: [H3C1, TP53 DNMT1 EHMT2, "histone:histone", TAF10 K189, H3 K9]   # the first three are the chips under the search box
   placeholders: {highlight: "H3C1 K10, TP53 K372, TAF10 K189", partners: "EHMT2, SUV39H1, CBX5", motif: "RKS, GKX, KKXK", motif_either: "ARKS,KK"}
-  default_background: other reviewed human proteins   # examples inside the Highlight and partner boxes
+  default_background: all reviewed human proteins   # examples inside the Highlight and partner boxes
   start:                   # the Overview's start panel for a first visit, and the Help page's starts (kit-help.js)
     protein: H3C1
     text: "Human lysine methylation sites from UniProt, iPTMnet and Berryhill et al. 2023. Each tile compares the methyllysines with the other lysines of the same proteins. Search a protein or gene list to test your own selection."
@@ -1668,7 +1668,7 @@ website:                  # the look and words of the website (ptmc web); layout
         - {label: ClinVar pathogenic or likely pathogenic, analysis: clinvar_plp, classes: [clinvar_plp]}
         - {label: gnomAD, analysis: gnomad_variant, classes: [gnomad_variant]}
   figure_cites:            # the references a figure rests on, for its credit strip (the figure's file-name key: DOIs of the citation file); a figure not listed credits them all
-    interactions_by_protein: ["10.1093/nar/gkae1010", "10.1093/nar/gkac1077", "10.1093/nar/gkab988", "10.1093/nar/gky1114", "10.1038/s41594-022-00910-8", "10.1093/nar/gkae413", "10.1093/nar/gkab1006", "10.1038/nmeth.3092", "10.1016/j.cell.2018.11.004", "10.1038/s41594-020-0436-2", "10.1038/s41467-021-26317-5", "10.1038/s41467-019-10585-3", "10.1016/j.molcel.2023.06.012", "10.1016/j.molcel.2016.09.034", "10.1016/j.cell.2025.04.037"]   # UniProt, PDB, PDBe-KB, SIFTS; ProtVar and its models; IntAct; the crosslink and RNA-bound peptide studies
+    interactions_by_protein: ["10.1093/nar/gkae1010", "10.1093/nar/gkac1077", "10.1093/nar/gkab988", "10.1093/nar/gky1114", "10.1038/s41594-022-00910-8", "10.1093/nar/gkae413", "10.1093/nar/gkab1006", "10.1038/nmeth.3092", "10.1016/j.cell.2018.11.004", "10.1038/s41594-020-0436-2", "10.1038/s41467-021-26317-5", "10.1038/s41467-019-10585-3", "10.1016/j.molcel.2023.06.012", "10.1016/j.molcel.2016.09.034", "10.1016/j.cell.2025.04.037", "10.1101/2025.09.05.674461"]   # UniProt, PDB, PDBe-KB, SIFTS; ProtVar and its models; IntAct; the crosslink and RNA-bound peptide studies
     mutations_by_protein: ["10.1016/j.cels.2018.03.002", "10.1016/j.cell.2018.03.022", "10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7", "10.1093/nar/gkae1090", "10.1038/s41586-023-06045-0", "10.1093/nar/gkae1010"]   # TCGA, DepMap, ClinVar, gnomAD; UniProt
     clinvar: ["10.1093/nar/gkae1090", "10.1093/nar/gkae1010"]                       # ClinVar; UniProt (the residues)
     gnomad: ["10.1038/s41586-023-06045-0", "10.1093/nar/gkae1010"]                  # gnomAD; UniProt
@@ -2121,6 +2121,8 @@ website:                  # the look and words of the website (ptmc web); layout
       - {title: Most sites, by: marks, n: 6, help: Proteins with the most methyllysine sites}
       - {title: Most methylated for their lysine count, by: share, n: 6, where: {attribute: marks, min: 5}, help: "Highest share of the protein's lysines that are methyllysines (5 or more sites)"}
   sites:                   # the Sites tab
+    window: {label: motifs}
+    tags: {motif: {}}   # the tags under the sequence; crosslinks, interfaces and variants are filters and on the site card
     state: state
     state_label: State
     quick: [state]                         # the quick filters above the table: Kme1, Kme2, Kme3
@@ -2426,6 +2428,7 @@ website:                  # the look and words of the website (ptmc web); layout
         around:                              # a residue_evidence table: crosslinks and RNA-bound stretches at or near the site
           table: residues
           span: 3
+          short: {rna_crosslink: RNA xl, capri_xl_peptide: CAPRI, capri_adj_peptide: CAPRI, rbrid_residue: RBR-ID, rbrid_region: RBR-ID, dna_crosslink: DNA xl, dna_binding_region: DNA-binding domain}   # the tag; the label is its hover
           labels: {rna_crosslink: UV-crosslinked to RNA, dna_crosslink: UV-crosslinked to DNA in cells,
                    capri_xl_peptide: inside CAPRI RNA-crosslinked peptide,
                    capri_adj_peptide: inside CAPRI peptide next to an RNA crosslink (ADJ), rbrid_residue: under an RNA-contact peptide (RBR-ID), rbrid_region: inside an RBR-ID region,
@@ -2501,7 +2504,7 @@ website:                  # the look and words of the website (ptmc web); layout
         records.source: {label: Evidence}
         records.partner_kind: {label: Partner kind, values: {protein: Protein, rna: RNA, dna: DNA, self: Another copy}}
         records.state: {label: The site in it, values: {lysine: K (unmodified), Kme1: Kme1, Kme2: Kme2, Kme3: Kme3, Kac: Kac (acetylated), Kcr: Kcr (crotonyl), Kpr: Kpr (propionyl), Kbu: Kbu (butyryl), Kbz: Kbz (benzoyl), Ksucc: Ksucc (succinyl), Kbhb: Kbhb (beta-hydroxybutyryl), Kla: Kla (lactyl), Kmyr: Kmyr (myristoyl), other_residue: Variant, not_recorded: Not recorded, not_read: Not read}}
-        state_detail: {label: As modelled}
+        state_detail: {label: As modeled}
         species: {label: Species}
         context: {label: What it shows}
         pubmed: {label: Paper}

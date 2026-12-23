@@ -8214,6 +8214,7 @@
                           "values"
                         ],
                         "properties": {
+                          "label": {"type": "string", "description": "the word before the number"},
                           "attribute": {
                             "type": "string"
                           },

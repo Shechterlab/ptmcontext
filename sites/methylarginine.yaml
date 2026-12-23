@@ -80,7 +80,7 @@ inputs:                # role the layers read: manifest input that fills it
   dna_interactome: trendel_dna_interactome
   uniprot_dna_binding: uniprot_dna_binding_regions
   go_binding: quickgo_rna_dna_binding
-  # arginines of methylated proteins modelled in a PDB entry with RNA or DNA, each with its side-chain distance to it
+  # arginines of methylated proteins modeled in a PDB entry with RNA or DNA, each with its side-chain distance to it
   na_rna: release_arginine_rna_distances
   na_dna: release_arginine_dna_distances
   na_any: {all_of: [release_arginine_rna_distances, release_arginine_dna_distances]}
@@ -424,7 +424,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       unclassified: No PANTHER protein class
     universe: snapshot
     whole_universe: true
-    background: other reviewed human proteins
+    background: all reviewed human proteins
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
   - id: panther_class
     test: protein_sets
@@ -441,7 +441,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       unclassified: No PANTHER protein class
     universe: snapshot
     whole_universe: true
-    background: other reviewed human proteins
+    background: all reviewed human proteins
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
   - id: panther_subclass
     test: protein_sets
@@ -458,7 +458,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     universe: snapshot
     whole_universe: true
     min_size: 10
-    background: other reviewed human proteins
+    background: all reviewed human proteins
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
   # Disease families (scripts/14_disease_enrichment.py): DisGeNET terms (as DOSE 4.4.0 ships them) gathered into
   # families by name (the release's rules, sites/data/methylarginine_disease_families.yaml); the sets are Entrez genes,
@@ -583,7 +583,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     whole_universe: true
     min_size: 5
     order: [{by: fold_enrichment, descending: true}, {by: a, descending: true}]
-    background: other reviewed human proteins
+    background: all reviewed human proteins
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
     scores: {input: cdcode_members, set: condensate_uid, protein: uniprot_accession, value: confidence_score, label: Membership confidence (CD-CODE),
              help: "CD-CODE's 0-5 confidence that the protein belongs to the condensate (CD-CODE 2.3)", levels: [2, 3, 4, 5], max: 5}
@@ -674,19 +674,19 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     order: as_listed
     sets:
       each:
-        - {set: rna_xl, name: RNA-crosslinked residue (pepR-MS compendium), units: rna_crosslinks, background: other reviewed human proteins}
+        - {set: rna_xl, name: RNA-crosslinked residue (pepR-MS compendium), units: rna_crosslinks, background: all reviewed human proteins}
         - {set: rna_rbdmap, name: RNA-bound fragment (RBDmap), units: [rbdmap_measured_bound, rbdmap_fragments], universe_units: rbdmap_measured,
-           background: other reviewed human proteins the experiment measured}
+           background: all reviewed human proteins the experiment measured}
         - {set: rna_capri, name: Peptide next to an RNA crosslink (CAPRI), units: [capri_measured_adjacent, capri_adj], universe_units: capri_measured,
-           background: other reviewed human proteins the experiment measured}
+           background: all reviewed human proteins the experiment measured}
         - {set: rna_pclap, name: RNA-bound fragment (pCLAP), units: pclap_peptides, universe_units: [pclap_measured, pclap_peptides],
-           background: other reviewed human proteins the experiment measured}
+           background: all reviewed human proteins the experiment measured}
         - {set: rna_rbrid, name: RNA-contact peptide (RBR-ID), units: rbrid_residues, universe_units: rbrid_quantified,
-           background: other reviewed human proteins the experiment measured}
+           background: all reviewed human proteins the experiment measured}
         - {set: dna_xl, name: DNA-crosslinked residue or peptide (Trendel 2025), units: [dna_crosslink_candidates, dna_crosslinked_peptides],
-           background: other reviewed human proteins}
+           background: all reviewed human proteins}
         - {set: dna_interactome, name: DNA interactome protein (Trendel 2025), table: {input: dna_interactome, protein: uniprot_accession},
-           background: other reviewed human proteins}
+           background: all reviewed human proteins}
     universe: snapshot
     whole_universe: true
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
@@ -698,7 +698,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     section: Protein classes and pathways
     sets: {input: reactome, set: pathway_id, protein: canonical_UniProtAC}
     names: {input: reactome_names, set: pathway_id, name: name, include: [{column: depth, equals: "0"}]}
-    background: other reviewed human proteins with at least one Reactome 97 pathway
+    background: all reviewed human proteins with at least one Reactome 97 pathway
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
   - id: reactome_pathway
     test: protein_sets
@@ -710,7 +710,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     names: {input: reactome_names, set: pathway_id, name: name}
     min_size: 10
     max_size: 500
-    background: other reviewed human proteins with at least one Reactome 97 pathway
+    background: all reviewed human proteins with at least one Reactome 97 pathway
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
   - id: hpa_location
     test: protein_sets
@@ -746,7 +746,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Localization (Human Cell Map)
     question: "Where do methylated proteins localize in the cell, by Human Cell Map compartments: the nucleus, the cytoplasm, or the organelles and membranes?"
-    sub: "Methylated proteins against the other proteins the Human Cell Map localises (HEK293 BioID, NMF compartments), its compartments grouped into three regions of the cell (one-sided hypergeometric test)"
+    sub: "Methylated proteins against the other proteins the Human Cell Map localizes (HEK293 BioID, NMF compartments), its compartments grouped into three regions of the cell (one-sided hypergeometric test)"
     section: Localization
     sets:
       input: hcm
@@ -755,7 +755,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       families: {rules: sites/data/methylarginine_cell_regions.yaml}
     whole_universe: true
     min_size: 5
-    background: "the other proteins the Human Cell Map localises (HEK293 BioID, NMF compartments). A region is the Human Cell Map compartments it holds (scripts/cell_maps.py, REGION_OF)"
+    background: "the other proteins the Human Cell Map localizes (HEK293 BioID, NMF compartments). A region is the Human Cell Map compartments it holds (scripts/cell_maps.py, REGION_OF)"
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
   - id: cell_region_organelle_ip
     test: protein_sets
@@ -777,12 +777,12 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Human Cell Map compartments
     question: "Where do methylated proteins localize in the cell, by the Human Cell Map's compartments?"
-    sub: "Methylated proteins against the other proteins the Human Cell Map localises (HEK293 BioID from 192 baits; Go et al. 2021), by NMF compartment (one-sided hypergeometric test)"
+    sub: "Methylated proteins against the other proteins the Human Cell Map localizes (HEK293 BioID from 192 baits; Go et al. 2021), by NMF compartment (one-sided hypergeometric test)"
     section: Localization
     sets: {input: hcm, set: nmf_compartment, protein: canonical_UniProtAC}
     whole_universe: true
     min_size: 5
-    background: the other proteins the Human Cell Map localises (HEK293 BioID, NMF compartments)
+    background: the other proteins the Human Cell Map localizes (HEK293 BioID, NMF compartments)
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
   - id: cell_hcm_domain
     test: protein_sets
@@ -828,7 +828,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     whole_universe: true
     min_size: 5
     background: the other proteins with an interphase chromatin probability
-    labels: {"ICP >= 0.8 (chromatin)": "Chromatin (probability ≥ 0.8)", "ICP 0.5-0.8": "Chromatin probability 0.5–0.8", "ICP 0.2-0.5": "Chromatin probability 0.2–0.5",
+    labels: {"ICP >= 0.8 (chromatin)": "Chromatin (probability ≥ 0.8)", "ICP 0.5-0.8": "Chromatin (probability 0.5–0.8)", "ICP 0.2-0.5": "Chromatin (probability 0.2–0.5)",
              "ICP < 0.2 (not chromatin)": "Not chromatin (probability < 0.2)"}
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", each PaxDb abundance decile a stratum"}
   # Where the RNAs bound by proteins with eCLIP data gather (scripts/cell_maps.py, GENE_MAPS): the release's calls per
@@ -890,7 +890,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
         - {set: few_or_none}
     whole_universe: true
     order: [{categories: [common_essential, most_lines, some_lines, few_or_none]}]
-    background: other reviewed human proteins whose gene DepMap 24Q4 screened (CRISPR, Chronos)
+    background: all reviewed human proteins whose gene DepMap 24Q4 screened (CRISPR, Chronos)
     labels: {common_essential: Commonly essential, most_lines: "Most lines (≥ 50%)", some_lines: "Some lines (5–50%)", few_or_none: "Few or none (< 5%)"}
     help:
       common_essential: "DepMap 24Q4 calls the gene commonly essential (CRISPRInferredCommonEssentials: it ranks among the strongest dependencies of at least 90% of lines)"
@@ -1174,23 +1174,23 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
   - id: nucleic_acid_distance
     title: RNA and DNA contacts in structures
     question: "Are methylarginines closer to RNA or DNA in experimental structures?"
-    sub: "Methylarginines against the other arginines of the same proteins modelled in a PDB entry with RNA, DNA or either, whose side chain comes within 4 or 8 Å of it"
+    sub: "Methylarginines against the other arginines of the same proteins modeled in a PDB entry with RNA, DNA or either, whose side chain comes within 4 or 8 Å of it"
     section: Interactions and binding
     counting: every_candidate
     candidates_from: marks_and_left_out    # the proteins of left-out sites count too, as the release counts them
     tests:
       - {category: any_within_4a, inside: {role: na_any, where: [{column: class, at_most: 4}]}, covered_by: na_any, label: "RNA or DNA within 4 Å",
-         background: other arginines of the same proteins modelled in a PDB entry with RNA or DNA}
+         background: other arginines of the same proteins modeled in a PDB entry with RNA or DNA}
       - {category: any_within_8a, inside: {role: na_any, where: [{column: class, at_most: 8}]}, covered_by: na_any, label: "RNA or DNA within 8 Å",
-         background: other arginines of the same proteins modelled in a PDB entry with RNA or DNA}
+         background: other arginines of the same proteins modeled in a PDB entry with RNA or DNA}
       - {category: dna_within_4a, inside: {role: na_dna, where: [{column: class, at_most: 4}]}, covered_by: na_dna, label: "DNA within 4 Å",
-         background: other arginines of the same proteins modelled in a PDB entry with DNA}
+         background: other arginines of the same proteins modeled in a PDB entry with DNA}
       - {category: dna_within_8a, inside: {role: na_dna, where: [{column: class, at_most: 8}]}, covered_by: na_dna, label: "DNA within 8 Å",
-         background: other arginines of the same proteins modelled in a PDB entry with DNA}
+         background: other arginines of the same proteins modeled in a PDB entry with DNA}
       - {category: rna_within_4a, inside: {role: na_rna, where: [{column: class, at_most: 4}]}, covered_by: na_rna, label: "RNA within 4 Å",
-         background: other arginines of the same proteins modelled in a PDB entry with RNA}
+         background: other arginines of the same proteins modeled in a PDB entry with RNA}
       - {category: rna_within_8a, inside: {role: na_rna, where: [{column: class, at_most: 8}]}, covered_by: na_rna, label: "RNA within 8 Å",
-         background: other arginines of the same proteins modelled in a PDB entry with RNA}
+         background: other arginines of the same proteins modeled in a PDB entry with RNA}
   - id: intact
     title: IntAct binding regions and mutations
     question: "Are methylarginines where IntAct maps interactions?"
@@ -1500,7 +1500,7 @@ website:                  # the look and words of the website (ptmc web); layout
     - {label: Publications, url: "https://www.shechterlab.org/publications/"}
   examples: [FUS, TAF15 EWSR1 FUS, "disease:als", FUS R216, "motif:RGG"]   # the first three are the chips under the search box
   placeholders: {highlight: "FUS, TDP-43, HNRNPA1 R218", partners: "PRMT5, SMN1", motif: "GXRG, [RK]XR, PRPR", motif_either: "RGG,GAR"}
-  default_background: other reviewed human proteins   # examples inside the Highlight and partner boxes
+  default_background: all reviewed human proteins   # examples inside the Highlight and partner boxes
   front:                   # the front block (CONTRACTS.md, 'The front block'): short names, row labels, pathways
     mode: classic
     rows: 5
@@ -1849,7 +1849,7 @@ website:                  # the look and words of the website (ptmc web); layout
         - {label: ClinVar pathogenic or likely pathogenic, analysis: clinvar_plp, classes: [clinvar_plp]}
         - {label: gnomAD, analysis: gnomad_variant, classes: [gnomad_variant]}
   figure_cites:            # the references a figure rests on, for its credit strip (the figure's file-name key: DOIs of the citation file); a figure not listed credits them all
-    interactions_by_protein: ["10.1093/nar/gkae1010", "10.1093/nar/gkac1077", "10.1093/nar/gkab988", "10.1093/nar/gky1114", "10.1038/s41594-022-00910-8", "10.1093/nar/gkae413", "10.1093/nar/gkab1006", "10.1038/nmeth.3092", "10.1016/j.cell.2018.11.004", "10.1038/s41594-020-0436-2", "10.1038/s41467-021-26317-5", "10.1038/s41467-019-10585-3", "10.1016/j.molcel.2023.06.012", "10.1016/j.molcel.2016.09.034", "10.1016/j.cell.2025.04.037", "10.64898/2026.03.27.714458", "10.1016/j.molcel.2016.06.029", "10.1021/acs.jproteome.7b00042", "10.1038/s41467-023-39936-x"]   # UniProt, PDB, PDBe-KB, SIFTS; ProtVar and its models; IntAct; the crosslink and RNA-bound peptide studies
+    interactions_by_protein: ["10.1093/nar/gkae1010", "10.1093/nar/gkac1077", "10.1093/nar/gkab988", "10.1093/nar/gky1114", "10.1038/s41594-022-00910-8", "10.1093/nar/gkae413", "10.1093/nar/gkab1006", "10.1038/nmeth.3092", "10.1016/j.cell.2018.11.004", "10.1038/s41594-020-0436-2", "10.1038/s41467-021-26317-5", "10.1038/s41467-019-10585-3", "10.1016/j.molcel.2023.06.012", "10.1016/j.molcel.2016.09.034", "10.1016/j.cell.2025.04.037", "10.64898/2026.03.27.714458", "10.1016/j.molcel.2016.06.029", "10.1021/acs.jproteome.7b00042", "10.1038/s41467-023-39936-x", "10.1101/2025.09.05.674461"]   # UniProt, PDB, PDBe-KB, SIFTS; ProtVar and its models; IntAct; the crosslink and RNA-bound peptide studies
     mutations_by_protein: ["10.1016/j.cels.2018.03.002", "10.1016/j.cell.2018.03.022", "10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7", "10.1093/nar/gkae1090", "10.1038/s41586-023-06045-0", "10.1093/nar/gkae1010"]   # TCGA, DepMap, ClinVar, gnomAD; UniProt
     clinvar: ["10.1093/nar/gkae1090", "10.1093/nar/gkae1010"]                       # ClinVar; UniProt (the residues)
     gnomad: ["10.1038/s41586-023-06045-0", "10.1093/nar/gkae1010"]                  # gnomAD; UniProt
@@ -2529,7 +2529,7 @@ website:                  # the look and words of the website (ptmc web); layout
                 window_end: best_window_end, window_sites: best_window_sites, window_log2: best_window_log2_obs_null, window_q: best_window_q,
                 architecture: architecture_class, clusters: architecture_clusters}
     # tables only the Interactions page reads (website.pages)
-    distances:             # every arginine of a methylated protein modelled with RNA or DNA, and its distance to each
+    distances:             # every arginine of a methylated protein modeled with RNA or DNA, and its distance to each
       input: release_arginine_rna_distances
       format: site_table
       columns: {accession: uniprot_accession, position: position}
@@ -3008,7 +3008,7 @@ website:                  # the look and words of the website (ptmc web); layout
         help:
           writes: IntAct methylation reactions that curate this residue, or where mutating it changes the reaction
           removes: IntAct demethylation reactions with the methylarginine curated at this residue
-          binds_methylated: "the residue is a methylarginine in the experiment, modelled as one in a structure (2MR, DA2, NMM) or curated as methylated in IntAct"
+          binds_methylated: "the residue is a methylarginine in the experiment, modeled as one in a structure (2MR, DA2, NMM) or curated as methylated in IntAct"
           mutation_changes_binding: "IntAct: mutating this residue (alone or with up to two neighbors) decreased, disrupted or increased binding"
           mutation_no_effect: "IntAct: a mutation of this residue had no effect on the binding"
           binds_unmodified: structures that model an unmodified arginine here (PDBe-KB interface)
@@ -3388,7 +3388,7 @@ website:                  # the look and words of the website (ptmc web); layout
         partner: {label: Partner gene}
         records.group: {label: Record, values: {writes: Methylates it, removes: Demethylates it, binds_methylated: Binds the methylated residue, binds_unmodified: Binds the unmodified residue, binds_other_residue: Binds a mutant or variant at this residue, binds_state_not_read: Binds it (state not read), mutation_changes_binding: Mutating it changes the binding}}
         records.source: {label: Evidence}
-        state_detail: {label: As modelled}
+        state_detail: {label: As modeled}
         species: {label: Species}
         context: {label: What it shows}
         pubmed: {label: Paper}
@@ -3439,7 +3439,7 @@ website:                  # the look and words of the website (ptmc web); layout
            label: at RNA crosslinks and in RNA-bound fragments or peptides, tag: RNA-bound, section: ixs-cells, glyph: rna}
         - {rows: [{analysis: crosslink, category: dna_crosslink_or_candidate}], label: at DNA-crosslinked residues, tag: DNA · in living cells, section: ixs-cells, glyph: dna}
         - {rows: [{analysis: crosslink, category: rna_crosslink}], label: at the crosslinked residue itself, tag: RNA-crosslinked, section: ixs-cells, glyph: rna}
-        - {counts: [{attribute: nucleic_acid, values: [rna_at]}, {attribute: nucleic_acid, values: [dna_at]}], label: methylarginines within 4 Å of RNA · of DNA in PDB structures, tag: Experimental structures, section: ix-na, glyph: structure}
+        - {counts: [{label: RNA, attribute: nucleic_acid, values: [rna_at]}, {label: DNA, attribute: nucleic_acid, values: [dna_at]}], label: methylarginines within 4 Å in PDB structures, tag: Experimental structures, section: ix-na, glyph: structure}
       overview:
         section: RNA and DNA binding
         title: Interactions and binding

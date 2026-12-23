@@ -1590,13 +1590,20 @@
       .map(([acc, pos, res, e, p]) => ({ acc, pos, res, e, p }));
   }
   const ZERO_SHOWN = 200;
+  // which of them the build lists: the ones with the most expected changes (and for the variants, those with a low p)
+  const zeroListed = (m) => {
+    const n = PR?.zero_rows;
+    return n
+      ? `the ${int(n)} ${W.marks} with the most expected ${m.germ ? 'variants, and any with raw p < 0.05' : 'changes'}`
+      : '';
+  };
   function zeroSection(m) {
     const rows = zeroRows(m);
     if (!rows.length) return '';
     const hasP = m.germ || m.lowerOk;
     return (
       `<section class="mu-zero"><div class="few-top"><h3>Sites with no ${m.germ ? 'variant' : 'change'}</h3>${K.expBar(['pdf', 'svg', 'png', 'tsv'], 'muzero', 'sites with no change', 'propensity')}</div>` +
-      `<p class="small muted">Most expected first${hasP ? '; p is the raw lower-tail p' : ''}.</p>` +
+      `<p class="small muted">Most expected first${zeroListed(m) ? `, from ${zeroListed(m)}` : ''}${hasP ? '; p is the raw lower-tail p' : ''}.</p>` +
       `<div class="mu-top"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Site</th><th>Expected</th>${hasP ? '<th>p (fewer)</th>' : ''}</tr></thead><tbody>` +
       rows
         .slice(0, ZERO_SHOWN)
@@ -1607,7 +1614,7 @@
         .join('') +
       `</tbody></table></div></div>` +
       (rows.length > ZERO_SHOWN
-        ? `<p class="small muted">${int(ZERO_SHOWN)} of ${int(rows.length)} shown; the download has all.</p>`
+        ? `<p class="small muted">${int(ZERO_SHOWN)} of ${int(rows.length)} shown; the download has all ${int(rows.length)}.</p>`
         : '') +
       `</section>`
     );
@@ -1616,7 +1623,10 @@
     const m = model(),
       rows = zeroRows(m);
     return (
-      K.preamble('Sites with no change', `${m.s.long || m.s.label}; sorted by expected, highest first`) +
+      K.preamble(
+        'Sites with no change',
+        `${m.s.long || m.s.label}; sorted by expected, highest first${zeroListed(m) ? `; from ${zeroListed(m)}` : ''}`
+      ) +
       `site\taccession\tposition\texpected\tp_fewer\n` +
       rows.map((r) => [siteName(r.acc, r.pos, r.res), r.acc, r.pos, r.e, r.p ?? ''].join('\t')).join('\n') +
       '\n'
@@ -2088,6 +2098,8 @@
     const rows = srcs.map((s) => {
       const l = listOf(s),
         { label: name, analysis: qid, category: cat } = s.row || { label: s.label },
+        // the fold is of the pooled counts, the q of the odds ratio within each protein: both are named, since they can differ in direction
+        or = (r) => (r.shown != null && r.eff != null ? `, odds ratio ${K.fx(r.eff)}`.replace('×', '') : ''),
         r = qid && K.foldRows?.(qid).find((x) => x.category === cat && !x.absent && K.valOf(x) != null),
         sites =
           l && l.rows.length
@@ -2096,7 +2108,7 @@
                 ? ` <button type="button" class="mu-linkbtn" data-mu-all="${esc(l.s.id)}" aria-expanded="false">Show the top ${RANK_N} by p</button>`
                 : '')
             : '–';
-      return `<tr><th scope="row">${esc(name)}</th><td>${sites}</td><td>${r ? `${K.fx(K.valOf(r))}${r.q != null ? `, q ${K.fq(r.q)}` : ''}` : '–'}</td></tr>`;
+      return `<tr><th scope="row">${esc(name)}</th><td>${sites}</td><td>${r ? `${K.fx(K.valOf(r))}${or(r)}${r.q != null ? `, q ${K.fq(r.q)}` : ''}` : '–'}</td></tr>`;
     });
     return `<div class="tbl-wrap mu-src-tbl"><table class="tbl"><thead><tr><th scope="col">Source</th><th scope="col">Sites with q &lt; 0.05</th><th scope="col">${esc(cap1(W.marks))} vs other ${esc(W.residues)}</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
   }

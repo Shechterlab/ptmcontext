@@ -571,3 +571,20 @@ references:   # the data sources: cited with every export
     end: 4440
     year: 2025
     doi: "10.1016/j.cell.2025.04.037"
+  - type: article   # Gene Ontology terms; credited as the Gene Ontology Consortium
+    authors: [{family-names: Aleksander, given-names: SA}, {family-names: Balhoff, given-names: J}, {name: "et al."}]
+    title: "The Gene Ontology knowledgebase in 2023"
+    journal: "Genetics"
+    volume: 224
+    start: iyad031
+    year: 2023
+    doi: "10.1093/genetics/iyad031"
+  - type: article   # Gene Ontology terms
+    authors: [{family-names: Ashburner, given-names: M}, {family-names: Ball, given-names: CA}, {family-names: Blake, given-names: JA}, {name: "et al."}]
+    title: "Gene Ontology: tool for the unification of biology"
+    journal: "Nat Genet"
+    volume: 25
+    start: 25
+    end: 29
+    year: 2000
+    doi: "10.1038/75556"
