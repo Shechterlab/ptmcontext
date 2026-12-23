@@ -2143,7 +2143,7 @@
     );
   };
 
-  // ---- tiles: one test's reading as a card (the fold, its q, the marks counted), each from a row of the statistics --------
+  // ---- tiles: one test's reading as a card (the odds ratio, its q, the marks counted), each from a row of the statistics --------
   function statTile(t) {
     const x = rowsFor([t.row], 'mantel_haenszel')[0],
       r = shown(x),
@@ -2167,7 +2167,7 @@
       mh = rowOf(t.analysis, t.category, 'mantel_haenszel');
     if (!fi || !mh || effOf(fi) == null || effOf(mh) == null) return '';
     return (
-      `<p class="muted small">Counting all the ${esc(W.residues)} together, the fold is ${esc(fx2(effOf(fi)))} (q ${esc(fq(fi.q))}); ` +
+      `<p class="muted small">Counting all the ${esc(W.residues)} together, the odds ratio is ${esc(fx2(effOf(fi)))} (q ${esc(fq(fi.q))}); ` +
       `within each protein it is ${esc(fx2(effOf(mh)))} (q ${esc(fq(mh.q))}).</p>`
     );
   }

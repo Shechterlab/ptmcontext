@@ -16,6 +16,7 @@ import pytest
 import yaml
 from test_cell_and_values import _toy
 
+import ptmstats
 from ptmcontext import site as S
 from ptmcontext import web
 
@@ -62,7 +63,7 @@ def test_a_site_file_may_only_name_the_two_views(tmp_path):
         S.load_site(path)
 
 
-def _run(tmp_path, data, selected, min_group=2, patch=''):
+def _run(tmp_path, data, selected, min_group=2, patch='', after=''):
     tmp_path.mkdir(parents=True, exist_ok=True)
     dfile = tmp_path / 'd.json'
     dfile.write_text(json.dumps(data))
@@ -86,12 +87,13 @@ const sets = {{
   map_b: {{ N: 8, in_background: P(1, 5), sets: [['nuclear', 3, P(1, 3)], ['cyto', 5, ['P4', 'P5']]] }},
 }};
 const sel = {sel};
+{after}
 const K = {{ D, W: D.words, A, S: {{ q: '', f: {{}} }}, esc: s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), int: n => String(n), cap: s => s[0].toUpperCase() + s.slice(1),
   READ: {{ min_maps: 2, min_group: {min_group} }},
   fx: x => x.toFixed(2) + '×', fxn: x => x.toFixed(2), fq: q => q.toExponential(1), PADJ: 0.05, MIN_EFFECT: 1.1, LESS: 1 / 1.1, MIN: {{}}, link: (...a) => '#' + a.join('/'), render: noop, writeHash: noop,
   selOn: () => sel.length > 0, vsOn: () => false, questions: {{}}, methods: [], clicks: [], tips: [], afterRender: [], expBar: () => '', figureFrame: noop, preamble: () => '', exportFigure: noop, tw: s => 6 * s.length, wrap: s => [s], fit: s => s, detailsLink: () => '',
-  sel: {{ data: () => ({{ protein_sets: sets }}), testable: () => true, setHas: () => false, compute: () => ({{ proteins: new Set(sel) }}), namesProteins: () => false,
-    ownSets: () => ({{ all: false, sets: new Set() }}), MIN: {{ proteins: 1, marks: 1 }} }} }};
+  sel: {{ data: () => ({{ protein_sets: sets }}), testable: () => true, setHas: () => false, compute: () => ({{ proteins: new Set(sel) }}), namesProteins: () => !!global.NAMED,
+    ownSets: () => ({{ all: false, sets: new Set() }}), MIN_SHARED: global.MIN_SHARED, MIN: {{ proteins: 1, marks: 1 }} }} }};
 eval(require('fs').readFileSync({json.dumps(str(STATS))}, 'utf8'));
 eval(require('fs').readFileSync({json.dumps(str(ASSETS / 'kit-cell.js'))}, 'utf8'));
 window.PTMC_MODULES.forEach(m => m(K));
@@ -319,3 +321,35 @@ def test_a_significant_part_with_a_small_effect_is_outlined_not_filled_until_min
     assert out['by']['pm']['tone'][0] == 'f'  # 20% against 44%: h about -0.5, filled
     out = _run(tmp_path / 'c', _build(tmp_path / 'd', 'average'), [], patch=patch + ' D.cell.min_h = 0;')
     assert out['by']['nucleoplasm']['tone'] == 'm0'
+
+
+# a map of 40 proteins in two abundance strata, ten of them selected: the counts of selection.json, made up
+STRATA = """
+const Q = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => 'P' + (a + i));
+sets.map_a = { N: 40, in_background: Q(1, 20), sets: [['nucleus', 16, Q(1, 9)], ['cytosol', 14, ['P10', 'P11']], ['membrane', 10, []]],
+  covariate: { counts: { codes: [0, 1], N: [20, 20], sets: { nucleus: [12, 4], cytosol: [4, 10], membrane: [4, 6] } },
+    proteins: Object.fromEntries(Q(1, 20).map((p, i) => [p, ['x', i < 12 ? 0 : 1]])) } };
+D.cell_pct.map_a = { N: 40, n: 20, sets: { nucleus: [16, 9], cytosol: [14, 2], membrane: [10, 0] } };
+D.cell.abundance = true;
+"""
+
+
+def _membrane_free(out):
+    return out['by']['nucleoplasm'], out['by']['cytosol'], out['by']['pm']
+
+
+@pytest.mark.skipif(not shutil.which('node'), reason='needs Node')
+def test_with_a_selection_the_average_view_tests_within_abundance_deciles_and_not_where_too_few_or_circular(tmp_path):
+    data = _build(tmp_path / 'b', 'average')
+    data['cell']['maps'] = [m for m in data['cell']['maps'] if m['analysis'] == 'map_a'] or data['cell']['maps']
+    picked = [f'P{i}' for i in (1, 2, 3, 4, 5, 6, 7, 10, 15, 16)]
+    tables = [[7, 1, 5, 7], [0, 2, 4, 14]]  # nucleus: selected in and out, the others in and out, by stratum
+    want_p = ptmstats.mantel_haenszel(tables)[1]
+    got = _run(tmp_path / 'r', data, picked, after=STRATA + 'global.MIN_SHARED = 3;')
+    nuc, cyt, pm = _membrane_free(got)
+    assert nuc['p'] == pytest.approx(want_p, rel=1e-6)
+    assert cyt['p'] is None and cyt['q'] is None and cyt['share'] > 0  # one selected protein: its share, no test
+    assert pm['p'] is None and pm['q'] is None
+    # a selection that names its proteins is not tested, by this test or by another
+    named = _run(tmp_path / 'n', data, picked, after=STRATA + 'global.MIN_SHARED = 3; global.NAMED = true;')
+    assert all(x['p'] is None and x['q'] is None for x in _membrane_free(named))

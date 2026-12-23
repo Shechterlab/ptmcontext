@@ -101,16 +101,16 @@ Conventions:
   `note` added to its `sub`, in its question's family (the question's title, or its layer's, unless it has one;
   `family_label` the label, after the question's own name in a family it already had). The question's page shows its
   controls beside its result (the Controls table, `#q-controls`): for each class with a reading in either, the measure
-  its tiles show (the fold) and q in the question and in each control, the test's odds ratio, interval and q in each
-  cell's tooltip and accessible name, and a verdict read on that same fold with the test's q: holds (the same reading as
+  its tiles show and q in the question and in each control, the test's odds ratio, interval, fold and q in each
+  cell's tooltip and accessible name, and a verdict read on that same number with the test's q: holds (the same reading as
   the question: at least 1.1× the same way, q ≤ 0.05), weaker (at least 1.1× the same way, without q ≤ 0.05), reversed
-  (the other side of 1×, at q ≤ 0.05, the fold and the test pointing the same way), lost (under 1.1× the same way, or the
+  (the other side of 1×, at q ≤ 0.05, the number shown and the test pointing the same way), lost (under 1.1× the same way, or the
   other side without q ≤ 0.05) or new (a reading only the control has). The table's key says the same. With a selection
   on, the table is still drawn and labeled as the whole dataset's. A class whose result fails a control keeps its place
   on the Overview with a muted badge under its tile row, and one under its question's heading: "Doesn't hold
   with <label> (n = <the control's marks>)" ("in", "inside" or "within" for a label that starts with one), a button that opens the question at its Controls table (focused, in view) and does nothing else (the click
   reaches neither the tile nor its row's filter). Its tooltip is one sentence, "This result disappears (or reverses)
-  when <when> (fold → fold).", `when` defaulting to "the test is repeated with <label>"; the badge's words join the row's
+  when <when> (number → number).", `when` defaulting to "the test is repeated with <label>"; the badge's words join the row's
   accessible name. `website.overview.control_badges: {verdicts: [lost, reversed, weaker]}` says which readings count
   (default lost and reversed); `false` shows no badge. No badge is shown for a selection. The Method page lists the
   controls, and for a `distinct_at_least` condition its groups and the items not counted. A control is not an Overview
@@ -281,11 +281,13 @@ The kit draws the cell for other pages too: `K.cell.list()` (the drawings, their
 `{min_maps: 2, min_group: 20, min_set: 30}` are the defaults: `min_maps` and `min_group` as above for the maps of the
 cell; `min_set`, the fewest proteins a protein set needs to be ranked on an Overview tile or chosen as a finding (a set
 whose every member is marked is not ranked either: its fold is at the ceiling, the background over the marked, and ties
-every other such set). Such a set stays on its question's page. A set question whose highest fold is within 10% of that ceiling (three or more sets) opens its card with one sentence made from its own counts (the share of the background that is marked, the ceiling, the highest fold, how many sets are above 1× at q ≤ 0.05) and keeps the chart behind "Show the chart"; no statistic is added. A tile row's number is the fold (the share of the marks
-in the class over the share of the comparison residues, from the pooled counts; a set's fold enrichment), with its test
+every other such set). Such a set stays on its question's page. A set question whose highest fold is within 10% of that ceiling (three or more sets) opens its card with one sentence made from its own counts (the share of the background that is marked, the ceiling, the highest fold, how many sets are above 1× at q ≤ 0.05) and keeps the chart behind "Show the chart"; no statistic is added. A tile row's number (kit.js `valOf`) is the
+odds ratio of a test within each protein, with its interval; the pooled fold (the share of the marks in the class over the
+share of the comparison residues) goes beside it (`r.pooled`, `K.foldOf`), since pooled counts mix the proteins and can point
+the other way. A test across all proteins shows that fold (`r.shown`), and a set its fold enrichment, with the test
 beneath (the odds ratio, its interval and q; a set shows only its own hypergeometric q, not adjusted for protein
 abundance, and its test within abundance deciles, where there is one, is an estimate in the hover) and the counts
-on hover; a row differs when q ≤ 0.05, the fold is at least 1.1× (or at most 1/1.1) and the test points the same way.
+on hover; a row differs when q ≤ 0.05, the number is at least 1.1× (or at most 1/1.1) and the test points the same way.
 
 **`website.figure_cites`** (kit-tabfig.js, kit.js): `{<figure key>: [DOI, ...]}`, the references a figure of a page rests on. The key is the
 figure's plain name as in its file name (`clinvar`, `gnomad`, `tcga_changes`, `protein_partners_string`). Its credit strip lists those
@@ -1113,9 +1115,9 @@ classes in `except`; when classes are given this way the table's `classes` colum
 PMID. `attribute` adds a list attribute to the marks (the classes of the partners of a mark's protein, written into the run's `marks.tsv` as `a.<id>` when the
 website is built), which a `kind: values` count question can tile. Site-file defaults the kit keeps off when absent: `website.sites.sort: {by: <column id>, desc?}`,
 `website.protein.open_partners`, `website.protein.conservation.logo_mode: freq | bits`, `website.overview.statistic_label`.
-An Overview card's `beside: {analysis, label}` adds the result of another question for the tile's first class: on a tile of one row, as small rows under the headline fold ("All data", then each label) on the same axis, each opening its question; on a tile of several rows, a line each ("<label>: 2.5×"). A list adds one each, in order. The statistic and method are the tile's; the odds ratio, interval and q are in the row's hover text and spoken name, never on the tile. The other question keeps its own page and rows in the downloads. A question's page links to the other questions of its `family` (the same question for each type, say), so that variants left off the Overview stay one click away.
+An Overview card's `beside: {analysis, label}` adds the result of another question for the tile's first class: on a tile of one row, as small rows under the headline number ("All data", then each label) on the same axis, each opening its question; on a tile of several rows, a line each ("<label>: 2.5×"). A list adds one each, in order. The statistic and method are the tile's; the odds ratio, interval and q are in the row's hover text and spoken name, never on the tile. The other question keeps its own page and rows in the downloads. A question's page links to the other questions of its `family` (the same question for each type, say), so that variants left off the Overview stay one click away.
 An Overview card may give `rows_from: [q1, q2, ...]` (two or more question ids) in place of `analysis`, and `title`, to make one tile of several single-class questions: the first row of each question, one row each, named by the question's short title (or `labels: {<id>: <name>}`), on one axis with its fold and n. A row opens its question's page (its controls are shown there, and a failed control shows as the row's badge on the tile); the tile has no "details" link of its own. Each question stays a question of the site (its page, rows and statistics), and the card counts as the first question's tile in the sidebar. `analysis` and `rows_from` are not both given.
-**Tile rows.** A row of a tile shows the name, the mark (dot or interval), the fold and n, and a failed-control badge. The row's test (odds ratio, interval, q; for a protein set, the test within abundance deciles, which drives the dot where it exists and which the tile's subtitle then names once) is in its hover text and spoken name, in full. A tile is one small forest plot: its rows share one log axis (drawn once under them, with the comparison note beneath), each a dot in the direction colors (filled where q ≤ 0.05) on a row lightly shaded by direction, and at most `website.overview.rows` (default 5) rows. A click, Enter or tap on a row opens a popover with the full name, fold, n and tests, and the actions "Show these proteins" (selects the class), "Overlap with…" (a protein-set question of the Overlap page) and "Open question"; Escape closes it. The buttons "Compare with…" and "Proteins" are on the rows of the question's page, not on the tiles; the tile's footer has Download and "+n more" only. In the Sections sidebar only the Overview lists its sections under its name.
+**Tile rows.** A row of a tile shows the name, the mark (dot or interval), its number (the odds ratio within each protein; the fold across all proteins or of a set) and n, and a failed-control badge. The row's test (odds ratio or fold, interval, q; for a protein set, the test within abundance deciles, which drives the dot where it exists and which the tile's subtitle then names once) is in its hover text and spoken name, in full. A tile is one small forest plot: its rows share one log axis (drawn once under them, with the comparison note beneath), each a dot in the direction colors (filled where q ≤ 0.05) on a row lightly shaded by direction, and at most `website.overview.rows` (default 5) rows. A click, Enter or tap on a row opens a popover with the full name, the number and its measure, n and tests, and the actions "Show these proteins" (selects the class), "Overlap with…" (a protein-set question of the Overlap page) and "Open question"; Escape closes it. The buttons "Compare with…" and "Proteins" are on the rows of the question's page, not on the tiles; the tile's footer has Download and "+n more" only. In the Sections sidebar only the Overview lists its sections under its name.
 `website.overview.random_maps: {n: 3, title?, min_marks?, open?, enabled?}` (kit-random.js) is a closed fold, "Example proteins", at the end of the Overview: `n` proteins drawn at random, each end to end as one row in the protein map's style, with a small "Draw three others" link; absent or `enabled: false`, nothing is drawn.
 
 **Overview sections.** `website.overview.sections[].links` lists pages (tab ids such as `network`, `interactions`) that hold more of a section: one line of links under its tiles, never a copy of their content. `website.overview.starting_points.on_overview: true` draws the Starting points block on the Overview (default false: the Proteins tab holds the ranked lists); `random_maps.enabled: false` leaves out the random example proteins. A tile with no row to show (none differs, none reaches q <= 0.05) is a name in one line under its section. A count of a few values (`website.counts.<id>.inline: true`) is one sentence in its Methods section, not a tile.
@@ -1332,7 +1334,11 @@ listed with any one-edit suggestion ("Not found"), never dropped silently. For e
 used: the selection data's `protein_sets[<id>]`, `in_background` (the marked proteins, or genes through `of`, that the source
 annotates), and each set's members within it. With n of the list in the background, N the background, M of it in the set
 and k of the list in the set: fold = (k/n)/(M/N), p = P(X >= k) for X hypergeometric(N, M, n) (one-sided; p = 1 at k = 0),
-q = Benjamini-Hochberg over every set of every question tested, small sets and k = 0 included. The function is
+q = Benjamini-Hochberg over every set of every question tested, small sets and k = 0 included. A set holding fewer than
+`website.compare.min_shared` (default 3) of the list shows its counts and fold with no p or q, and counts as p = 1 in the family
+(`PTMC_STATS.familyQ`): left out for its result, it would make the other q too small. The same rule holds for a selection's
+retest of the protein sets (`K.sel.rows`, against the other marks too: between two selections, where neither has that many)
+and for the cell map. The function is
 `ptmstats.gene_list_test` and its browser twin `PTMC_STATS.listTest` (kit-stats.js); `packages/ptmstats/tests/test_pasted_list.py`
 checks that both equal SciPy's `hypergeom.sf` and `benjamini_hochberg`. The page shows the sets with k >= 1 by p (20, then
 **Show all**; `all=1` in the address): Set, Kind (the question, "(genes)" for a gene source), In list (k of n), In set /
@@ -1450,7 +1456,7 @@ website:
     set: methylarginine                # its name in site_set_propensity (default: the site id)
     sources:                           # card: the id of its change_counts or variant_counts entry
       - {id: tcga, set_source: tcga_mc3, label: TCGA, long: "TCGA tumors (MC3)", kind: somatic, table: site_propensity_tcga_mc3, frequency_source: tcga_mc3, card: tcga, unit: [tumor, tumors],
-         row: {label: TCGA tumors, analysis: cancer_change, category: tcga_tumours}}   # its row of the Mutations page's table: the name, and the question and class whose fold it shows
+         row: {label: TCGA tumors, analysis: cancer_change, category: tcga_tumours}}   # its row of the Mutations page's table: the name, and the question and class whose odds ratio and fold it shows
       - {id: gnomad, set_source: gnomad_v4_1, label: gnomAD, kind: germline, table: site_propensity_gnomad_v4_1, card: gnomad, lower_tail: true}
     frequency: site_frequency_by_group # the waterfall
     denominators: group_denominators   # samples profiled per group: the frequencies' denominators
@@ -1656,7 +1662,7 @@ Blocks (`kind`):
 | `bars` | `table` (key protein), `label` (a column), `groups: {column, values: {code: title}}` (a value may be `{title, partner_class}`: the partners in that class of `website.search.partners.classes`; when every value is one, the table needs no `column`), `top` | for each group value, the labels counted by distinct (selected) proteins |
 | `pairs` | `table` (key protein), `label`, `rows: {column, value}`, `cols: {column, value}` | a matrix: proteins that both a row label and a column label pair with |
 | `histogram` | `table` (key residue), `value` (a number column), `step`, `max` | the values of marks against the other residues, binned |
-| `tiles` | `tiles: [{label, tag?, row: {analysis, category}}]`, `sub`, `pooled` | a card for each test row, within each protein: its fold, q and the marks (and proteins) counted; `pooled` adds a line with the first tile's fold across all proteins against within each protein |
+| `tiles` | `tiles: [{label, tag?, row: {analysis, category}}]`, `sub`, `pooled` | a card for each test row, within each protein: its odds ratio, q and the marks (and proteins) counted; `pooled` adds a line with the first tile's odds ratio across all proteins against within each protein |
 | `contact_list` | `table` (a `bound_windows` table: columns `kind`, `type`, `name`, `entry`, `distance` named in `columns`), `limit` (default 25), `kinds`, `note`, `modeled: {table, entry, state, where: {column: value}, unmodified: [states], unknown: [states]}` | one row a site that has a contact: its closest contact (kind and type, distance, the PDB entry with an in-app "Show in 3D at site"), and whether that entry models the methyl group (the site's rows of the `modeled` records table for the entry: a state in `unmodified` says no, one in `unknown` or none says unknown, any other says yes); the first `limit` rows, "Show all", and a TSV. The card's line "RNA contact: PDB 5FWE, 3.1 Å" is the same closest contact, from `K.card.contact`; a closest distance under 2.0 Å (heavy atoms closer than a hydrogen bond allows) is flagged "possible model clash" in the list, the card's line and the TSV, display only: no row is dropped and no test changes |
 | `pointer` | `text`, `protein` (a gene symbol) | one line: the text and a link to the protein's page |
 | `fold` | `label`, `blocks: [blocks]`, `caption` | blocks behind a toggle, with a caption under them |
@@ -1686,7 +1692,7 @@ The plan's outputs, written to `$GITHUB_OUTPUT` by `python tools/ci_plan.py --gi
 `landing.question` (what a reader can ask; shown on the card only when the landing config's `card.question` is true), `landing.cta` (the button; else the config's `cta`, `{marks}` being the profile's
 plural word), `website.stats` (a list attribute adds a third number: how many studies or databases). From the site's build
 (`run.json`, `web/glance.json`): the marks and proteins counted and the strongest finding (the card shows it only when the landing config's `card.result` is true); a build without them gives a
-card without those lines. The strongest result is chosen from the build (the largest fold among the significant rows, one
+card without those lines. The strongest result is chosen from the build (the largest effect among the significant rows, one
 per question, on at least 20 marks, read as the Overview reads them: `website.reading.min_set` and a set's test within
 abundance deciles apply) unless `website.landing.findings` names one. A site whose outputs are missing is left out with a warning under `--skip-missing`, else the build stops.
 
@@ -1719,27 +1725,26 @@ The `compare` block of the landing config (`sites/landing.yml`):
 | a question | `{id, title, analysis, classes: [{class, label, per?}], per?}`: the analysis id the explorers share and the classes to pair, each with the page's label; `per: {site id: {analysis?, class?}}` names another analysis or class for one explorer |
 
 A cell is read from the explorer's own `statistics.tsv`, the way its page reads a row (kit.js `decorate`, `dir`, `testLine`):
-for a residue question the row of its default test (`mantel_haenszel`, within each protein) with the fold from that row's
-counts (the share of the marks in the class over the share of the comparison residues in it) beside the odds ratio, its
-interval and q; for a protein-set question the `enricher` row's fold enrichment with that row's own q and direction (not adjusted
+for a residue question the row of its default test (`mantel_haenszel`, within each protein), its odds ratio, interval and q, with
+the fold from that row's counts (the share of the marks in the class over the share of the comparison residues in it) beside; for a protein-set question the `enricher` row's fold enrichment with that row's own q and direction (not adjusted
 for protein abundance); the row's test within abundance deciles, where there is one, is the cell's `est` (an estimate for
 the hover, never the reading). `compare.json` is
 `{version, title, statement, explorers, groups, notes, skipped}`. Each explorer is `{id, label, short, href, band, release:
 {version, date, doi, url}, app: {version, date, doi}, cite: {text, doi}}` (the release and DOI are `website.dataset`, the
 citation is its citation file). A group's question is `{id, title, analysis, same_test, tests, rows}`: `tests` is
-`{site id: {test, note, kind, title, analysis, group}}`, the test's name, a one-line `note` for a protein-set question ("Not adjusted for protein abundance; ..."), and the comparison group (the rows' `background`) each
+`{site id: {test, measure, note, kind, title, analysis, group}}`, the test's name, a one-line `note` for a protein-set question ("Not adjusted for protein abundance; ..."), and the comparison group (the rows' `background`) each
 explorer used, and an explorer with none of the question's classes has no entry. A row is `{id, class, label, cells,
 own_labels?}`; a cell is `null` when the explorer has no row for the class ("not tested", never 0) or
-`{state: ok|few, analysis, title, v, big, measure, or, lo, hi, q, dir, split, n, test, est, group, label}`:
-`v` the fold shown (`big`: 1,000 or more, printed "> 1,000"), `or`, `lo`, `hi` and `q` the test's, `dir` the explorers' reading
-(`more`, `less`, `same`, `ns`: q at most 0.05 and a fold of at least 1.1 or at most 1/1.1), `split` true when q is 0.05 or less
-but the fold and the test point different ways (no reading), `n` the marks (proteins, for a set) in the class, `label` the
+`{state: ok|few, analysis, title, v, big, measure, fold, or, lo, hi, q, dir, split, n, test, est, group, label}`:
+`v` the number shown (`measure`: odds ratio or fold enrichment; `big`: 1,000 or more, printed "> 1,000"), `or`, `lo`, `hi` and `q` the test's, `dir` the explorers' reading
+(`more`, `less`, `same`, `ns`: q at most 0.05 and `v` at least 1.1 or at most 1/1.1), `split` true when q is 0.05 or less
+but the number and the test point different ways (no reading), `n` the marks (proteins, for a set) in the class, `label` the
 explorer's own name for the class, and `state: few` a row with too few to test. `notes` lists what the build found odd: a
 question the explorers test differently, a class they name differently.
 
-The page draws a dot per cell (filled with a ring when q is at most 0.05 and the fold is at least 1.1 either way: red and ▲ more
-often, slate and ▼ less often; gray when within 1.1; hollow when q is above 0.05; its size grows with the fold), lets the reader
-pick the explorers (all four by default) and a question group, sorts the rows by an explorer's fold or by name, and downloads
+The page draws a dot per cell (filled with a ring when q is at most 0.05 and the number is at least 1.1 either way: red and ▲ more
+often, slate and ▼ less often; gray when within 1.1; hollow when q is above 0.05; its size grows with the number), lets the reader
+pick the explorers (all four by default) and a question group, sorts the rows by an explorer's number or by name, and downloads
 the rows shown as a table (TSV, one line per class and explorer) or a figure (SVG, PNG, PDF). Every file starts with the standard citation
 header: the page, the one-line statement, and each explorer shown with its data release, DOI, version and citation, and the
 export time and address. The choices are in the address (`#x=` explorers, `g=` group, `s=` sort). A wide table scrolls in its

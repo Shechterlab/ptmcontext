@@ -14,7 +14,7 @@ import yaml
 
 from ptmcontext import site as S
 from ptmcontext import web
-from ptmcontext.web.glance import findings, fold_of
+from ptmcontext.web.glance import findings, value_of
 from test_search import _toy
 
 SETS = [{'id': 'sets', 'kind': 'protein_sets', 'title': 'Sets', 'labels': {}}]
@@ -56,12 +56,17 @@ def test_a_set_is_read_by_its_own_test_not_the_one_within_abundance_deciles():
     assert findings(SETS, rows + [strat])[0]['eff'] == findings(SETS, rows)[0]['eff']
 
 
-def test_a_residue_finding_is_its_fold_in_the_direction_its_test_agrees_with():
+def test_a_residue_finding_within_proteins_is_its_odds_ratio_and_a_pooled_one_its_fold():
     row = {'analysis': 'res', 'category': 'x', 'method': 'mantel_haenszel', 'a': 300, 'b': 700, 'c': 2000}
     row |= {'d': 18000, 'or': 4.8, 'fold': None, 'q': 1e-9}
-    assert abs(fold_of(row) - 0.3 / 0.1) < 1e-12
-    assert findings(RES, [row])[0]['eff'] == fold_of(row)
-    assert findings(RES, [{**row, 'or': 0.9}]) == []  # pooled more often, within proteins less often: not chosen
+    got = findings(RES, [row])[0]
+    assert value_of(row) == got['eff'] == 4.8 and got['measure'] == 'odds ratio'
+    # pooled more often, within proteins less often: the test within proteins is read
+    assert findings(RES, [{**row, 'or': 0.8}])[0]['dir'] == 'less'
+    pooled = {**row, 'method': 'fisher'}
+    assert abs(value_of(pooled) - 0.3 / 0.1) < 1e-12
+    assert findings(RES, [pooled])[0]['measure'] == 'fold'
+    assert findings(RES, [{**pooled, 'or': 0.9}]) == []  # the fold and its own test disagree: not chosen
 
 
 def test_the_option_is_checked_and_reaches_the_page(tmp_path):

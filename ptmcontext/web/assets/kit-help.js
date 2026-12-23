@@ -304,8 +304,8 @@
       sec(
         'h-read',
         `<p>Tile: a question. Row: a class.</p>` +
-          `<p>Dot and number: fold, on a log scale.</p>` +
-          `<p>Line under a row: odds ratio, 95% interval, q.</p>` +
+          `<p>Dot and number, on a log scale: the odds ratio within each protein, or the fold across all proteins and for protein sets.</p>` +
+          `<p>Line under a row: the other number, 95% interval, q.</p>` +
           `<p>Hover or tap a row for the counts.</p>` +
           (`<ul class="key-list"><li><i class="kd more"></i> more often: q ≤ 0.05, odds ratio or fold ≥ 1.1×</li><li><i ` +
             `class="kd less"></i> less often</li><li><i class="kd same"></i> about the same: q ≤ 0.05, but ` +

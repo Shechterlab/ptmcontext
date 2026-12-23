@@ -2098,8 +2098,8 @@
     const rows = srcs.map((s) => {
       const l = listOf(s),
         { label: name, analysis: qid, category: cat } = s.row || { label: s.label },
-        // the fold is of the pooled counts, the q of the odds ratio within each protein: both are named, since they can differ in direction
-        or = (r) => (r.shown != null && r.eff != null ? `, odds ratio ${K.fx(r.eff)}`.replace('×', '') : ''),
+        // the odds ratio within each protein, which the q tests, and the fold of the pooled counts: both are named
+        both = (r) => (r.pooled != null ? `odds ratio ${K.fxn(r.eff)}, fold ${K.fx(r.pooled)}` : K.fx(K.valOf(r))),
         r = qid && K.foldRows?.(qid).find((x) => x.category === cat && !x.absent && K.valOf(x) != null),
         sites =
           l && l.rows.length
@@ -2108,7 +2108,7 @@
                 ? ` <button type="button" class="mu-linkbtn" data-mu-all="${esc(l.s.id)}" aria-expanded="false">Show the top ${RANK_N} by p</button>`
                 : '')
             : '–';
-      return `<tr><th scope="row">${esc(name)}</th><td>${sites}</td><td>${r ? `${K.fx(K.valOf(r))}${or(r)}${r.q != null ? `, q ${K.fq(r.q)}` : ''}` : '–'}</td></tr>`;
+      return `<tr><th scope="row">${esc(name)}</th><td>${sites}</td><td>${r ? `${both(r)}${r.q != null ? `, q ${K.fq(r.q)}` : ''}` : '–'}</td></tr>`;
     });
     return `<div class="tbl-wrap mu-src-tbl"><table class="tbl"><thead><tr><th scope="col">Source</th><th scope="col">Sites with q &lt; 0.05</th><th scope="col">${esc(cap1(W.marks))} vs other ${esc(W.residues)}</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
   }

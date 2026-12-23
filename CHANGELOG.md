@@ -39,6 +39,10 @@
 - Downloads: the files of the Interactions page are named by their table's title, and "Show all rows" saves all rows.
 - Mutations on a protein page: a source with no change at the residues counted has no empty chart with a Download that gives nothing.
 - Downloads: each group of "Proteins that write or bind" and similar tables saves its own rows; "Sites with no change" says which sites it lists; the Conservation file has the gene and accession; PubMed IDs are in one column, not two.
+- Statistics, what the pages show (no value of the release's statistics table changed):
+  - A test within each protein leads with its odds ratio and 95% interval, in place of the fold of the pooled counts, which can point the other way; the fold is given beside it. The reading (more often, less often) follows the odds ratio. The landing and Compare pages read the rows the same way; in the Compare download `measure` is now `measure_shown`, and `fold` is always the fold.
+  - A selection or gene list: a protein set, term or compartment holding fewer than 3 of its proteins shows its counts and is not tested. It stays in the count of tests, so no other q gets smaller (`website.compare.min_shared`).
+  - Localization with a selection, average view: the test is the one the page names, within abundance deciles, in place of the p that was not adjusted for abundance; a selection made with the map, or naming its proteins, is not tested.
 - Statistics, descriptions only (no value changed): the q values of a selection compared with the other sites are over the tests of all questions together, not within each question; the cell map of a selection names its one-sided hypergeometric test; the background of the protein-set tests is all reviewed human proteins, not the others; the Mutations summary gives the odds ratio beside the fold; "not significant" in place of "no difference"; a q just under 0.05 reads "< 0.05".
 - Citations: the Gene Ontology papers are in every explorer's citation file, and the by-protein interaction figure cites the pepR-MS compendium.
 - Localization: the color key takes two lines.

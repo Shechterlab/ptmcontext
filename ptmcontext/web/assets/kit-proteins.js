@@ -1704,7 +1704,7 @@
               `<b>${esc(word)}</b>${
                 help(f.analysis, best.category) ? ' (' + esc(help(f.analysis, best.category)) + ')' : ''
               }: the class ` +
-              `most enriched at these ${esc(W.marks)}: ${esc(K.fxn(shownOf(best)))}× (fold; OR ${esc(K.fxn(best.eff))}) against ` +
+              `most enriched at these ${esc(W.marks)}: odds ratio ${esc(K.fxn(best.eff))}${K.foldOf(best) != null ? `, fold ${esc(K.fxn(K.foldOf(best)))}×` : ''}, against ` +
               `the other ${esc(W.residues)} of the same proteins (${best.method === 'fisher' ? 'pooled' : 'within proteins'}; ` +
               `q ${K.fq(best.q)})` +
               (others.length

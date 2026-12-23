@@ -17,6 +17,10 @@
   const { D, W, A, S, esc, int, cap } = K;
   const ST = window.PTMC_STATS;
   const SEL_MIN = { proteins: D.compare?.min_proteins ?? 10, marks: D.compare?.min_marks ?? 30 }; // website.compare.min_proteins / min_marks; the defaults are the original explorer's
+  // the fewest proteins (or genes) of a selection or a list a protein set must hold to be tested (website.compare.min_shared).
+  // A set with fewer is shown with its counts and no p or q (r.few; ST.familyQ keeps it in the family)
+  const MIN_SHARED = D.compare?.min_shared ?? 3;
+  const setP = (few, p) => (few ? { few: true, p: null } : { p: p() });
   const SPECS = D.attribute_specs || {};
   const P = (D.proteins || []).map(([acc, gene, name, len, marks, cand, entry], i) => ({
     i,
@@ -1211,7 +1215,7 @@
           c: M - k,
           d: N - M - n + k,
           fold: k / n / (M / N),
-          p: ST.hyperSF(k, N, M, n),
+          ...setP(k < MIN_SHARED, () => ST.hyperSF(k, N, M, n)),
           method: 'enricher',
           selection: true,
         };
@@ -1222,12 +1226,10 @@
     const named = compute().q.genes.length || compute().q.sites.length;
     const held = ownSets(aid),
       isOwn = (r) => held.sets.has(r.category),
-      tested = rows.filter((r) => !isOwn(r)),
-      q = ST.bh(tested.map((r) => r.p));
+      tested = new Set(ST.familyQ(rows.filter((r) => !isOwn(r))));
     rows.forEach((r) => {
-      const k = tested.indexOf(r),
-        why = held.all ? 'made' : k < 0 ? 'own' : named ? 'named' : r.a === n ? 'defined' : null;
-      r.q = why ? null : q[k];
+      const why = held.all ? 'made' : !tested.has(r) ? 'own' : named ? 'named' : r.a === n ? 'defined' : null;
+      if (why) r.q = null;
       r.descriptive = !!why;
       if (why) Object.assign(r, { why, ...(why === 'defined' ? { definedBy: r.category } : {}) });
     });
@@ -1493,7 +1495,9 @@
           d = n2 - c,
           [lo, hi] = woolf(a, b, c, d);
         // against the other marked proteins: one-sided hypergeometric over the marked background, as the site's own test
-        const p = S.vs === 'cmp' ? ST.fisher(a, b, c, d).p : ST.hyperSF(a, n1 + n2, a + c, n1);
+        // (two selections: too few when neither has enough, as a set can also be rarer in the first)
+        const few = (S.vs === 'cmp' ? Math.max(a, c) : a) < MIN_SHARED,
+          p = () => (S.vs === 'cmp' ? ST.fisher(a, b, c, d).p : ST.hyperSF(a, n1 + n2, a + c, n1));
         return {
           analysis: aid,
           category: s,
@@ -1503,9 +1507,9 @@
           d,
           fold: a / n1 / ((a + c) / (n1 + n2)),
           or: ((a + 0.5) * (d + 0.5)) / ((b + 0.5) * (c + 0.5)),
-          lo,
-          hi,
-          p,
+          lo: few ? null : lo,
+          hi: few ? null : hi,
+          ...setP(few, p),
           method: 'enricher',
           selection: true,
           vs: S.vs,
@@ -1514,9 +1518,8 @@
       .filter(Boolean);
     const named = compute().q.genes.length || compute().q.sites.length;
     const why = circularFor(aid, G.cons) ? 'made' : named ? 'named' : null;
-    const q = ST.bh(rows.map((r) => r.p));
-    rows.forEach((r, k) => {
-      r.q = why ? null : q[k];
+    ST.familyQ(rows).forEach((r) => {
+      if (why) r.q = null;
       r.descriptive = !!why;
       if (why) r.why = why;
     });
@@ -1574,11 +1577,7 @@
       });
       fam[id] = out;
     }
-    const tested = Object.values(fam).flatMap((rs) => rs.filter((r) => !r.descriptive && r.p != null)),
-      q = ST.bh(tested.map((r) => r.p));
-    tested.forEach((r, k) => {
-      r.q = q[k];
-    });
+    ST.familyQ(Object.values(fam).flatMap((rs) => rs.filter((r) => !r.descriptive && (r.p != null || r.few))));
     Object.values(fam).forEach((rs) => K.decorate(rs));
     return (c.retests[key] = fam);
   }
@@ -2014,6 +2013,7 @@
       prewarm,
       key: () => (SD ? stateKey() : null),
       MIN: SEL_MIN,
+      MIN_SHARED,
       valueLabel,
       classLabel,
       listHtml,

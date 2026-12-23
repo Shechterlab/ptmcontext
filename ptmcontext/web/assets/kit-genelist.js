@@ -79,6 +79,8 @@
   };
   const kindOf = (aid, ps) => short(aid) + (ps.of ? ' (genes)' : '');
   // the test: kit-stats.js listTest over the questions this site has data for
+  // a set holding fewer of the list than K.sel.MIN_SHARED shows its counts, with no p or q
+  const few = (k, p) => (k < K.sel.MIN_SHARED ? { few: true, p: null } : { p: p() });
   function testAll(prots) {
     const SD = K.sel.data(),
       rows = [];
@@ -98,14 +100,13 @@
           M,
           N,
           fold: n && M ? k / n / (M / N) : null,
-          p: k ? ST.hyperSF(k, N, M, n) : 1,
+          ...few(k, () => ST.hyperSF(k, N, M, n)),
           label: setLabel(aid, s),
           kind: kindOf(aid, ps),
         });
       });
     });
-    const q = ST.bh(rows.map((r) => r.p));
-    return rows.map((r, i) => ({ ...r, q: q[i] }));
+    return ST.familyQ(rows);
   }
   function test(prots, bg = bgOf()) {
     if (bg === 'all') return testAll(prots);
@@ -119,18 +120,20 @@
           sets: ps.sets.map(([s, , m]) => [s, m]),
         };
       });
-    return ST.listTest(qs).map((r) => {
-      const ps = SD.protein_sets[r.question];
-      return { ...r, label: setLabel(r.question, r.set), kind: kindOf(r.question, ps) };
-    });
+    return ST.familyQ(
+      ST.listTest(qs).map((r) => {
+        const ps = SD.protein_sets[r.question];
+        return { ...r, ...few(r.k, () => r.p), label: setLabel(r.question, r.set), kind: kindOf(r.question, ps) };
+      })
+    );
   }
-  const order = (x, y) => x.p - y.p || y.k - x.k || x.label.localeCompare(y.label);
+  const order = (x, y) => (x.p ?? 1) - (y.p ?? 1) || y.k - x.k || x.label.localeCompare(y.label);
   const TEST = (bg) =>
     `one-sided hypergeometric test of the listed proteins within ${
       bg === 'all'
         ? 'all reviewed human proteins'
         : 'the marked proteins each source annotates (its background, per row)'
-    }, fold (k/n)/(M/N), Benjamini–Hochberg q over every set tested`;
+    }, fold (k/n)/(M/N), Benjamini–Hochberg q over every set (one with fewer than ${K.sel.MIN_SHARED} of the list is not tested)`;
 
   // ---- the sites of the list's proteins: the Overview's residue questions, asked of this list --------------------------------
   // The same retest the Overview runs for a selection (K.sel.rows through K.selAnswer): the list's methylated residues
@@ -361,7 +364,7 @@
         `for a gene-based source). `) +
       (`With n of the list in the background, N in the background, M of those in the set and k of the list in the set,` +
         ` p is the chance of k or more by a one-sided hypergeometric test, fold is (k/n)/(M/N), and q is ` +
-        `Benjamini–Hochberg over every set tested, small sets included. `) +
+        `Benjamini–Hochberg over every set, small sets included. A set with fewer than ${K.sel.MIN_SHARED} of the list’s proteins shows its counts and is not tested (it counts as p = 1). `) +
       (`Names are read as the search reads them; a name matched by another name, or not found, is listed above the ` +
         `table. This is a new test, computed in your browser and not part of the release statistics. A list is ` +
         `chosen, not drawn at random, so p and q describe the overlap, not ${esc(W.marks)}. “At the sites” asks the Overview’s ` +

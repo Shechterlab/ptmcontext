@@ -164,7 +164,7 @@ def test_the_header_counts_keep_the_selection():
 
 
 # ---- 7. the list page's background --------------------------------------------------------------------------------------
-def _build(tmp_path):
+def _build(tmp_path, min_shared=None):
     root = _site(tmp_path, views=False)
     p = root / 'sites' / 'toy.yaml'
     site = yaml.safe_load(p.read_text())
@@ -178,6 +178,8 @@ def _build(tmp_path):
             }
         ]
     }
+    if min_shared:
+        site['website'].setdefault('compare', {})['min_shared'] = min_shared
     for a in site['analyses']:
         if a['id'] == 'onto':
             a['whole_universe'] = (
@@ -206,8 +208,8 @@ BODY = """
 """
 
 
-def _run_list(tmp_path):
-    root, index = _build(tmp_path)
+def _run_list(tmp_path, min_shared=None):
+    root, index = _build(tmp_path, min_shared)
     (tmp_path / 'd.json').write_text(json.dumps(_page_data(index)))
     head = (
         f'const ASSETS = {json.dumps(str(ASSETS))}, BUILT = {json.dumps(str(index.parent / "assets"))}, DATA = {json.dumps(str(tmp_path / "d.json"))}, '
@@ -226,7 +228,7 @@ def _run_list(tmp_path):
 
 @needs_node
 def test_the_list_page_tests_within_the_reviewed_proteome_by_default_as_a_hand_calculation(tmp_path):
-    index, out = _run_list(tmp_path)
+    index, out = _run_list(tmp_path, min_shared=1)  # the toy's list has two proteins: every set holding one is tested
     assert out['ps']['onto'] == {'N': 8, 'whole': True}  # P1-P8, every protein of the snapshot
     assert out['ps']['term']['whole'] is False  # an annotated background: no reviewed-proteome count
     rows = {r['set']: r for r in out['all']['rows']}
@@ -239,19 +241,33 @@ def test_the_list_page_tests_within_the_reviewed_proteome_by_default_as_a_hand_c
     for s, (k, M) in exp.items():
         r = rows[s]
         assert (r['k'], r['n'], r['M'], r['N']) == (k, n, M, N), s
-        want = float(hypergeom.sf(k - 1, N, M, n)) if k else 1.0
+        if not k:
+            assert r['p'] is None and r['q'] is None, s  # none of the list: counted at p = 1, no p or q shown
+            continue
+        want = float(hypergeom.sf(k - 1, N, M, n))
         assert r['p'] == pytest.approx(want, rel=1e-9), s
         assert r['fold'] == pytest.approx((k / n) / (M / N))
     assert rows['D1']['p'] == pytest.approx(6 / 28)  # C(4,2) / C(8,2)
     # Benjamini-Hochberg over every set tested (D4 holds one protein: min_size 2 leaves it out of the tested sets)
-    ps = sorted(r['p'] for r in rows.values())
+    ps = sorted(1.0 if r['p'] is None else r['p'] for r in rows.values())
     m = len(ps)
     q, prev = {}, 1.0
     for i in range(m - 1, -1, -1):
         prev = min(prev, ps[i] * m / (i + 1))
         q[i] = prev
     for r in rows.values():
-        assert r['q'] == pytest.approx(q[ps.index(r['p'])], rel=1e-9)
+        if r['p'] is not None:
+            assert r['q'] == pytest.approx(q[ps.index(r['p'])], rel=1e-9)
+
+
+@needs_node
+def test_a_set_holding_fewer_than_three_of_the_list_shows_its_counts_and_no_p_or_q(tmp_path):
+    _, out = _run_list(tmp_path)
+    for bg in ('all', 'marked'):
+        rows = out[bg]['rows']
+        assert any(r['k'] == 2 and r['fold'] for r in rows)
+        assert all(r['few'] and r['p'] is None and r['q'] is None for r in rows)
+        assert '2 of 2' in out[bg]['html']
 
 
 @needs_node

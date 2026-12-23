@@ -24,9 +24,12 @@ READING = {'min_set': 30, 'min_maps': 2, 'min_group': 20}  # website.reading's d
 FOLD_METHODS = ('fisher', 'mantel_haenszel', 'study')
 
 
-def fold_of(r: dict):
-    """The fold a row shows: a protein set's fold enrichment, or a residue row's share of the marks in the class over
-    the share of the comparison residues in it (pooled counts). None when there is none."""
+def value_of(r: dict):
+    """The number a row shows (kit.js valOf): the odds ratio of a test within each protein, a protein set's fold
+    enrichment, or a pooled residue row's share of the marks in the class over the share of the comparison residues in
+    it. None when there is none."""
+    if r.get('method') == 'mantel_haenszel' and r.get('or') is not None:
+        return _eff(r)
     if r.get('fold') is not None:
         return r['fold'] if 0 < r['fold'] < BIG else None
     a, b, c, d = (r.get(k) for k in 'abcd')
@@ -92,7 +95,7 @@ def findings(
     locations: dict | None = None,
     reading: dict | None = None,
 ) -> list:
-    """The strongest results, one per question: named by the site (analysis and class), else the largest folds at
+    """The strongest results, one per question: named by the site (analysis and class), else the largest effects at
     q <= 0.05 that rest on at least MIN_N marks, by the question's usual test, in the direction its test agrees with.
     A protein set is read by its hypergeometric row; a set of fewer than reading.min_set proteins,
     or one whose every member is marked (its fold at the ceiling), is not chosen. `only`: the questions to choose from.
@@ -113,7 +116,7 @@ def findings(
             or (locations and a['id'] in locations and r['category'] not in locations[a['id']])
         ):
             continue
-        e, t, q = fold_of(r), _eff(r), r['q']
+        e, t, q = value_of(r), _eff(r), r['q']
         sets = a.get('kind') == 'protein_sets'
         if sets and r['method'] == 'enricher':
             small = (r.get('a', 0) + r.get('c', 0)) < rd['min_set'] or not r.get('c')
@@ -140,6 +143,7 @@ def findings(
             'title': a.get('title', a['id']),
             'label': lab,
             'eff': e,
+            'measure': 'odds ratio' if r['method'] == 'mantel_haenszel' else 'fold',
             'q': r['q'],
             'n': r['a'],
             'dir': 'more' if e >= 1 else 'less',

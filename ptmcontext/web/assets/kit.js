@@ -149,16 +149,17 @@
             : q.toFixed(3);
   const PADJ = 0.05,
     MIN_EFFECT = 1.1;
-  // what a row shows: the fold (share among the marks over share among the comparison) where it has one, else its
-  // test's effect. The 1.1× rule judges the number shown; the test's own effect must point the same way
+  // what a row shows: the odds ratio of a test within each protein (its pooled fold goes beside it, r.pooled); the fold
+  // (share among the marks over share among the comparison) of a pooled test or a protein set; else its test's effect.
+  // The 1.1× rule judges the number shown; the test's own effect must point the same way
   const valOf = (r) => r.shown ?? r.eff;
+  const foldOf = (r) => r.shown ?? r.pooled ?? null;
   const dir = (r) => {
     const v = valOf(r),
       t = r.eff,
       q = r.q;
     if (v == null || q == null || q > PADJ) return 'ns';
-    // the fold and the test point different ways (the pooled counts against a test within proteins or within abundance
-    // deciles): no reading either way
+    // the fold shown and the test point different ways: no reading either way
     if (t != null && v >= 1 !== t >= 1) return 'ns';
     return v >= MIN_EFFECT ? 'more' : v <= 1 / MIN_EFFECT ? 'less' : 'same';
   };
@@ -270,7 +271,7 @@
   const hlFull = (h) => (h?.title || '').replace(/\s*\([^)]*\)\s*$/, '');
   const hlLabel = (h) =>
     h?.label ? (hlFull(h) ? `<abbr title="${esc(hlFull(h))}">${esc(h.label)}</abbr>` : esc(h.label)) : '';
-  // what a tile's fold is relative to, in a few words
+  // what a tile's number is relative to, in a few words
   const baseline = (a, m) =>
     a.kind === 'protein_sets'
       ? `against ${a.describe || 'other proteins'}`
@@ -313,9 +314,10 @@
     rows.forEach((r) => {
       r.eff = r.or ?? r.fold;
       // a residue row's fold: the share of the marks in the class over the share of the comparison residues in it
-      // (pooled counts; the odds ratio and its test stay beside it)
+      // (pooled counts). A test within each protein shows its own odds ratio, since pooled counts mix the proteins: the
+      // fold is kept beside it
       if (!SETS(r.analysis) && FOLD_METHODS.has(r.method) && r.a != null && r.a + r.b > 0 && r.c + r.d > 0 && r.c > 0)
-        r.shown = r.a / (r.a + r.b) / (r.c / (r.c + r.d));
+        r[r.method === 'mantel_haenszel' ? 'pooled' : 'shown'] = r.a / (r.a + r.b) / (r.c / (r.c + r.d));
       else if (SETS(r.analysis) && r.fold != null) r.shown = r.fold;
       r.label = label(r);
       r.help = (A[r.analysis]?.help || {})[r.category] || '';
@@ -1152,7 +1154,7 @@
     let axis;
     if (vs) axis = shareAxis(rows);
     else {
-      // the fold each row shows (valOf), as on the tile; the interval only where the value is the test's own effect
+      // the number each row shows (valOf), as on the tile; the interval only where the value is the test's own effect
       const e = rows.map((r) => (r.eff == null ? null : valOf(r))).filter((v) => v != null && v > 0),
         eLo = Math.min(1, ...e) / 4,
         eHi = Math.max(1, ...e) * 4;
@@ -1201,7 +1203,7 @@
           ? 'fold, log scale; the odds ratio of the test is under each row'
           : `odds ratio, log scale (${
               m === 'fisher' ? 'Fisher, across all proteins' : 'Mantel–Haenszel, within each protein'
-            })`;
+            })${rows.some((r) => r.pooled != null) ? '; the fold is under each row' : ''}`;
     return {
       a,
       m,
@@ -1274,7 +1276,7 @@
       `<span class="vh">${
         r.vs
           ? `${pcS(share1(r))} of your selection vs ${pcS(share2(r))} of ${esc(vsName())}`
-          : `${valOf(r) !== r.eff && r.eff != null ? `fold ${esc(fx(valOf(r)))}; ` : ''}${esc(effText(r))}, q ${fq(r.q)}`
+          : `${foldOf(r) != null && foldOf(r) !== r.eff && r.eff != null ? `fold ${esc(fx(foldOf(r)))}; ` : ''}${esc(effText(r))}, q ${fq(r.q)}`
       }${r.vs || !estLine(r) ? '' : `; ${esc(estLine(r))}`}${r.vs ? '' : sameWhy(r) ? `. ${esc(sameWhy(r))}` : ''}${
         r.ref ? `; whole dataset ${esc(effText(r.ref))}` : ''
       }</span></div>`
@@ -1377,7 +1379,7 @@
     String(t ?? '')
       .replace(/^in\s+(?=\S)/i, '')
       .replace(/^(\d+) or more\b/, '≥$1');
-  // a row's effect for the one-line summary: the fold, or the counts when the fold is huge or nil (almost no comparison
+  // a row's effect for the one-line summary: the number it shows, or the counts when that is huge or nil (almost no comparison
   // residues in the class), read from the row's own counts
   const foldOrCounts = (r) => {
     const v = valOf(r);
@@ -1754,13 +1756,15 @@
   K.sharePair = sharePair;
   // the interval drawn around a row's value: its test's, only where the value shown is that test's effect
   const ciOf = (r) => (r.lo != null && r.hi != null && valOf(r) === r.eff ? [r.lo, r.hi] : null);
-  // beneath a row's fold: the test it rests on (the odds ratio, its interval and q; for a set tested within abundance
-  // deciles, that test)
+  // beneath a row's number: beside a fold, the test it rests on (the odds ratio, its interval and q); beside the odds
+  // ratio of a test within each protein, its interval, the pooled fold and q
   const testLine = (r) => {
     const t = r;
     if (r.descriptive) return 'shown, not tested';
     if (t.eff == null || t.p === null) return 'not tested (too few)';
     const ci = t.lo != null && t.hi != null ? ` (${fxn(t.lo)}–${fxn(t.hi)})` : '';
+    if (r.pooled != null)
+      return `${ci ? `95% CI ${ci.trim().slice(1, -1)} · ` : ''}fold ${fx(r.pooled)} · q ${fq(t.q)}`;
     const or = valOf(r) !== t.eff ? `OR ${fxn(t.eff)}${ci} · ` : '';
     return `${or}q ${fq(t.q)}`;
   };
@@ -1820,6 +1824,7 @@
   K.testLine = testLine;
   K.countLine = countLine;
   K.valOf = valOf;
+  K.foldOf = foldOf;
   const strength = (r) =>
     r.dir === 'more' ? Math.log(r.lo ?? r.eff) : r.dir === 'less' ? -Math.log(r.hi ?? r.eff) : 0;
   const enough = (r) => r.a + r.c >= 10;
@@ -2350,10 +2355,11 @@
       : head;
   };
   K.sameWhy = sameWhy;
-  // what a row's popover says: the name, the fold, each test in full, the counts, and what its actions open
+  // what a row's popover says: the name, the number shown, each test in full, the counts, and what its actions open
   const popOf = (a, r) => ({
     name: r.glabel || FR.row_labels?.[a.id]?.[r.category] || r.label,
-    fold: fx(valOf(r)),
+    value: fx(valOf(r)),
+    measure: !SETS(a.id) && valOf(r) === r.eff ? 'odds ratio' : 'fold',
     tests: [
       ...(SETS(a.id) ? [`Test: ${testName(a.id, 'enricher')}`, testLine(r), estLine(r)] : [testLine(r)]),
       sameWhy(r),
@@ -2372,7 +2378,7 @@
     tag: r.tag || '',
     v: r.absent ? null : valOf(r),
     lo: ciOf(r),
-    sub: r.absent ? '' : testLine(r).replace(/^OR [^·]*· /, ''), // the fold is the value shown; the odds ratio is in the hover
+    sub: r.absent ? '' : testLine(r).replace(/^(OR|95% CI) [^·]*· /, ''), // the interval is in the hover
     tip: r.absent ? '' : [countLine(r), testLine(r), sameWhy(r)].filter(Boolean).join('. '),
     pop: r.absent ? null : popOf(a, r),
     q: r.q,
@@ -2471,7 +2477,7 @@
     const btn = (k, t) => `<button type="button" class="btn small" data-rp="${k}">${t}</button>`;
     el.innerHTML =
       `<button type="button" class="rp-x" data-rp="close" aria-label="Close">×</button><h4>${esc(d.name)}</h4>` +
-      `<div><span class="rp-fold">${esc(d.fold)}</span>${
+      `<div><span class="rp-fold">${esc(d.value)}</span><span class="rp-n">${esc(d.measure)}</span>${
         d.n ? `<span class="rp-n">n = ${esc(d.n)} ${esc(d.noun)}</span>` : ''
       }</div>` +
       (d.counts ? `<p>${esc(d.counts)}</p>` : '') +
@@ -2582,7 +2588,7 @@
       }` +
       `<button class="chip-btn" type="button" id="how" aria-expanded="${S.how}">${S.how ? 'Hide details' : 'Show details'}</button></p>`;
     const howP = S.how
-      ? `<p class="how-text">Each row is a class, drawn as a fold on a log scale (the solid line is 1×, no difference). The line under it is the test: odds ratio, 95% interval and q. A row differs when q ≤ ${PADJ} and the fold or odds ratio is at least 1.1× the same way. ` +
+      ? `<p class="how-text">Each row is a class, drawn on a log scale (the solid line is 1×, no difference): the odds ratio within each protein, or the fold across all proteins. The line under it has the other number, the 95% interval and q. A row differs when q ≤ ${PADJ} and the fold or odds ratio is at least 1.1× the same way. ` +
         `Within each protein compares each ${esc(W.mark)} only with the other ${esc(W.residues)} of its own protein (Mantel–Haenszel odds ratio). ` +
         `Across all proteins pools the ${esc(W.residues)} of the ${esc(W.marked)} proteins (Fisher’s exact test). ${
           D.analyses.some((a) => a.kind === 'protein_sets')
@@ -2973,7 +2979,7 @@
         f = `${fxn(v)}×`;
       return SETS(a.id)
         ? `<b>${esc(label)}</b>: ${f} vs all proteins tested`
-        : `<b>${esc(cap(label))}</b>: ${f} vs other ${esc(W.residues)}`;
+        : `<b>${esc(cap(label))}</b>: ${r.shown == null ? 'odds ratio ' : ''}${f} vs other ${esc(W.residues)}`;
     };
     return `<section class="keyfind" aria-labelledby="kf-h"><h3 id="kf-h">Strongest results${
       D.variant
@@ -3212,11 +3218,10 @@
   const tooFewText = (x) =>
     `Too few ${x.control_label || 'sites'} to test (n = ${x.control_too_few.toLocaleString('en-US')}).`;
   const ctlMethod = (a) => (a.kind === 'protein_sets' ? 'enricher' : vsMethod(S.m));
-  // a control is read on the measure its tiles show: the fold (valOf), with the test's odds ratio and q (the adjusted test
-  // where there is one). Verdicts, as the Controls table's key says them:
+  // a control is read on the number its tiles show (valOf), with the test's q. Verdicts, as the Controls table's key says them:
   //   holds     the same reading as the question (at least 1.1x the same way, q <= 0.05)
   //   weaker    at least 1.1x the same way, without q <= 0.05
-  //   reversed  on the other side of 1x, at q <= 0.05 (the fold and the test pointing the same way)
+  //   reversed  on the other side of 1x, at q <= 0.05 (the number shown and the test pointing the same way)
   //   lost      otherwise: under 1.1x the same way, or the other side without q <= 0.05
   //   new       a reading the question itself does not have
   const ctlTest = (r) => r;
@@ -3269,13 +3274,14 @@
     }
     return FAILS[key][category] || [];
   }
-  // the test behind a fold, in words: "OR 0.78 (0.74–0.82), q 8.2e-7" (a fold of a protein-set test is its own measure)
+  // the test behind a number, in words: "OR 0.78 (0.74–0.82), q 8.2e-7", with the pooled fold beside a test within each
+  // protein (a fold of a protein-set test is its own measure)
   const ctlDetail = (r) => {
     if (!r) return 'not tested';
     const t = ctlTest(r),
       ci = t.lo != null && t.hi != null ? ` (${fxn(t.lo)}–${fxn(t.hi)})` : '',
       or = r.method !== 'enricher' && t.eff != null ? `OR ${fxn(t.eff)}${ci}, ` : '';
-    return `${or}q ${fq(t.q)}`;
+    return `${or}${r.pooled != null ? `fold ${fx(r.pooled)}, ` : ''}q ${fq(t.q)}`;
   };
   // "Not robust with high-confidence sites (n = 83)", "Not robust in detectable peptides": the control, and how many
   // marks it counted
@@ -3287,7 +3293,7 @@
       (n != null ? ` (n = ${int(n)})` : '')
     );
   };
-  // one plain sentence: what happens to the result under the control, fold to fold; the numbers are in the Controls table
+  // one plain sentence: what happens to the result under the control, number to number; the numbers are in the Controls table
   const failTip = (f) =>
     `This result ${f.verdict === 'reversed' ? 'reverses' : 'disappears'} when ` +
     `${f.when || 'the test is repeated with ' + f.label} (${fx(valOf(f.main))} → ${f.ctl ? fx(valOf(f.ctl)) : 'not tested'}).`;
@@ -3387,8 +3393,8 @@
         whole ? ' <span class="muted">(whole dataset)</span>' : ''
       }</h3>${pageFails(a)}</summary><details class="page-note"><summary>How to read this</summary>${
         whole ? 'These describe the whole dataset; your selection is not tested again here. ' : ''
-      }The same test again with one change each (${esc(METHOD[m] || 'proteins, hypergeometric')}), read on the fold the ` +
-      `tiles show; each cell's odds ratio, interval and q are in its tooltip. ${CTL_KEY}</details>` +
+      }The same test again with one change each (${esc(METHOD[m] || 'proteins, hypergeometric')}), read on the number the ` +
+      `tiles show; each cell's odds ratio, interval, fold and q are in its tooltip. ${CTL_KEY}</details>` +
       `<div class="tbl-card"><table class="tbl">` +
       `<thead><tr><th>Class</th><th>This question</th>${ctl
         .map((x) => `<th><a href="${esc(link('overview', x.id))}">${esc(A[x.id].control_label)}</a></th>`)
@@ -4087,7 +4093,7 @@
         `Fisher’s exact test, Haldane–Anscombe odds ratio.</li></ul>`) +
       (`<p>Both count ${esc(W.marks)} on a protein with at least one other ${esc(W.residue)}. q: Benjamini–Hochberg ` +
         `across the classes of a question, for each test. A class counts as more or less often at q ≤ 0.05 and ` +
-        `≥ 1.1×.</p>`) +
+        `≥ 1.1×. The number shown is the odds ratio for the test within each protein and the fold for the test across all proteins.</p>`) +
       (D.analyses.some((a) => a.kind === 'protein_sets')
         ? `<p>Questions about protein classes count proteins, not ` +
           `residues. The ${esc(W.marked)} proteins in each set are compared with the other proteins of the ` +
@@ -4103,7 +4109,7 @@
                 `finds abundant proteins most often. Their results are not adjusted for it; the decile estimate ` +
                 `is in each row's hover.`
               : ''
-          }</p>`
+          } With a selection, a set with fewer than ${K.sel.MIN_SHARED} of its proteins shows its counts and is not tested.</p>`
         : '') +
       `</section>` +
       everyTest() +
@@ -4533,7 +4539,7 @@
             r.category,
             r.help,
             METHOD[r.method] || r.method,
-            g6(r.shown),
+            g6(foldOf(r)),
             g6(r.or),
             g6(r.lo),
             g6(r.hi),
@@ -4554,14 +4560,14 @@
       '\n'
     );
   }
-  // the fold a tile and a question's page show, in every download: for a residue row, the class's share among the marks
+  // the fold, in every download: for a residue row, the class's share among the marks
   // over its share among the comparison residues (pooled counts); for a protein set, its fold enrichment
   const FOLD_WORDS =
-    `fold: the number the page shows, the share of the class among the ${W.marks} over its share among the ` +
-    `comparison (pooled counts); the odds ratio is the test's effect.`;
+    `fold: the share of the class among the ${W.marks} over its share among the comparison (pooled counts); the odds ` +
+    `ratio is the test's effect, and the number the page shows for a test within each protein.`;
   // a protein set's fold, also on its row tested within abundance deciles (the tile shows the fold with that test)
   const foldOfRow = (r) => {
-    if (r.shown != null) return r.shown;
+    if (foldOf(r) != null) return foldOf(r);
     if (SETS(r.analysis) && r.method === 'mantel_haenszel') {
       const e = D.rows.find((x) => x.analysis === r.analysis && x.category === r.category && x.method === 'enricher');
       return e?.fold ?? null;
@@ -4595,7 +4601,7 @@
         `the ${rows.length} tests shown${S.sq ? ' for "' + S.sq + '"' : ''}${
           S.m !== 'both' ? ' (' + METHOD[S.m] + ')' : ''
         }, in the ` +
-          `columns of the release’s statistics table, and the fold the page shows. ${countWords(rows)} ` +
+          `columns of the release’s statistics table, and the fold. ${countWords(rows)} ` +
           `${rows.some((r) => !SETS(r.analysis)) ? testWords('mantel_haenszel') + ' ' + testWords('fisher').split(' Only ')[0] : ''} ` +
           FOLD_WORDS
       ) +

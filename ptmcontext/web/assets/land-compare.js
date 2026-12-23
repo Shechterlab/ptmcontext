@@ -1,7 +1,7 @@
 /* The Compare marks page (compare/index.html of `ptmc pages`): one row per class of a question that several explorers test,
-   one column per explorer, each cell that explorer's own published result (fold, q, n; the test and comparison group under the
+   one column per explorer, each cell that explorer's own published result (odds ratio or fold, q, n; the test and comparison group under the
    question). Nothing is computed here but a sort: the numbers are compare.json's, which the build copied from each explorer's own
-   statistics. The reader picks the explorers and a group of questions, sorts the rows by an explorer's fold, and downloads what is
+   statistics. The reader picks the explorers and a group of questions, sorts the rows by an explorer's number, and downloads what is
    shown as a table (TSV) or a figure (SVG, PNG, PDF), each with the data release and DOI of every explorer shown.
    Reads <script id="cmp-data"> (the same JSON as compare.json). No site is named here. */
 (function () {
@@ -41,11 +41,11 @@
     ns: 'no difference (q above 0.05)',
   };
   const readOf = (c) =>
-    c.split ? 'no reading: q is 0.05 or less, but the fold and the test point different ways' : READ[c.dir];
+    c.split ? 'no reading: q is 0.05 or less, but the number and the test point different ways' : READ[c.dir];
   const shown = () => EX.filter((e) => state.show.has(e.id));
   const ok = (c) => c && c.state === 'ok';
 
-  // ---- the dot: filled and ringed when q <= 0.05, hollow when not; the circle grows with the fold ------------------------
+  // ---- the dot: filled and ringed when q <= 0.05, hollow when not; the circle grows with the number shown ------------------------
   function marker(dir, v, big, size) {
     const s = size || 22,
       m = s / 2,
@@ -79,7 +79,7 @@
             if (state.sort === '_label')
               rows.sort((a, b) => a.r.label.localeCompare(b.r.label) * (state.desc ? -1 : 1) || a.i - b.i);
             else if (state.sort) {
-              // folds in the chosen order; a class the explorer does not test goes last, whichever way the order runs
+              // numbers in the chosen order; a class the explorer does not test goes last, whichever way the order runs
               rows.sort((a, b) => {
                 const x = key(a.r),
                   y = key(b.r);
@@ -99,8 +99,8 @@
     if (!ok(c)) return `${e.short}: not tested`;
     const ci = c.lo != null && c.hi != null ? ` (${fxn(c.lo)}–${fxn(c.hi)})` : '';
     return (
-      `${e.short}: ${c.measure} ${fxn(c.v, c.big)}×, ${readOf(c)}. ` +
-      (c.or != null ? `Odds ratio ${fxn(c.or)}${ci}. ` : '') +
+      `${e.short}: ${c.measure} ${fxn(c.v, c.big)}${c.measure === 'odds ratio' ? ci : '×'}, ${readOf(c)}. ` +
+      (c.measure === 'odds ratio' && c.fold != null ? `Fold ${fxn(c.fold)}×. ` : '') +
       (c.est && c.est.or != null
         ? `${c.est.test}: odds ratio ${fxn(c.est.or)}${c.est.lo != null ? ` (${fxn(c.est.lo)}–${fxn(c.est.hi)})` : ''}, q ${fq(c.est.q)}. `
         : '') +
@@ -147,7 +147,7 @@
       ? `<sup class="q-dag" title="${esc(legendNote)}" aria-label="${esc(legendNote)}">†</sup>`
       : '';
     const line = [];
-    if (ts.length && same('test')) line.push(upper(ts[0].test));
+    if (ts.length && same('test')) line.push(upper(`${ts[0].measure}, ${ts[0].test}`));
     if (ts.length && same('group')) line.push(`compared with ${ts[0].group}`);
     if (ts.length && same('note') && inlineNote(ts[0])) line.push(lower(inlineNote(ts[0]).replace(/\.$/, '')));
     const diff = ts.length && !(same('test') && same('group') && same('note'));
@@ -162,7 +162,7 @@
         const t = q.tests[e.id];
         if (!t) return '<td class="nt">not tested</td>';
         const o = [];
-        if (!same('test')) o.push(`Test: ${t.test}`);
+        if (!same('test')) o.push(`Test: ${t.measure}, ${t.test}`);
         if (!same('group')) o.push(onlyGroup ? t.group : `Compared with: ${t.group}`);
         if (!same('note') && inlineNote(t)) o.push(inlineNote(t));
         // a caption is printed once per group and explorer; the rows under it do not repeat it
@@ -199,7 +199,7 @@
         .map(
           (e) =>
             `<th scope="col" style="--c:${esc(e.band || '')}" aria-sort="${state.sort === e.id ? (state.desc ? 'descending' : 'ascending') : 'none'}">` +
-            `<a href="${esc(e.href)}" title="${esc(e.label)}">${esc(e.short)}</a>${sortBtn(e.id, 'Sort by fold')}</th>`
+            `<a href="${esc(e.href)}" title="${esc(e.label)}">${esc(e.short)}</a>${sortBtn(e.id, 'Sort by this column')}</th>`
         )
         .join('') +
       '</tr>';
@@ -241,10 +241,10 @@
   const legend = () =>
     '<ul class="cmp-legend" aria-label="Legend">' +
     [
-      ['more', 3, '▲ more often (q ≤ 0.05, fold ≥ 1.1)'],
-      ['less', 0.4, '▼ less often (q ≤ 0.05, fold ≤ 1/1.1)'],
-      ['same', 1.05, 'about the same (q ≤ 0.05, fold within 1.1)'],
-      ['ns', 1.5, 'hollow: q > 0.05, or fold and test disagree'],
+      ['more', 3, '▲ more often (q ≤ 0.05, odds ratio or fold ≥ 1.1)'],
+      ['less', 0.4, '▼ less often (q ≤ 0.05, odds ratio or fold ≤ 1/1.1)'],
+      ['same', 1.05, 'about the same (q ≤ 0.05, within 1.1)'],
+      ['ns', 1.5, 'hollow: q > 0.05'],
     ]
       .map(([d, f, t]) => `<li>${marker(d, f, false, 20)}<span>${esc(t)}</span></li>`)
       .join('') +
@@ -417,9 +417,9 @@
     return [
       ...base,
       'tested',
-      c.big ? '>1000' : c.v == null ? '' : c.v,
+      c.fold ?? '',
       c.measure,
-      c.or ?? '',
+      c.big && c.measure === 'odds ratio' ? '>1000' : (c.or ?? ''),
       c.lo ?? '',
       c.hi ?? '',
       c.q ?? '',
@@ -444,7 +444,7 @@
         'explorer',
         'status',
         'fold',
-        'measure',
+        'measure_shown',
         'odds_ratio',
         'ci_low',
         'ci_high',
@@ -575,7 +575,7 @@
     body += text(
       pad,
       y,
-      'Filled dot with a ring: q ≤ 0.05 and the fold at least 1.1 (▲ red more often, ▼ slate less often). Gray: q ≤ 0.05, fold within 1.1. Hollow: q above 0.05.',
+      'Filled dot with a ring: q ≤ 0.05 and the odds ratio or fold at least 1.1 (▲ red more often, ▼ slate less often). Gray: q ≤ 0.05, within 1.1. Hollow: q above 0.05.',
       10.5,
       MUTED
     );
@@ -583,7 +583,7 @@
     body += text(
       pad,
       y,
-      'Circle size grows with the fold. Not tested: no test, or too few. Each cell is that explorer’s own number; nothing is pooled.',
+      'Circle size grows with the number. Not tested: no test, or too few. Each cell is that explorer’s own number; nothing is pooled.',
       10.5,
       MUTED
     );
@@ -594,10 +594,12 @@
       cols.forEach((e) => {
         const t = q.tests[e.id];
         if (!t) return;
-        wrap(`${q.title}, ${e.short}: ${t.test}. Compared with: ${t.group}.`, W - 2 * pad, 10).forEach((ln) => {
-          y += 13;
-          body += text(pad, y, ln, 10, MUTED);
-        });
+        wrap(`${q.title}, ${e.short}: ${t.measure}, ${t.test}. Compared with: ${t.group}.`, W - 2 * pad, 10).forEach(
+          (ln) => {
+            y += 13;
+            body += text(pad, y, ln, 10, MUTED);
+          }
+        );
       })
     );
     y += pad;
