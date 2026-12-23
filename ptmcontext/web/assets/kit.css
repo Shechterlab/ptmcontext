@@ -3133,6 +3133,7 @@ a.exp-btn {
   margin-top: 0.2rem;
 }
 .qchart.q1 {
+  --qbar: 3; /* one column of counts */
   --qcols: minmax(10rem, 1.7fr) 10.2rem minmax(9rem, 2fr) 6rem;
 }
 .qchart.q1 .cnt.o {
@@ -3290,7 +3291,7 @@ a.exp-btn {
   visibility: hidden;
 }
 .qaxis-title {
-  grid-column: 4;
+  grid-column: var(--qbar, 4); /* under the bars */
   text-align: center;
   font-size: 0.75rem;
   line-height: 1.35;

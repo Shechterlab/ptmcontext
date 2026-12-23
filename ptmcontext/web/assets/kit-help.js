@@ -309,7 +309,7 @@
           `<p>Hover or tap a row for the counts.</p>` +
           (`<ul class="key-list"><li><i class="kd more"></i> more often: q ≤ 0.05, odds ratio or fold ≥ 1.1×</li><li><i ` +
             `class="kd less"></i> less often</li><li><i class="kd same"></i> about the same: q ≤ 0.05, but ` +
-            `within 1.1×</li><li><i class="kd ns"></i> no difference (q > 0.05), or too few to test</li></ul>`) +
+            `within 1.1×</li><li><i class="kd ns"></i> not significant (q > 0.05), or too few to test</li></ul>`) +
           `<p>The Test switch applies to residue questions only. ${mlink('tests', 'Methods › Tests')} describes each test.</p>`
       ) +
       sec(

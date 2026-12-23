@@ -185,6 +185,8 @@
         selection: true,
         descriptive: true,
       };
+    // a card with `top`: the terms of its tile, in the tile's order
+    const top = !!card?.top && !!K.topTerms;
     if (tree) {
       const big = (s) => size(s) >= (o.tree || 100);
       (kids[root] || [])
@@ -207,17 +209,15 @@
     } else {
       const listed = [...site.keys()].filter((s) => enr(s) && size(s) >= (o.short || 50)),
         set = new Set(listed);
-      // a card with `top`: the terms of its tile, in the tile's order
-      const top = !!card?.top && !!K.topTerms,
-        specific = top
-          ? K.topTerms(
-              rows.filter((r) => r.category !== root && site.has(r.category)),
-              A[a.id].parents,
-              [],
-              { ...card.top, n: undefined },
-              K.valOf
-            ).map((x) => x.row.category)
-          : listed.filter((s) => ![...below(a.id, s)].some((x) => set.has(x))).sort(byFe);
+      const specific = top
+        ? K.topTerms(
+            rows.filter((r) => r.category !== root && site.has(r.category)),
+            A[a.id].parents,
+            [],
+            { ...card.top, n: undefined },
+            K.valOf
+          ).map((x) => x.row.category)
+        : listed.filter((s) => ![...below(a.id, s)].some((x) => set.has(x))).sort(byFe);
       if (specific.length)
         items.push(
           ['head', `Enriched (q ≤ ${PADJ}): the ${top ? 'strongest' : 'most specific'} ${nouns}`],
@@ -241,7 +241,7 @@
       ? `Indented rows are ${nouns} under the row above, of at least ${int(o.tree || 100)} ${u}. Their ${u} are among its ${u}, and ${nouns} overlap,` +
         ` so they do not add up.`
       : `A ${o.noun || 'set'} holds the ${u} of every ${o.noun || 'set'} under it, so broad ${nouns} repeat the ` +
-        `narrower ones. The list keeps ${card?.top ? `the strongest enriched ${o.noun || 'set'} of each branch, of ${int(card.top.min_genes)} to ${int(card.top.max_genes)}` : `the narrowest enriched ${o.noun || 'set'} of each branch, of at least ${int(o.short || 50)}`} ${u}.`;
+        `narrower ones. The list keeps ${(LAST[a.id].kept = `the ${top ? 'strongest' : 'narrowest'} enriched ${o.noun || 'set'} of each branch, of ${top ? `${int(card.top.min_genes)} to ${int(card.top.max_genes)}` : `at least ${int(o.short || 50)}`} ${u}`)}.`;
     const tbl = UI.table.has(a.id);
     return (
       `<div class="card-body"><div class="card-head"><div><h3>${esc(a.title)}</h3><p class="sub">${esc(K.shortSub(a.sub))}. <a href="#method">` +
@@ -618,11 +618,7 @@
       note: `${
         UI.tree.has(a.id)
           ? 'The classes under the root and their ' + (L?.o.nouns || 'sets') + ' of at least ' + int(L?.o.tree || 100)
-          : 'The most specific enriched ' +
-            (L?.o.nouns || 'sets') +
-            ' of at least ' +
-            int(L?.o.short || 50) +
-            ', then the largest classes that are not enriched'
+          : `${K.cap(L.kept)}, then the largest classes that are not enriched`
       }; counts are ${K.setUnitOf(a.id)}. ${K.setWords(a)}`,
       extra: { analysis: a.id, view: UI.tree.has(a.id) ? 'tree' : 'short list' },
     });

@@ -976,6 +976,7 @@ async function main() {
       await open(route, { folds: false });
       const t = await page.evaluate(() => document.querySelector('#view').innerText);
       const m = /(\d[\d,]*)\s+of\s+[\d,]+\s+[A-Za-z][A-Za-z ]*?\s+on\s+(\d+)\s+proteins?/.exec(t);
+      if (/^No \S.* match\b/m.test(t)) return 0;
       if (!m) throw new Error(`no count on ${route}`);
       return toNum(m[1]);
     };
@@ -990,7 +991,10 @@ async function main() {
       if (!positions[acc]) {
         await open(route, { folds: false });
         const rows = await download('#view .xm-item[data-sites-exp=tsv]');
-        positions[acc] = rows.filter((r) => r.uniprot_accession === acc).map((r) => +col(r, ['uniprot_position', ...[].concat(cols.position || [])]));
+        positions[acc] = rows
+          .filter((r) => col(r, ['uniprot_accession', 'accession']) === acc)
+          .map((r) => +col(r, ['uniprot_position', ...[].concat(cols.position || [])]));
+        if (!positions[acc].length) throw new Error(`no site positions in the download of ${route}`);
       }
       const pi = D.proteins.findIndex((p) => p[0] === acc);
       return [route + ' (Sites TSV)', tableCount(tables[c.table], pi, positions[acc], c.column, c.values)];
@@ -1004,7 +1008,7 @@ async function main() {
           el && {
             heads: [...el.querySelectorAll('thead th')].map((h) => h.textContent.trim()),
             rows: [...el.querySelectorAll('tbody tr')].map((tr) => ({
-              path: tr.querySelector('th a').getAttribute('href').split('/').map(decodeURIComponent),
+              path: tr.querySelector('th a').getAttribute('href').split('?')[0].split('/').map(decodeURIComponent),
               cells: [...tr.querySelectorAll('td')].map((c) => c.textContent.trim()),
             })),
           }

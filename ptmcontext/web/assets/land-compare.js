@@ -38,7 +38,7 @@
     more: 'more often',
     less: 'less often',
     same: 'about the same (within 1.1×)',
-    ns: 'no difference (q above 0.05)',
+    ns: 'not significant (q > 0.05)',
   };
   const readOf = (c) =>
     c.split ? 'no reading: q is 0.05 or less, but the number and the test point different ways' : READ[c.dir];

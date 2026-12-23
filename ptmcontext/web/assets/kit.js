@@ -1190,7 +1190,7 @@
                 ...(!sets || has('less') ? [['less', 'less often']] : []),
                 ...(has('same') ? [['same', 'about the same (within 1.1×)']] : []),
               ]),
-          ['ns', descr ? 'shown, not tested' : `no difference (q > ${PADJ})`],
+          ['ns', descr ? 'shown, not tested' : DIR_WORDS.ns],
           ...(rows.some((r) => ciOf(r)) ? [['ci', '95% confidence interval']] : []),
           ...(rows.some((r) => r.ref) ? [['ref', REF_WORDS]] : []),
           ...(rows.some((r) => r.eff == null) ? [['none', '— no test within proteins']] : []),
@@ -2583,7 +2583,7 @@
     const keyP =
       `<p class="key"><span><i class="kd more"></i>more often</span><span><i class="kd less"></i>less ` +
       `often</span><span><i class="kd same"></i>about the same (within 1.1×)</span><span><i class="kd ns"></i>` +
-      `<span>no difference (${gloss('q')} > ${PADJ})</span></span>${
+      `<span>not significant (${gloss('q')} > ${PADJ})</span></span>${
         vsOn()
           ? `<span><i class="kd more"></i> your ` +
             `selection’s share, <i class="kd ns"></i> that of ${esc(vsName())}</span>`
@@ -4258,13 +4258,13 @@
         : `Within each protein: its ${W.marks} are compared only with its own ${W.residues} (Mantel–Haenszel ` +
           `odds ratio with 95% confidence interval, continuity-corrected Cochran–Mantel–Haenszel test).`) +
       (` Only ${W.marks} on proteins with another ${W.residue} are counted. q is Benjamini–Hochberg across the ` +
-        `classes. Red: more often (q ≤ 0.05 and at least 1.1×). Slate: less often. Gray: about the same (q ≤ 0.05 but within 1.1×). Hollow: no difference (q above 0.05).`)
+        `classes. Red: more often (q ≤ 0.05 and at least 1.1×). Slate: less often. Gray: about the same (q ≤ 0.05 but within 1.1×). Hollow: ${DIR_WORDS.ns}.`)
     );
   }
   function setWords(a) {
     return (
       `One-sided hypergeometric test, as clusterProfiler’s enricher, of the ${markedUnits(a.id)} in each set ` +
-      `against the ${
+      `against ${/^all\b/.test(a.describe || '') ? '' : 'the '}${
         a.describe || 'other proteins of the universe'
       }. Fold enrichment is the share of ${markedUnits(a.id)} in the set ` +
       `over the share of all ${setUnit(a.id)} in it; fold and q are not adjusted for protein abundance. q is ` +

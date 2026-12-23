@@ -58,3 +58,9 @@ def test_table_figure_counts_the_whole_table():
 
 def test_the_unused_evpop_styles_are_gone():
     assert 'evpop' not in src('kit.css')
+
+
+def test_the_key_of_a_chart_and_of_its_figure_say_the_same():
+    kit = (ASSETS / 'kit.js').read_text()
+    assert "descr ? 'shown, not tested' : DIR_WORDS.ns" in kit
+    assert not [f.name for f in sorted(ASSETS.glob('*.js')) if 'no difference (q' in f.read_text()]

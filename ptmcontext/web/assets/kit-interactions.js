@@ -3111,7 +3111,7 @@
   const keyLine = () =>
     `<p class="key"><span><i class="kd more"></i>more often</span><span><i class="kd less"></i>` +
     `less often</span><span><i class="kd same"></i>about the same (within 1.1×)</span><span><i class="kd ns"></i>` +
-    `<span>no difference (${K.gloss('q')} &gt; ${K.PADJ})</span></span></p>`;
+    `<span>not significant (${K.gloss('q')} &gt; ${K.PADJ})</span></span></p>`;
 
   // ---- the page, a section alone, and the Overview's question --------------------------------------------------------
   function hub(pg) {
