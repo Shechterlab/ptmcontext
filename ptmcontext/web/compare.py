@@ -165,8 +165,8 @@ def cell(rows: dict, analysis: dict, aid: str, cat: str) -> dict | None:
 
     A residue question is read by its default test (within each protein): the fold is the share of the marks in the class
     over the share of the comparison residues in it, from that row's counts; the odds ratio, its interval and q are the
-    test's. A protein-set question shows the fold enrichment of its hypergeometric row, with the direction and q read from
-    its test within abundance deciles where it has one."""
+    test's. A protein-set question shows the fold enrichment of its hypergeometric row, with that
+    row's direction and q."""
     by = rows.get((aid, cat))
     if not by:
         return None

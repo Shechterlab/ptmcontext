@@ -4087,7 +4087,7 @@
         ? `<p>Questions about protein classes count proteins, not ` +
           `residues. The ${esc(W.marked)} proteins in each set are compared with the other proteins of the ` +
           `question’s universe: one-sided hypergeometric test as in clusterProfiler’s enricher, ` +
-          `fold enrichment, Benjamini–Hochberg q across the sets.${
+          `fold enrichment, Benjamini–Hochberg q across the sets with at least one ${esc(W.marked)} protein.${
             D.analyses.some((a) => a.stratified)
               ? ` ${
                   D.analyses.every((a) => a.kind !== 'protein_sets' || a.stratified)
@@ -4254,8 +4254,8 @@
         a.describe || 'other proteins of the universe'
       }. Fold enrichment is the share of ${markedUnits(a.id)} in the set ` +
       `over the share of all ${setUnit(a.id)} in it; fold and q are not adjusted for protein abundance. q is ` +
-      `Benjamini–Hochberg across the sets. Within abundance deciles (an estimate, where shown): a Mantel–Haenszel odds ` +
-      `ratio across deciles, asking whether an enrichment holds among proteins of similar abundance.`
+      `Benjamini–Hochberg across the sets with at least one of them. Within abundance deciles (an estimate, where shown): a Mantel–Haenszel odds ` +
+      `ratio across deciles (proteins with no PaxDb value are one more group), asking whether an enrichment holds among proteins of similar abundance.`
     );
   }
   function provenance(extra = {}) {

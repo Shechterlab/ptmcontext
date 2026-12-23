@@ -2,7 +2,7 @@
 
 The columns, their order and their formatting are those of the Methylarginine Site Explorer's statistics_<version>.tsv:
 integers without decimals, numbers in up to 6 significant digits, empty for missing. q is Benjamini-Hochberg within
-(analysis, method).
+(analysis, method); in a question of several models (which_factor), within each model.
 """
 
 from __future__ import annotations

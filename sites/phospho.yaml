@@ -203,7 +203,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       noun: kinase motif
       title: Kinase motif classes
       question: "Which kinase motif classes do phosphosites follow, against the residues of their own type in their proteins?"
-      sub: "Each class is tested against residues of its own type, in the same proteins: the serine and threonine classes against the other serines and threonines. A class tested against tyrosines too would partly show the residue type: Yph alone is 0.39× of all residues. Tyrosine has no class of its own here, since every Yph is a tyrosine kinase site; the Yph motifs are in the reader motifs, tested against the other tyrosines. The sequence class a kinase family prefers: proline-directed, basophilic (Arg at -3 or -2) and acidophilic. A class is a sequence pattern, not a kinase assignment; a site may fit several"
+      sub: "Each class is tested against residues of its own type, in the same proteins: the serine and threonine classes against the other serines and threonines. A class tested against tyrosines too would partly show the residue type: the odds ratio of Yph against serine and threonine is 0.39. Tyrosine has no class of its own here, since every Yph is a tyrosine kinase site; the Yph motifs are in the reader motifs, tested against the other tyrosines. The sequence class a kinase family prefers: proline-directed, basophilic (Arg at -3 or -2) and acidophilic. A class is a sequence pattern, not a kinase assignment; a site may fit several"
       section: Kinase motifs
       families:
         - {name: proline_directed, label: "S/T-P (proline-directed)", pattern: "[ST]P", start: 0, among: ST,
@@ -514,7 +514,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Biomolecular condensates
     question: "Which biomolecular condensates are over-represented (CD-CODE)?"
-    sub: "CD-CODE condensates with a higher fraction of phosphorylated members than the reviewed proteome: every human condensate (not synthetic) with at least five members, its members against all reviewed human proteins (one-sided hypergeometric test). Condensate proteins are about twice as often phosphorylated as proteins in general, so most condensates are enriched relative to the proteome, and few relative to other condensates"
+    sub: "CD-CODE condensates with a higher fraction of phosphorylated members than the reviewed proteome: every human condensate (not synthetic) with at least five members, its members against all reviewed human proteins (one-sided hypergeometric test)"
     section: Location, chromatin and condensates
     sets:
       input: cdcode_membership
@@ -540,7 +540,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Biomolecular condensates, against other condensate proteins
     question: "Which biomolecular condensates are over-represented among condensate proteins (CD-CODE)?"
-    sub: "CD-CODE condensates with a higher fraction of phosphorylated members than all condensate proteins: every human condensate (not synthetic) with at least five members, its members against the proteins in any of these condensates, about half of which are phosphorylated (one-sided hypergeometric test)"
+    sub: "CD-CODE condensates with a higher fraction of phosphorylated members than all condensate proteins: every human condensate (not synthetic) with at least five members, its members against the proteins in any of these condensates (one-sided hypergeometric test)"
     section: Location, chromatin and condensates
     sets:
       input: cdcode_membership

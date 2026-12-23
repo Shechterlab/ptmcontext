@@ -94,7 +94,7 @@ def findings(
 ) -> list:
     """The strongest results, one per question: named by the site (analysis and class), else the largest folds at
     q <= 0.05 that rest on at least MIN_N marks, by the question's usual test, in the direction its test agrees with.
-    A protein set tested within abundance deciles is read by that test; a set of fewer than reading.min_set proteins,
+    A protein set is read by its hypergeometric row; a set of fewer than reading.min_set proteins,
     or one whose every member is marked (its fold at the ceiling), is not chosen. `only`: the questions to choose from.
     locations: for a map question, the classes that are locations (a compartment); its other classes (a domain, a
     cluster) are not chosen."""

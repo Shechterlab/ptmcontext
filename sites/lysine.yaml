@@ -2,7 +2,7 @@
 # from UniProt, iPTMnet, Hendriks 2017 and Akimov 2018 (release v1.7.0 of PTM_Pipeline).
 # The same code and the same generic inputs as the methyllysine site; its own marks, questions, focus, words and colors.
 # The four release tables are one set of marks, a row per lysine and type (marks.add with set: acyl_type); each type is a
-# filter, and the key questions run again on each type with at least 200 lysines (marks_subsets). There is no earlier
+# filter, and the key questions run again on the types of marks_subsets. There is no earlier
 # release to match, so every statistic is new (no reference). Contract: ptmcontext/schemas/site.schema.json.
 schema_version: 1
 id: lysine
@@ -413,7 +413,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Biomolecular condensates
     question: "Which biomolecular condensates are over-represented (CD-CODE)?"
-    sub: "CD-CODE condensates with a higher fraction of members with modified lysines than the reviewed proteome: every human condensate (not synthetic) with at least five members, its members against all reviewed human proteins (one-sided hypergeometric test). Condensate proteins are about twice as often modified as proteins in general, so most condensates are enriched relative to the proteome, and few relative to other condensates"
+    sub: "CD-CODE condensates with a higher fraction of members with modified lysines than the reviewed proteome: every human condensate (not synthetic) with at least five members, its members against all reviewed human proteins (one-sided hypergeometric test)"
     section: Location, chromatin and condensates
     sets:
       input: cdcode_membership
@@ -439,7 +439,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Biomolecular condensates, against other condensate proteins
     question: "Which biomolecular condensates are over-represented among condensate proteins (CD-CODE)?"
-    sub: "CD-CODE condensates with a higher fraction of members with modified lysines than all condensate proteins: every human condensate (not synthetic) with at least five members, its members against the proteins in any of these condensates, about half of which are modified (one-sided hypergeometric test)"
+    sub: "CD-CODE condensates with a higher fraction of members with modified lysines than all condensate proteins: every human condensate (not synthetic) with at least five members, its members against the proteins in any of these condensates (one-sided hypergeometric test)"
     section: Location, chromatin and condensates
     sets:
       input: cdcode_membership
@@ -1384,8 +1384,8 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       background: the log2 odds ratio of the bound RNAs of each other protein Hi-C subcompartments tests gathering in the compartment, called or not (supporting/eclip_rna_compartments). a and c count the proteins compared
     new: true
 marks_subsets:           # the key questions again on the lysines of one type (a lysine with a row of the type counts; the others are other
-                         # lysines): each adds '<question>_<id>' to the sidebar, under its question's entry (family). A type gets its own
-                         # repeat when it has at least 200 lysines in the main view; every type is a filter (Modification) whatever its count
+                         # lysines): each adds '<question>_<id>' to the sidebar, under its question's entry (family). Every type
+                         # is a filter (Modification) whatever its count
   - id: ac
     label: Kac (acetylation)
     where: {column: acyl_type, equals: acetyl}
@@ -1624,7 +1624,7 @@ website:                  # the look and words of the website (ptmc web); layout
                     - {analysis: disease_family_additional, label: "additional families, mostly clinical signs"}
           - {analysis: depmap_dependency, title: Cancer cell dependency (DepMap)}
       - name: Classes and pathways
-        about: "Histones, protein classes, pathways and condensates of the proteins with modified lysines, for all types together. Each question's page links to the same question for each type with at least 200 lysines."
+        about: "Histones, protein classes, pathways and condensates of the proteins with modified lysines, for all types together. Each question's page links to the same question for single types."
         show: 4
         cards:
           - {analysis: histone, title: Histones and other proteins}
@@ -1794,7 +1794,7 @@ website:                  # the look and words of the website (ptmc web); layout
       unit: [type, types]
       noun: types
       top: 4
-      note: "A lysine has a row for each modification a database reports, so it counts under each. Each type is also a filter (Modification). The key questions are repeated for each type with at least 200 lysines; types with fewer have counts and filters only."
+      note: "A lysine has a row for each modification a database reports, so it counts under each. Each type is also a filter (Modification). The key questions are repeated for single types."
       method: "Each lysine lists the modifications its records give (the release tables' type: acyl_type for acetylation and the acylations, one table each for ubiquitination and SUMOylation). A type's count is the lysines with a record of it, by-similarity records left out."
     evidence:
       kind: values

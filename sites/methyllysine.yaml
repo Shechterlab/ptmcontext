@@ -374,7 +374,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Biomolecular condensates
     question: "Which biomolecular condensates are over-represented (CD-CODE)?"
-    sub: "CD-CODE condensates with a higher fraction of methylated members than the reviewed proteome: every human condensate (not synthetic) with at least five members, its members against all reviewed human proteins (one-sided hypergeometric test). Condensate proteins are about twice as often methylated as proteins in general, so most condensates are enriched relative to the proteome, and few relative to other condensates"
+    sub: "CD-CODE condensates with a higher fraction of methylated members than the reviewed proteome: every human condensate (not synthetic) with at least five members, its members against all reviewed human proteins (one-sided hypergeometric test)"
     section: Location, chromatin and condensates
     sets:
       input: cdcode_membership
@@ -400,7 +400,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Biomolecular condensates, against other condensate proteins
     question: "Which biomolecular condensates are over-represented among condensate proteins (CD-CODE)?"
-    sub: "CD-CODE condensates with a higher fraction of methylated members than all condensate proteins: every human condensate (not synthetic) with at least five members, its members against the proteins in any of these condensates, about half of which are methylated (one-sided hypergeometric test)"
+    sub: "CD-CODE condensates with a higher fraction of methylated members than all condensate proteins: every human condensate (not synthetic) with at least five members, its members against the proteins in any of these condensates (one-sided hypergeometric test)"
     section: Location, chromatin and condensates
     sets:
       input: cdcode_membership
