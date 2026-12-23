@@ -65,7 +65,7 @@ const K = {{ esc, int: String, D: {{ site: {{ id: 'x' }}, tables: {{ residues: {
     protein_view: {{ map: {{ sources: {json.dumps(SOURCES)} }}, card: {{ evidence: {{ entries: {{ url: 'https://www.rcsb.org/structure/{{id}}' }},
       sequences: {{ tables: ['contacts', 'contacts_near'], kinds: {{ rna: 'RNA', dna: 'DNA' }} }}, levels: {json.dumps(_levels(site))} }} }} }} }},
   clicks: {{ push: (...a) => clicks.push(...a) }}, TAIL_HEAD: ['data_version'], preamble: () => '# What: rows\\n', tsvTail: () => ['v1'],
-  accent: () => '#b45309', PAL: {{ ink: '#111', muted: '#555', line: '#eee', bg: '#fff' }}, tw: t => String(t).length * 6,
+  accent: () => '#b45309', PAL: {{ ink: '#111', muted: '#555', line: '#eee', bg: '#fff' }}, NUC: {{ rna: '#7B4FBF', dna: '#B7791F' }}, tw: t => String(t).length * 6,
   exp: {{ menu: (k, a, l) => `<menu ${{k.join()}} ${{a}}>` }},
   card: {{ rows: (tb, n) => asRows(tb[n] || []), at: (tb, n, pos) => (tb[n] || []).filter(r => r.position === pos) }},
   figureFrame: o => ({{ svg: o.body + o.keySvg, key: o.keySvg, W: o.W, H: o.bodyH, bodyEnd: o.bodyH, title: o.title, note: o.note }}), exportFigure: () => {{}} }};
