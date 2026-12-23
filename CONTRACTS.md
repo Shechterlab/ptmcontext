@@ -816,6 +816,11 @@ of the one-line count. The rows are kept in the lazy files of `variant_counts` (
 `_xc` (`{id: {value: n}}`). A card (`cards.dependency`, `cards.germline`) names an entry with `excluded: <id>` and shows "12
 changes not shown: the source's residue differs from UniProt's" with a Download button that writes that protein's rows.
 
+`website.protein.card.blocks` lists the site card's blocks under its summary, first to last, and `card.open` those that start open when
+they have something to show. `card.records.open` does the same for the groups of records. `card.records.state_groups` names the
+groups listed by the state of the residue bound (the record's own modified-residue field), and `card.records.own_states` the states
+that are this explorer's modification, which come first.
+
 `website.protein.card.role_labels: {writer, eraser}` (optional) names the enzyme roles on the site card and the sites table (default "Writer", "Eraser"; phospho: "Kinase", "Phosphatase"; the sources are marked on the names).
 
 `website.protein.card.records` (the card's "Who binds it" block over a `site_records` table) names the group headings in
@@ -1628,7 +1633,7 @@ website:
 A **row ref** is `{analysis, category, label?, group?}` (a statistics row; `category` is the class code, for a question
 of several tests `<category>` or `<category>_<stratum>`). A **highlight** is `{rows: [row refs], label, tag, section}`
 (the range of their effects where they differ, "1.3–1.7×"), `{count: {attribute, values}, label, tag, section}` (marks
-with any of those values of a list attribute, as "261 · 91" for several groups: `counts: [{attribute, values}]`), or
+with any of those values of a list attribute, as "261 · 91" for several groups: `counts: [{attribute, values, label?}]`; a label comes before its number, "RNA 28 · DNA 18"), or
 `{share: {table, of, flag}, label, tag, section}` (the share of a table's distinct `of` values whose `flag` is true). The
 Overview question's **findings** (`overview.findings`, the first three also on its tile, the rest behind "Show N more")
 are each `{lead, rows: [row refs with phrase], section}`, one sentence that says every row's direction (more often,

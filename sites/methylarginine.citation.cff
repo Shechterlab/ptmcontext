@@ -569,3 +569,12 @@ references:   # the data sources: cited with every export
     end: 100
     year: 2024
     doi: "10.1038/s41586-023-06045-0"
+  - type: article   # Gene Ontology terms
+    authors: [{family-names: Ashburner, given-names: M}, {family-names: Ball, given-names: CA}, {family-names: Blake, given-names: JA}, {name: "et al."}]
+    title: "Gene Ontology: tool for the unification of biology"
+    journal: "Nat Genet"
+    volume: 25
+    start: 25
+    end: 29
+    year: 2000
+    doi: "10.1038/75556"

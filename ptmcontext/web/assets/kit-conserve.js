@@ -542,8 +542,13 @@
         `each ${W.mark} of ${gene(acc)} (${acc}) and the ` +
           `residue aligned to it in the orthologs of Ensembl Compara (${st.ensg}); empty: not mapped, -: gap`
       ) +
-      ['site\tposition\treference_residue\t' + rows.map((r) => slug(r.name.toLowerCase()) + '_residue').join('\t')]
-        .concat(sites.map((q) => [lab(acc, q), q, seq[q - 1], ...rows.map((r) => r.at(q) ?? '')].join('\t')))
+      [
+        'gene\tuniprot_accession\tsite\tposition\treference_residue\t' +
+          rows.map((r) => slug(r.name.toLowerCase()) + '_residue').join('\t'),
+      ]
+        .concat(
+          sites.map((q) => [gene(acc), acc, lab(acc, q), q, seq[q - 1], ...rows.map((r) => r.at(q) ?? '')].join('\t'))
+        )
         .join('\n') +
       '\n# orthologs: ' +
       rows.map((r) => `${r.name} ${r.prot} (${Math.round(r.pid)}% identity)`).join('; ') +

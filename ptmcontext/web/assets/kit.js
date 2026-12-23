@@ -138,7 +138,15 @@
           .replace(/-(\d[\d.]*)$/, ' $1')
       : l || '';
   const fq = (q) =>
-    q == null ? '–' : q === 0 ? '< 1e−300' : q < 1e-3 ? q.toExponential(1).replace('e-', 'e−') : q.toFixed(3);
+    q == null
+      ? '–'
+      : q === 0
+        ? '< 1e−300'
+        : q < 1e-3
+          ? q.toExponential(1).replace('e-', 'e−')
+          : q < PADJ && q.toFixed(3) === PADJ.toFixed(3)
+            ? `< ${PADJ}`
+            : q.toFixed(3);
   const PADJ = 0.05,
     MIN_EFFECT = 1.1;
   // what a row shows: the fold (share among the marks over share among the comparison) where it has one, else its
@@ -163,7 +171,7 @@
     more: 'more often',
     less: 'less often',
     same: 'about the same (within 1.1×)',
-    ns: 'no difference (q > 0.05)',
+    ns: `not significant (q > ${PADJ})`,
   };
   // a row's reading in words: one with no estimate was not tested (too few on a side), one shown but not tested says so
   const dirWord = (r) =>
@@ -1827,7 +1835,8 @@
     }”`;
   };
   // what the selection does, in one clause (the bar, a figure's subtitle, Copy link): follows the Test and Compared with settings
-  K.selEffect = () =>
+  // short: for the bar, which has the whole of it on hover
+  K.selEffect = (short) =>
     vsOn()
       ? `Compared with ${S.vs === 'cmp' ? 'the sites of ' + cmpName() : 'the other ' + W.marks}.`
       : selOn() && K.sel.data() && !selTestable()
@@ -1836,7 +1845,7 @@
           ? `Tested against all other ${W.residues}.`
           : S.m === 'study'
             ? `Tested against ${W.marks} from the same studies or databases.`
-            : `Tested against other ${W.residues} of these proteins.`;
+            : `Tested ${short ? 'vs' : 'against'} other ${W.residues}${short ? '' : ' of these proteins'}.`;
   const selTestable = () => !selOn() || (K.sel.data() && K.sel.testable() && K.sel.nMarks() > 0);
   // which rows a tile shows: up to 7, the classes that differ most first (a few of those less often, if any), then
   // significant ones within 1.1×; none, unknown and other classes are left to the full figure
@@ -2611,9 +2620,7 @@
       return `<div class="page-head"><h2>Your selection</h2></div><p class="sel-lead">${esc(K.sel.describe())} · ${esc(K.sel.loadingText())}</p>`;
     if (K.sel.data() && n === 0)
       return (
-        `<div class="page-head"><h2>Your selection</h2></div><p class="note">No ${esc(W.mark)} matches ` +
-        `this selection. Change the search or the filters, or <button class="linkish" type="button" ` +
-        `data-sel-clear-all>clear the selection</button>.</p>` +
+        `<div class="page-head"><h2>Your selection</h2></div>${K.tables.emptyState()}` +
         // an empty result says what the search takes, with the site's examples to try, and where the help is
         `<p class="note empty-help">The search takes a gene, an accession, a list of genes${
           (D.site.examples || []).some((e) => e.includes(':')) ? ' or a term such as key:value' : ''
@@ -2634,7 +2641,7 @@
         const p = D.proteins[pi];
         return (
           `<a class="ppill" ` +
-          `href="${esc(link('protein', p[0]))}" title="${esc(p[2])}: ${int(k)} of its ${int(p[4])} ${esc(W.marks)} selected">${esc(p[1] || p[0])} <span>${int(k)}</span></a>`
+          `href="${esc(link('protein', p[0]))}" title="${esc(p[2])}: ${int(k)} of its ${int(p[4])} ${esc(W.marks)} selected">${esc(K.protName(pi))} <span>${int(k)}</span></a>`
         );
       })
       .join('');
@@ -3547,19 +3554,17 @@
             }`
           : esc(a.kind === 'protein_sets' && a.sub ? '' : a.question || a.describe || '') // a set's own sub line under the card title leads
       }${
-        selOn() && !vsOn()
-          ? mod
-            ? ` <b>Your selection</b> is not tested here. The model is fitted once on every ${esc(W.mark)}.`
-            : small
-              ? ` <b>Your selection</b> is too small to test.`
-              : ` <b>Your ` +
-                `selection</b>${
-                  rows.some((r) => r.descriptive)
-                    ? ': ' + whyShown(a, rows).replace(/^Your selection /, '')
-                    : vsOn()
-                      ? ''
-                      : ', tested in this browser (exploratory).'
-                }`
+        selOn() && !vsOn() && !mod // a module's page says itself what it tests
+          ? small
+            ? ` <b>Your selection</b> is too small to test.`
+            : ` <b>Your ` +
+              `selection</b>${
+                rows.some((r) => r.descriptive)
+                  ? ': ' + whyShown(a, rows).replace(/^Your selection /, '')
+                  : vsOn()
+                    ? ''
+                    : ', tested in this browser (exploratory).'
+              }`
           : ''
       }</p>` +
       // the site file's note on this question (analysis.note), and one-click filters (analysis.note_filters: label, query)
@@ -4616,6 +4621,16 @@
     same: '#8a96a0',
     ns: '#ffffff',
     bg: '#ffffff',
+  };
+  // a protein's gene, with its accession where another protein here has the same gene (H3)
+  let GENES = null;
+  const protName = (i) => {
+    if (!GENES) {
+      GENES = new Map();
+      D.proteins.forEach((p) => GENES.set(p[1], (GENES.get(p[1]) || 0) + 1));
+    }
+    const [acc, gene] = D.proteins[i] || [];
+    return gene ? (GENES.get(gene) > 1 ? `${gene} (${acc})` : gene) : acc || '';
   };
   const NUC = { rna: '#7B4FBF', dna: '#B7791F' }; // RNA and DNA in every figure and viewer
   // the site's accent for exports (which sit on white: the light theme's) and a pale tint of it, from the site file's
@@ -5823,6 +5838,7 @@
     CIT,
     PAL,
     NUC,
+    protName,
     accent,
     accentSoft,
     FF,

@@ -2998,7 +2998,16 @@
   });
   function sitesTsv() {
     const p = byAcc[PV.acc],
-      rec = PV.rec;
+      rec = PV.rec,
+      all = [...rec.marks, ...(rec.shown || [])];
+    // an attribute's ids (name.link) are a column of their own only where they are not the attribute itself (PubMed IDs are)
+    const cols = AT.map((a, i) => [a, i])
+      .filter(([a]) => {
+        const j = a.endsWith('.link') ? AT.indexOf(a.slice(0, -5)) : -1;
+        return j < 0 || all.some((m) => (m[3] || [])[j] !== (m[3] || [])[AT.indexOf(a)]);
+      })
+      .map(([, i]) => i);
+    const attrs = (m) => cols.map((i) => (m[3] || [])[i] ?? '');
     return (
       K.preamble(
         `${W.marks} of ${p.gene || p.acc} (${p.acc})`,
@@ -3006,7 +3015,14 @@
           `15 residues around it and its class in every question; the sequence is ${D.run.snapshot?.release} (MD5 ${rec.md5}).` +
           numNote(p)
       ) +
-      ['site', 'position', 'window_15', ...COLS, ...AT, ...(rec.shown?.length ? ['counted'] : [])].join('\t') +
+      [
+        'site',
+        'position',
+        'window_15',
+        ...COLS,
+        ...cols.map((i) => AT[i]),
+        ...(rec.shown?.length ? ['counted'] : []),
+      ].join('\t') +
       '\n' +
       rec.marks
         .map((m) =>
@@ -3015,14 +3031,14 @@
             m[0],
             m[1],
             ...markClasses(m).map(([aid, v]) => classText(aid, v)),
-            ...(m[3] || []),
+            ...attrs(m),
             ...(rec.shown?.length ? ['yes'] : []),
           ].join('\t')
         )
         .join('\n') +
       '\n' +
       (rec.shown || [])
-        .map((m) => [site(m[0]), m[0], m[1], ...COLS.map(() => ''), ...(m[3] || []), 'no'].join('\t'))
+        .map((m) => [site(m[0]), m[0], m[1], ...COLS.map(() => ''), ...attrs(m), 'no'].join('\t'))
         .join('\n') +
       (rec.shown?.length ? '\n' : '')
     );

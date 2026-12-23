@@ -167,7 +167,7 @@
       ignored = note ? [] : c.q.ignored || [],
       amb = note ? [] : c.q.ambiguous || [];
     return (
-      `<span class="sel-flag">Selection</span><span><b>${int(n)}</b> of ${int(D.counts.marks)} ${esc(W.marks)} on <b>${int(np)}</b> protein${np === 1 ? '' : 's'}</span>${chipsHtml()}` +
+      `<span class="sel-flag">Selection</span><span class="sel-count"><b>${int(n)}</b><span class="sel-of"> of ${int(D.counts.marks)} ${esc(W.marks)}</span> on <b>${int(np)}</b> protein${np === 1 ? '' : 's'}</span>${chipsHtml()}` +
       (miss.length
         ? `<span class="sel-miss" title="Terms are key:value, where the key is a question (${esc(
             D.analyses.map((a) => a.id).join(', ')
@@ -200,7 +200,7 @@
       .map((f) => item(f()))
       .join('');
     return (
-      (K.selEffect ? `<span class="sel-effect" title="${esc(K.selEffect())}">${esc(K.selEffect())}</span>` : '') +
+      (K.selEffect ? `<span class="sel-effect" title="${esc(K.selEffect())}">${esc(K.selEffect(true))}</span>` : '') +
       `<span class="sel-tools">${savedMenu()}<button class="btn small" type="button" aria-live="polite" data-sel-share title="Copy a link that opens this ` +
       `selection, with a description of it">Copy link</button><button class="btn small" type="button" data-sel-save title="Keep this ` +
       `selection in this browser; saved ones are listed under Saved here and under Filters">Save</button>${K.listLink?.() || ''}` +

@@ -79,11 +79,15 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
-      # tools/audit/external.js (checked by tests/test_links_audit.py) requires playwright for its HTTP client; no browser is needed
+      # tools/audit/external.js (checked by tests/test_links_audit.py) requires playwright for its HTTP client. The browser tests
+      # run from a temporary folder and find playwright among the global packages; PTMC_NEEDS_BROWSER makes a missing browser a
+      # failure here in place of a skip
       - run: npm install --no-save playwright@1.63.0
+      - run: npm install -g playwright@1.63.0 && for i in 1 2 3; do npx playwright install --with-deps chromium && break; [ "$i" = 3 ] && exit 1; sleep 60; done
       - run: pytest -q
         env:
           PTMCONTEXT_ROOT: reference
+          PTMC_NEEDS_BROWSER: "1"
 
   link-audit:
     needs: plan

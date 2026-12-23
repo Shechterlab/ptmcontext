@@ -1662,8 +1662,8 @@
           );
         })()
       : null;
-    const tbl = (rs) =>
-      `<div class="tbl-card"><table class="tbl ix-tbl" data-tsv="questionTable"><thead><tr>${cols
+    const tbl = (rs, group) =>
+      `<div class="tbl-card"><table class="tbl ix-tbl" data-tsv="questionTable"${group == null ? '' : ` data-ix-group="${esc(group)}"`}><thead><tr>${cols
         .map(
           (c) =>
             `<th data-ix-sort="${esc(bkey(pg, sec, bi))}" data-v="${esc(c)}" tabindex="0"${
@@ -1724,7 +1724,7 @@
                 )}</b> <span ` +
                 `class="muted">${int(rs.length)} row${rs.length === 1 ? '' : 's'}${
                   t.key === 'residue' ? `, ${int(new Set(rs.map((r) => r[0] + ':' + r[1])).size)} ${esc(W.marks)}` : ''
-                }</span></summary>${tbl(rs)}</details>`
+                }</span></summary>${tbl(rs, g)}</details>`
             )
             .join('') || `<p class="muted">` + `No rows${selOn() ? ' for your selection' : ''}.</p>`
       : chips +
@@ -2814,7 +2814,8 @@
         h.counts
           .map((c) => {
             const codes = new Set(c.values.map((v) => sd.attributes[c.attribute].indexOf(v)).filter((x) => x >= 0));
-            return int(idx.filter((i) => attrCodes(sd.marks[i], c.attribute).some((x) => codes.has(x))).length);
+            const n = int(idx.filter((i) => attrCodes(sd.marks[i], c.attribute).some((x) => codes.has(x))).length);
+            return c.label ? `${c.label} ${n}` : n;
           })
           .join(' · '),
         'count',
@@ -2899,7 +2900,7 @@
         .map(
           ([pi, k]) =>
             `<a class="ppill" ` +
-            `href="${esc(K.link('protein', prot(+pi)[0]))}">${esc(gene(+pi))} <span>${int(k)}</span></a>`
+            `href="${esc(K.link('protein', prot(+pi)[0]))}">${esc(K.protName(+pi))} <span>${int(k)}</span></a>`
         )
         .join('');
     return (
@@ -3468,11 +3469,17 @@
       .replace(/[^a-z0-9]+/g, '_')
       .replace(/^_|_$/g, '')
       .slice(0, 60)}${selOn() ? '_selection' : ''}`;
-  // a table of a question's rows shows a page of them: its TSV is the block's own, every row and every name
+  // a table of a question's rows shows a page of them: its TSV is the block's own, every row and every name; one group's table
+  // has that group's rows, under its heading
   (K.tableData ||= {}).questionTable = (t) => {
     const key = t.closest('[data-ix-open]')?.dataset.ixOpen,
       x = key && findBlock(key);
-    return x?.b?.kind === 'table' ? tsvOf(x) : null;
+    if (x?.b?.kind !== 'table') return null;
+    const g = t.dataset.ixGroup,
+      { b } = x;
+    if (g == null) return tsvOf(x);
+    const title = (colMeta(table(b.table), b.group_by).values || {})[g] ?? (g || 'none');
+    return tsvOf({ ...x, b: { ...b, title, where: [...(b.where || []), { column: b.group_by, in: [g || null, g] }] } });
   };
 
   // ---- the Method page: the page's own section ---------------------------------------------------------------------

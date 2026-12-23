@@ -108,7 +108,7 @@
       shown
         .map(
           (r) =>
-            `<tr><th scope="row"><a href="${esc(K.link('protein', prot(r.pi)[0]))}"><b>${esc(prot(r.pi)[1] || prot(r.pi)[0])}</b></a> <span class="muted byp-nm" title="${esc(prot(r.pi)[2] || '')}">${esc(prot(r.pi)[2] || '')}</span></th>` +
+            `<tr><th scope="row"><a href="${esc(K.link('protein', prot(r.pi)[0]))}"><b>${esc(K.protName(r.pi))}</b></a> <span class="muted byp-nm" title="${esc(prot(r.pi)[2] || '')}">${esc(prot(r.pi)[2] || '')}</span></th>` +
             `<td class="num">${int(r.sites)}</td>${r.cells.map((v) => cell(v)).join('')}</tr>`
         )
         .join('') +
@@ -128,7 +128,7 @@
     return K.fewfig.figure(
       title(page),
       rows.map((r) => ({
-        label: prot(r.pi)[1] || prot(r.pi)[0],
+        label: K.protName(r.pi),
         acc: prot(r.pi)[0],
         facts: [
           { key: 'sites', label: W.marks, n: r.sites },

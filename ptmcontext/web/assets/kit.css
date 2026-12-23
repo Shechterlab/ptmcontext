@@ -11871,9 +11871,22 @@ details.controls[open] > summary::before {
     flex: none;
     white-space: nowrap;
   }
+  /* the filters, the count and Clear all are in view; the chips and the other actions follow, sideways */
+  body.has-selection #scope .sel-of {
+    display: none;
+  }
   body.has-selection #scope .sel-tools {
-    flex-wrap: nowrap;
-    margin-left: 0;
+    display: contents;
+  }
+  body.has-selection #scope [data-sel-clear-all] {
+    order: 1;
+  }
+  body.has-selection #scope.scope > :not(.filter-btn, .sel-count) {
+    order: 2;
+  }
+  body.has-selection #scope .sel-tools > :not([data-sel-clear-all]) {
+    order: 3;
+    flex: none;
   }
   body.has-selection #scope .sel-flag,
   body.has-selection #scope .sel-effect {
