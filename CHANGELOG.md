@@ -1,4 +1,22 @@
 ## Unreleased
+
+## 0.7.0 (2026-12-23)
+
+> Downloads: one row per record, with the gene, UniProt accession, position, source and paper.
+> One site card in all four explorers, with a figure and a table to download.
+> RNA and DNA evidence at each site: a figure and a table.
+> Structure and Conservation are separate headings. Back closes the last section opened.
+> Some download files have new names and column names; the changelog lists them.
+
+- Changed for scripts that read the downloads:
+  - New column names, one row per record: "Proteins at the sites", "Protein partners (STRING)", "Experimental structures (PDB)", "Predicted complexes", cell maps, and the inhibitor, knockout and knockdown table.
+  - The other files of one protein (sites, map, regions, mutations, cell locations) start with two new columns, `gene` and `uniprot_accession`, and some also have `uniprot_position` after the site. The column names they had are the same.
+  - Gene list test: `background` (the size) is now `background_size`; `background` names the background.
+  - Protein partner classes on the Interactions page: one row per protein (`gene`, `accession`) in place of a `genes` list; the count column ends in `_with_the_label` (`methylated_proteins` is now `methylated_proteins_with_the_label`; the same on the other explorers).
+  - Structures with RNA or DNA: `protein` is now `accession`.
+  - Interactions page: files are named by their table's title in place of `ix-na_1`, `ixs-cells_3` and so on.
+  - All tests (Methods): the column `q ▴` is now `q`.
+  - The Sites, Proteins and Statistics tables have the columns they had.
 - Downloads: every TSV names its protein by gene and UniProt accession and gives the UniProt position of a site; numbers use a plain minus sign; links in a table (papers, PDB, ClinVar) have a column of their own. Partners outside the dataset have their full protein name (read from `data/names.json` when a table is downloaded), and an evidence grid of a longer selection says how many of its sites it lists.
 - Downloads: "Proteins at the sites" is one row per site and record, with the partner's name, accession, species and class, the method, the source and its ID, and the paper. Protein partners, complexes, predicted complexes, PDB entries, interfaces, other modifications, protein classes, disease associations, cell maps and inhibitor and knockout tables also hold every row with its identifiers and numbers.
 - Downloads: the files of the Interactions page are named by their table's title, and "Show all rows" saves all rows.
@@ -11,7 +29,7 @@
 - Localization of one protein: compartment names no longer run past the edge of the map.
 - Interactions: the grid of proteins with shared partners has a key on the page: what each number counts and what the outline means.
 - Each section opened is a step of the history: Back closes it, without drawing the page again; closing it by hand takes the step away.
-- Protein page: the last heading is "Miscellaneous" (was "All analyses"), and the sequence names its UniProt entry, with a link.
+- Protein page: the sequence names its UniProt entry, with a link.
 - Addresses: open sections are written short (`open=p-struct.cons`) and sites by accession and residue (`Q13148-275.partners`) instead of a place in the release's list; links copied earlier still work. Closing a heading takes its sections out of the address, a section the page opens itself is not added, and opening one keeps the selected site. Back and Forward put the sections back as well as the page, and a search with the page it opens is one step. The `/` key reaches the search box when the toolbar has slid away. The interaction evidence figure draws domain names over overlapping domains.
 - Protein page: Structure and Conservation are two headings (links to the old one open Structure), and a heading with one section opens it. On a phone, column names and cells of every stacked table wrap, "Scroll sideways" shows once and only where a table scrolls, a section with a small picture starts at the same edge as the others, and Download is as tall as the buttons beside it. Figures: names of neighboring sites in the RNA and DNA figure, and the axis labels of the tile figures, no longer overlap.
 - Search: a gene symbol that reads as another gene and a site ("DPP6" as DP P6) is no longer taken as that site.
@@ -34,7 +52,7 @@
 - Undo, in the toast at the foot of the window, follows every change to the selection: removing a filter chip, changing or clearing filters in the sidebar, removing a search term, and deleting a saved selection. Undo goes back one step in the browser history when the previous entry is the state being restored, and restores the whole address (search, filters, page, options, open sections) otherwise. Clear all keeps the current page (the gene list page returns to the Overview). The Saved menu stays in the bar after Clear all. Copy link is one button in the bar. Open sections that a page no longer has leave the address. A link with a filter or value this site does not have drops it from the address and says so.
 - Protein map figure: the key lists only what is drawn in the window (Disorder only where its wave shows, Aromatic only for the residues present); "Data sources" in its credit lists the references of the rows and marks it draws (declared per row in the site file, `website.protein.map.cites`, and by the sources a mark names), with the site's own datasets, and all of them when a drawn row declares none; a site's download widens from 30 residues each side to a domain or region that holds the site, up to 120 residues; the Charge and Hydropathy axis labels no longer touch.
 - Selected sites (Interactions and Mutations tabs): a Download menu in the section head gives an evidence grid of the listed sites (one row per site, one column per count or yes/no fact, shaded per column) as PDF, SVG and PNG, and as a TSV with the protein accession, the position and, per count, its source. The protein page's sites menu has the same grid for all of the protein's sites. Nothing is added to the page itself.
-- Protein page, on the four human explorers: "Disease associations", "Other modifications" and "Sequence" moved into one closed group at the end, "All analyses". Their anchors and `?open=` links still open them, and open the group.
+- Protein page, on the four human explorers: "Disease associations", "Other modifications" and "Sequence" moved into one closed group at the end, "Miscellaneous". Their anchors and `?open=` links still open them, and open the group.
 - Names in a list: a name that is the current gene symbol of a reviewed human protein is that protein's, never another protein's old or alternative name (USP10 is no longer read as USP32). One with no mark in the explorer is listed under "Left out of the list", and gets no "Did you mean" suggestion (ROCK1). The symbols come from the snapshot's FASTA headers, `absent_genes` in the page data.
 - Choosing a suggested filter drops the words left in the search box that name no protein, and says so under the box ("Left out of the search"), in place of an empty selection.
 - Pasting a list of two or more names opens "Your gene list" whether you press Enter or wait.

@@ -2,7 +2,7 @@
 
 Two versions are named everywhere, each with its label:
 
-- **App: PTMcontext 0.6.0.** The website's software. One number for the kit and for every explorer. There is no separate
+- **App: PTMcontext 0.7.0.** The website's software. One number for the kit and for every explorer. There is no separate
   site version. Each explorer's citation file (`sites/<site>.citation.cff`) carries the same `version:`.
 - **Data: PTM_Pipeline v1.7.0 (doi:10.5281/zenodo.24429699).** The data release the explorers read. It is pinned in
   `data_pin.json`.

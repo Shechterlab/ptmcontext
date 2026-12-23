@@ -35,7 +35,7 @@ site (the methylarginine data of v1.7.0 are byte for byte those of v1.4.3). The 
 To cite the data, use the archive of this release, v1.7.0 (doi:10.5281/zenodo.24429699), and
 the archive of all versions (doi:10.5281/zenodo.22696798). Each site's Methods page (Cite) lists these with the studies and databases behind its sites.
 
-Two versions are always named, each with a label: **App: PTMcontext 0.6.0** (the website's software, one number for every explorer) and **Data: PTM_Pipeline v1.7.0** (the data release it reads). [VERSIONING.md](VERSIONING.md) has the rules.
+Two versions are always named, each with a label: **App: PTMcontext 0.7.0** (the website's software, one number for every explorer) and **Data: PTM_Pipeline v1.7.0** (the data release it reads). [VERSIONING.md](VERSIONING.md) has the rules.
 
 ## Build a site
 
