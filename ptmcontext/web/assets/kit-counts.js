@@ -166,7 +166,7 @@
     const c = C[id],
       nVals = mine ? v.distinct : c.values.length;
     return (
-      `<b>${int(nVals)}</b> ${esc(c.noun)}${
+      `<b>${int(nVals)}</b> ${esc(nVals === 1 && c.unit ? c.unit[0] : c.noun)}${
         nVals > shown ? ` (the ${shown} with the most ${esc(W.marks)} shown)` : ''
       }` +
       (c.list ? `; <b>${pc(v.multi, v.total)}%</b> of ${mine ? 'your ' : ''}${esc(W.marks)} ${esc(c.two_or_more)}` : '')
@@ -358,7 +358,7 @@
     return (
       `<div class="cnt-test"><p class="cnt-note"><b>What is counted.</b> A bar is the number of ${esc(W.marks)} on proteins with a partner ` +
       `in the class. The test below counts proteins instead: of the ${esc(W.marked)} proteins, how many have a partner in the class, ` +
-      `against ${esc(t.background || 'the background')} (one-sided hypergeometric test; ` +
+      `against ${esc(t.background || 'the background')} (one-sided hypergeometric test${K.selOn() ? '; the whole dataset, not your selection' : ''}; ` +
       `<a href="${esc(K.link('overview', t.id))}">${esc(t.title)}</a>).</p>` +
       `<div class="tbl-card cnt-wrap"><table class="tbl cnt-tbl"><thead><tr><th>Class</th><th>${esc(W.marked)} proteins with a partner in it</th>` +
       `<th>Background proteins with one</th><th>Fold</th><th>q</th></tr></thead><tbody>` +

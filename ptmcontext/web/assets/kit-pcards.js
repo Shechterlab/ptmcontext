@@ -66,6 +66,9 @@
       ps = sd?.protein_sets?.[aid] || sd?.protein_sets_meta?.[aid];
     return ps ? new Set(ps.sets.map((x) => x[0])) : null;
   };
+  const DEP_TITLE = 'Cancer cell dependency (DepMap)';
+  // a table row kept out of sight beyond the rows the page shows: it stays in the table, so the table's TSV and row count hold every row
+  const MORE = ' data-more hidden';
   const attrVal = (m, name) => K.cols.markAttr(m, name) ?? '';
   const letter = (rec, pos) => (rec.seq || '')[pos - 1] || '';
   const siteName = (rec, pos, acc) => letter(rec, pos) + (acc && K.prot?.shownPos ? K.prot.shownPos(acc, pos) : pos);
@@ -210,24 +213,52 @@
       html: head + `<div class="tags loc-tags">${ls.map(t).join(' ')}</div>` + ``,
     };
   }
+  // the rows of the two tables of maps, kept as drawn for their downloads
+  const FILES = { cellMaps: [], rnaMaps: [], perturbations: [] };
+  Object.assign((K.tableData ||= {}), {
+    cellMaps: (_t, title) =>
+      K.fileTsv(title, 'one row per map and compartment', ['map', 'method', 'cells', 'compartment'], FILES.cellMaps),
+    perturbations: (_t, title) =>
+      K.fileTsv(
+        title,
+        'one row per site and measurement; log2_change: treated over control, call: as the page shows it',
+        ['site', 'uniprot_position', 'experiment', 'antibody', 'call', ...PERT_COLS.map(([k]) => k)],
+        FILES.perturbations
+      ),
+    rnaMaps: (_t, title) =>
+      K.fileTsv(
+        title,
+        'one row per compartment the bound RNAs are enriched in; fold and q: the compartment’s test across this dataset',
+        ['map', 'compartment', 'compartment_id', 'fold', 'q'],
+        FILES.rnaMaps
+      ),
+  });
   // the maps' words on the protein (a table) and the drawings the maps color
-  const mapsTable = (p, ms) =>
-    `<h4 class="sub-h">Cell maps</h4>` +
-    (`<div class="tbl-wrap"><table class="pc-maps"><tbody>${ms
-      .map(
-        (m) =>
-          `<tr><th scope="row">${esc(m.name)}<br><span ` +
-          `class="muted small">${esc([m.method, m.cells].filter(Boolean).join(', '))}</span></th>` +
-          `<td>${
-            m.sets.length
-              ? esc(m.sets.join(' · '))
-              : m.placed
-                ? '<span class="muted">in this map, in none of its compartments</span>'
-                : '<span class="muted">not in this map</span>'
-          }</td></tr>`
+  const mapsTable = (p, ms) => {
+    FILES.cellMaps = ms.flatMap((m) =>
+      (m.sets.length ? m.sets : [m.placed ? 'in this map, in none of its compartments' : 'not in this map']).map(
+        (s) => [m.name, m.method, m.cells, s]
       )
-      .join('')}</tbody></table>` +
-      `</div>`);
+    );
+    return (
+      `<h4 class="sub-h">Cell maps</h4>` +
+      (`<div class="tbl-wrap"><table class="pc-maps" data-tsv="cellMaps"><tbody>${ms
+        .map(
+          (m) =>
+            `<tr><th scope="row">${esc(m.name)}<br><span ` +
+            `class="muted small">${esc([m.method, m.cells].filter(Boolean).join(', '))}</span></th>` +
+            `<td>${
+              m.sets.length
+                ? esc(m.sets.join(' · '))
+                : m.placed
+                  ? '<span class="muted">in this map, in none of its compartments</span>'
+                  : '<span class="muted">not in this map</span>'
+            }</td></tr>`
+        )
+        .join('')}</tbody></table>` +
+        `</div>`)
+    );
+  };
   function mapsHtml(p) {
     if (!K.cell || !K.sel.pdata(p.i)) return '';
     const ms = K.cell.maps(p);
@@ -291,11 +322,12 @@
       pic: '',
     };
   }
-  // where the RNAs the protein binds gather: for each map of the bound RNAs (protein-set questions), the compartments of the protein's own sets, each with the dataset's test of it
+  // where the RNAs the protein binds are: for each map of the bound RNAs (protein-set questions), the compartments of the protein's own sets, each with the dataset's test of it
   function rnaMapsHtml(cfg, p) {
     const sd = K.sel.pdata(p.i),
       out = [];
     let any = false;
+    FILES.rnaMaps = [];
     for (const aid of cfg.rna_maps) {
       const a = (D.analyses || []).find((x) => x.id === aid),
         ps = sd.protein_sets?.[aid];
@@ -309,6 +341,10 @@
           : '';
       };
       if (names.length) any = true;
+      for (const s of names) {
+        const r = K.setReading(aid, s);
+        FILES.rnaMaps.push([a.title, lab(s), s, r?.effect ?? '', r?.q ?? '']);
+      }
       out.push(
         `<tr><th scope="row">${esc(a.title)}</th><td>${
           names.length
@@ -319,8 +355,8 @@
     }
     if (out.length && !any) return K.noData('No compartments of bound RNAs for this protein.');
     return out.length
-      ? `<h4 class="sub-h">Where the RNAs ${esc(gene(p))} binds gather</h4><div class="tbl-wrap">` +
-          `<table class="pc-maps"><tbody>${out.join('')}</tbody></table></div>`
+      ? `<h4 class="sub-h">Location of RNAs bound by ${esc(gene(p))}</h4><div class="tbl-wrap">` +
+          `<table class="pc-maps" data-tsv="rnaMaps"><tbody>${out.join('')}</tbody></table></div>`
       : '';
   }
   function condensatesHtml(cfg, p, rec, tb) {
@@ -560,20 +596,48 @@
     const v = propOf(p.acc);
     if (v === undefined) return { html: K.loading('Loading observed/expected…'), wait: true };
     if (v === null || !v[s.id]) return { html: '', wait: false };
+    const cid = `pcl-${p.acc}-${s.id}`,
+      chartRows = () =>
+        [...counts.keys()]
+          .sort((a, b) => a - b)
+          .map((q) => {
+            const r = K.prop.at(p.acc, s.id, q) || {};
+            return [
+              siteName(rec, q, p.acc),
+              q,
+              counts.get(q),
+              r.o != null ? +Number(r.o).toPrecision(4) : '',
+              r.e != null ? +Number(r.e).toPrecision(4) : '',
+              r.q != null ? +Number(r.q).toPrecision(4) : '',
+              ...K.tsvTail(),
+            ];
+          });
+    const chart = K.prop.lollipop({
+      acc: p.acc,
+      id: s.id,
+      seq: rec.seq || '',
+      counts,
+      known,
+      shown: (q) => (K.prot?.shownPos ? K.prot.shownPos(p.acc, q) : q),
+      site: (q) => siteName(rec, q, p.acc) + (altsAt?.(q) || ''),
+      unit: x.unit,
+    });
+    if (!chart) return { html: '', wait: false }; // no change at these residues: the line above says so, no empty chart
     return {
       wait: false,
       html:
         `<h5 class="pr-h">${esc(s.label)}: changes along the protein, with observed/expected</h5>` +
-        K.prop.lollipop({
-          acc: p.acc,
-          id: s.id,
-          seq: rec.seq || '',
-          counts,
-          known,
-          shown: (q) => (K.prot?.shownPos ? K.prot.shownPos(p.acc, q) : q),
-          site: (q) => siteName(rec, q, p.acc) + (altsAt?.(q) || ''),
-          unit: x.unit,
-        }),
+        `<div class="pc-chart" data-chart-for="${esc(cid)}">` +
+        K.chartBar(cid, {
+          title: `${s.label} changes`,
+          sub: `${s.label}: ${(x.unit || ['record', 'records'])[1]} with a change at each ${W.residue}, with observed/expected`,
+          svg: () => document.querySelector(`[data-chart-for="${cid}"] svg[viewBox]`),
+          key: '.pr-key .pr-k',
+          head: ['site', 'position', 'changed', 'observed_over_expected', 'expected', 'q', ...K.TAIL_HEAD],
+          rows: chartRows,
+        }) +
+        chart +
+        `</div>`,
     };
   }
   function changeCountsSection(p, rec, tb) {
@@ -587,7 +651,19 @@
     for (let i = 0; i < seq.length; i++) if (resSet.has(seq[i])) cands.push(i + 1);
     const pool = CMODE === 'all' ? cands : [...known].filter((q) => seq[q - 1]).sort((a, b) => a - b);
     const letters = [...new Set(pool.map((q) => seq[q - 1]))].sort((a, b) => order(a) - order(b));
-    const tot = (x, q) => CCK.total(CCK.at(tb, x, q));
+    // without hypermutated tumors (the switch), a site changed only in them has no change in a tumor source
+    const sw = K.prop && !K.prop.state.hyper ? propOf(p.acc) : null;
+    const cellsAt = (x, q) => {
+      const v = CCK.at(tb, x, q),
+        s =
+          sw !== null &&
+          K.prop &&
+          !K.prop.state.hyper &&
+          K.prop.sources.find((y) => y.kind === 'somatic' && y.card === x.id),
+        a = v.length && s ? K.prop.at(p.acc, s.id, q) : null;
+      return a && a.nh && a.k === 0 ? [] : v;
+    };
+    const tot = (x, q) => CCK.total(cellsAt(x, q));
     const unitOf = (x) => x.unit || ['record', 'records'];
     const lines = cn
       .map((x) =>
@@ -613,7 +689,7 @@
       .join('');
     // one row per residue with a change, most changes first
     const all = pool
-      .map((q) => ({ q, cells: cn.map((x) => CCK.at(tb, x, q)) }))
+      .map((q) => ({ q, cells: cn.map((x) => cellsAt(x, q)) }))
       .filter((r) => r.cells.some((v) => v.length));
     const per = all;
     const sumOf = (r) => r.cells.reduce((a, v) => a + CCK.total(v), 0);
@@ -657,7 +733,7 @@
         if (n) counts.set(q, n);
       });
       return lollipopFor(p, rec, x, counts, known, (q) => {
-        const v = CCK.at(tb, x, q);
+        const v = cellsAt(x, q);
         return v.length ? ' → ' + v.map((a) => a.alt + (a.n > 1 ? ' ×' + a.n : '')).join(', ') : '';
       });
     });
@@ -680,10 +756,9 @@
             .map((x) => `<th>${esc(x.label)}</th>`)
             .join('')}</tr></thead><tbody>` +
           lines2
-            .slice(0, 12)
             .map(
-              ({ r, g, first }) =>
-                `<tr><td>${known.has(r.q) ? siteLink(p, rec, r.q) : esc(siteName(rec, r.q, p.acc))}</td>${
+              ({ r, g, first }, i) =>
+                `<tr${i >= 12 ? MORE : ''}><td>${known.has(r.q) ? siteLink(p, rec, r.q) : esc(siteName(rec, r.q, p.acc))}</td>${
                   geneOn ? `<td>${g ? geneHtml(g) : '<span class="muted">—</span>'}</td>` : ''
                 }${cn.map((x, k) => `<td>${cellOf(r, k, g, first)}</td>`).join('')}</tr>`
             )
@@ -841,7 +916,7 @@
     );
   });
   // the whole list of a source, every candidate residue of the protein, as a TSV (the gene column kept whenever the table has it)
-  const tsvCell = (v) => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
+  const tsvCell = K.tsvCell;
   function listDownload(key) {
     const [kind, a, b] = key.split(':'),
       acc = kind === 'cc' ? a : b,
@@ -975,10 +1050,10 @@
       return a.q - b.q;
     });
     const open = VMORE.has(x.id),
-      list1 = open ? all : all.slice(0, limit);
+      list1 = all;
     const fields = x.fields || [];
     const geneOn = VCK.showGene(p.acc, tb, x);
-    const row = ({ q, r }) => {
+    const row = ({ q, r }, i) => {
       const l = seq[q - 1],
         hot = VCK.hot(x, r),
         link =
@@ -986,7 +1061,7 @@
             ? ext(x.link.url.replace('{}', encodeURIComponent(r[x.link.column])), `${esc(x.label)} ↗`)
             : '';
       return (
-        `<tr${hot ? ' class="vc-hot"' : ''}><td>${known.has(q) ? siteLink(p, rec, q) : esc(siteName(rec, q, p.acc))}</td>` +
+        `<tr${hot ? ' class="vc-hot"' : ''}${!open && i >= limit ? MORE : ''}><td>${known.has(q) ? siteLink(p, rec, q) : esc(siteName(rec, q, p.acc))}</td>` +
         `<td>${esc(l + shown(q) + r[alt])}${hot && x.highlight.label ? ` <span class="tag vc-hot-tag">${K.hlLabel(x.highlight)}</span>` : ''}</td>` +
         (geneOn ? `<td>${r[x.gene] ? geneHtml(r[x.gene]) : '<span class="muted">–</span>'}</td>` : '') +
         fields.map((f) => `<td>${fieldCell(f, r)}</td>`).join('') +
@@ -1009,7 +1084,7 @@
       (all.length
         ? `<div class="tbl-wrap"><table class="pc-tbl"><thead><tr><th>${known1 ? 'Site' : 'Residue'}</th><th>Change</th>${geneOn ? '<th>Gene</th>' : ''}${fields
             .map((f) => `<th>${esc(f.label || f.column)}</th>`)
-            .join('')}<th></th></tr></thead><tbody>${list1.map(row).join('')}</tbody></table></div>` +
+            .join('')}<th></th></tr></thead><tbody>${list1.map((r, i) => row(r, i)).join('')}</tbody></table></div>` +
           (all.length > limit
             ? `<p class="small"><button type="button" class="linkish" data-vc-more="${esc(x.id)}">${
                 open ? 'Show fewer' : `Show all ${int(all.length)} ${esc(unit[1])}`
@@ -1094,7 +1169,28 @@
             : ''
         }<b>${int(dn)} of ${int(lines)}</b> ${esc(unit)} depend on ${esc(g)}; median ` +
         `gene effect <b>${fmt3(num(r.median))}</b>.</p>` +
-        (cfg.histogram && bins.length ? histSvg(cfg.histogram, bins, cfg) : '') +
+        (cfg.histogram && bins.length
+          ? `<div class="pc-chart" data-chart-for="pch-${esc(p.acc)}">` +
+            K.chartBar(`pch-${p.acc}`, {
+              title: DEP_TITLE,
+              file: 'gene_effect',
+              sub: `${int(dn)} of ${int(lines)} ${unit} depend on ${g}; median gene effect ${fmt3(num(r.median))}`,
+              svg: () => document.querySelector(`[data-chart-for="pch-${p.acc}"] svg[viewBox]`),
+              head: ['from', 'to', unit, ...K.TAIL_HEAD],
+              rows: () =>
+                bins.map((v, k) => {
+                  const step = (cfg.histogram.to - cfg.histogram.from) / bins.length;
+                  return [
+                    +(cfg.histogram.from + k * step).toFixed(3),
+                    +(cfg.histogram.from + (k + 1) * step).toFixed(3),
+                    +v,
+                    ...K.tsvTail(),
+                  ];
+                }),
+            }) +
+            histSvg(cfg.histogram, bins, cfg) +
+            `</div>`
+          : '') +
         (r.lineages
           ? `<p class="small"><span class="flabel">Most dependent lineages</span> ${list(r.lineages)
               .map((x) => {
@@ -1211,6 +1307,48 @@
   }
 
   // ---- inhibitors, knockouts and knockdowns of the mark's enzymes: a site against each experiment, a mark per call -----------------------
+  // the download: one row a site and measurement, with the numbers behind each mark. The tables of the calls first, then any other
+  // table of the protein with a call and an experiment the calls name (a study's measurements per antibody), then the calls that
+  // stand alone
+  const PERT_COLS = [
+    ['log2_change', /^(value|log2.*)$/],
+    ['q', /^(q|adj_p.*)$/],
+    ['peptides', /^(n|n_peptides)$/],
+    ['peptides_decreased', /^(n_down|n_decreased)$/],
+    ['peptides_increased', /^(n_up|n_increased)$/],
+  ];
+  function perturbationRows(p, rec, tb, CL) {
+    const words = CL.words || {},
+      labels = Object.entries(CL.attributes || {}),
+      out = [],
+      got = new Set();
+    const put = (pos, experiment, detail, r) => {
+      const at = (re) => r[Object.keys(r).find((k) => re.test(k))] ?? '';
+      out.push([
+        siteName(rec, pos, p.acc),
+        pos,
+        experiment,
+        detail,
+        word(words, r.call),
+        ...PERT_COLS.map(([, re]) => at(re)),
+      ]);
+    };
+    for (const t of CL.tables || [])
+      for (const r of rows(tb, t)) put(r.position, (CL.conditions || {})[r.condition] || r.condition, '', r);
+    for (const t of Object.keys(tb || {}).filter((x) => !(CL.tables || []).includes(x)))
+      for (const r of rows(tb, t)) {
+        const hit = r.call && labels.find(([, lab]) => Object.values(r).includes(lab));
+        if (!hit) continue;
+        got.add(`${r.position}|${hit[0]}`);
+        put(r.position, hit[1], r.antibody || '', r);
+      }
+    for (const m of rec.marks)
+      for (const [a, lab] of labels) {
+        const v = SPECS[a] ? String(attrVal(m, a)) : '';
+        if (v && !got.has(`${m[0]}|${a}`)) put(m[0], lab, '', { call: v });
+      }
+    return out.sort((a, b) => a[1] - b[1]);
+  }
   function perturbationsBuild(p, rec, tb) {
     const cfg = PC.perturbations,
       CL = D.protein_view?.card?.calls || {},
@@ -1249,6 +1387,7 @@
           });
         }
     }
+    FILES.perturbations = perturbationRows(p, rec, tb, CL);
     const used = cols.filter((c) => [...cell.keys()].some((k) => k.endsWith('|' + c.key))),
       sites = rec.marks
         .map((m) => m[0])
@@ -1270,7 +1409,7 @@
     const html =
       head +
       keyP +
-      (`<div class="tbl-wrap"><table class="pc-tbl pert"><thead><tr><th scope="col">` +
+      (`<div class="tbl-wrap"><table class="pc-tbl pert" data-tsv="perturbations"><thead><tr><th scope="col">` +
         `Site</th>${used.map((c) => `<th scope="col">${esc(c.label)}</th>`).join('')}</tr></thead><tbody>`) +
       sites
         .map(
@@ -1353,12 +1492,12 @@
       .filter((c) => c.length);
     const sh = (q) => (K.prot?.shownPos ? K.prot.shownPos(p.acc, +q) : +q);
     const range = `${letter(rec, +r.window_start)}${sh(r.window_start)}–${sh(r.window_end)}`;
-    // one sentence answers "are they bunched?"; spacing, windows, architecture and the sequence picture sit behind a toggle
+    // one line says whether they are clustered; spacing, windows, architecture and the sequence picture sit behind a toggle
     const bunched = win != null && sites != null && q != null,
       verdict = !bunched
         ? ''
         : q > PADJ
-          ? `${esc(gene(p))}’s ${esc(W.marks)} are no more bunched than its ${esc(W.residues)} allow (q ${qf(q)}).`
+          ? `Not clustered beyond the spacing of the protein’s ${esc(W.residues)} (q ${qf(q)}).`
           : `${int(sites)} ${esc(W.marks)} within ${int(win)} aa (${esc(range)}), more than the spacing of its ${esc(W.residues)} predicts (q ${qf(q)}).`;
     const dl =
       '<dl class="pc-dl">' +
@@ -1449,6 +1588,26 @@
       win = near ? K.D.context_window || near : 0,
       nm = near && K.nearIn ? K.nearIn(cm, marks, win) : null;
     const by = (k) => rs.filter((r) => r.kind === k);
+    // the download: every site of every modification, with the nearest mark of this explorer
+    K.ptmFile = {
+      what: `one row per modified residue; nearest_site: the nearest ${W.mark}, distance_aa: residues between them`,
+      head: ['modification', 'site', 'uniprot_position', 'nearest_site', 'distance_aa', 'source'],
+      rows: kinds0.flatMap((k) =>
+        [...new Set(by(k).map((r) => r.start))]
+          .sort((a, b) => a - b)
+          .map((at) => {
+            const m = marks.reduce((b, x) => (b == null || Math.abs(x - at) < Math.abs(b - at) ? x : b), null);
+            return [
+              word(kinds, k),
+              siteName(rec, at, p.acc),
+              at,
+              m == null ? '' : siteName(rec, m, p.acc),
+              m == null ? '' : Math.abs(m - at),
+              by(k).find((x) => x.start === at)?.source || '',
+            ];
+          })
+      ),
+    };
     const body = kinds0
       .filter((k) => by(k).length)
       .map((k) => {
@@ -1679,7 +1838,7 @@
   const CARDS = [
     ...(CELLFOLD ? [['location_cell', 'p-cell', 'Localization', cellBuild]] : []),
     ['location', 'p-cond', 'Condensates and HPA location', locationBuild],
-    ['dependency', 'p-dependency', 'Cancer cell dependency (DepMap)', dependencyBuild],
+    ['dependency', 'p-dependency', DEP_TITLE, dependencyBuild],
     ['mutations', 'p-mutations', 'Mutations in tumors and cell lines', mutationsBuild],
     [
       'perturbations',
@@ -1773,6 +1932,7 @@
       if (fold?.id && r.pic != null) K.pfolds?.set(fold.id, r.pic);
     });
     excludedMenu(p, TB[p.acc]);
+    if (TB[p.acc]) K.prot?.refreshHeadline?.();
     shownNow = nShown();
     if (shownNow !== shownBefore) K.rail?.(); // a card that appeared or hid is in the sidebar
   }

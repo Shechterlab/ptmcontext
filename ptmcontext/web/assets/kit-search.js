@@ -479,7 +479,12 @@
       }
       const [fk, fv] = x.filter;
       S.f[fk] = [...new Set([...(S.f[fk] || []), ...fv])];
-      apply(kept.join(' '), false);
+      // words left in the box that name no protein are not made a name filter beside the one chosen (nothing would match
+      // both): they leave the box and are said in the note under it
+      const unused = K.sel.parse(kept.join(' ')).unmatched.map((w) => w.toLowerCase());
+      const stay = kept.filter((t) => !unused.includes(t.toLowerCase()));
+      dropped = unused.length ? { q: stay.join(' ').trim(), words: kept.filter((t) => !stay.includes(t)) } : null;
+      apply(stay.join(' '), false);
       return;
     }
     const before = keepEnd ? toks : toks.slice(0, -1);
@@ -499,6 +504,12 @@
       if (document.activeElement !== input) close();
     }, 150)
   );
+  const same = (a, b) => low(a).trim() === low(b).trim();
+  // the text names a protein or a site: a term must not replace its last word and drop the rest
+  const namesProtein = (v) => {
+    const q = K.sel.parse(v);
+    return !!(q.genes.length || q.sites.length);
+  };
   // before the box's own keys (kit.js): the list's arrows, Enter on a suggestion, Escape closes the list then clears
   document.addEventListener(
     'keydown',
@@ -532,7 +543,11 @@
       } else if (e.key === 'Enter') {
         // a set or term named in full and entered without picking it: the top term match applies, as choosing it does
         const top = suggestions(input.value);
-        if (top[0]?.kind === 'termsel' && top[0].group) {
+        if (
+          top[0]?.kind === 'termsel' &&
+          top[0].group &&
+          (same(top[0].label, input.value) || !namesProtein(input.value))
+        ) {
           e.preventDefault();
           e.stopImmediatePropagation();
           items = top;
@@ -571,8 +586,13 @@
           .join(', ')}?`
       : '';
   };
+  // words a chosen filter left out of the search (choose): said under the box while the search is still as they left it
+  let dropped = null;
   function noteHtml() {
-    if (!S.q || !K.sel.data()) return '';
+    if (dropped && dropped.q !== S.q.trim()) dropped = null;
+    const gone = dropped ? `Left out of the search: ${list_(dropped.words)}.` : '';
+    if (!S.q) return gone;
+    if (!K.sel.data()) return '';
     const c = K.sel.compute(),
       q = c.q,
       out = [];
@@ -627,7 +647,7 @@
       const phrase = q.words.join(' '),
         cs = conceptRows(phrase);
       out.push(
-        `<span class="q-miss">No protein matches all of “${esc(phrase)}”.` +
+        `<span class="q-miss">No ${esc(W.marked)} protein matches all of “${esc(phrase)}”.` +
           (cs.length
             ? ` Did you mean ${cs
                 .slice(0, 4)
@@ -652,7 +672,7 @@
       const phrase = q.unmatched.join(' '),
         cs = conceptRows([...q.words, ...q.unmatched].join(' '));
       out.push(
-        `<span class="q-miss">No protein matches “${esc(phrase)}”.` +
+        `<span class="q-miss">No ${esc(W.marked)} protein matches “${esc(phrase)}”.` +
           (q.unmatched.length === 1 ? typo(q, q.unmatched[0]) : '') +
           (cs.length
             ? ` Did you mean ${cs
@@ -679,7 +699,7 @@
         `<span class="warn-text">${list_(unknown)}: not a search key here (<a href="${esc(K.link('method', 'search'))}">the search ` +
           `terms</a>).</span>`
       );
-    return out.join(' ');
+    return [gone, ...out].filter(Boolean).join(' ');
   }
   (K.afterRender ||= []).push(() => {
     const h = noteHtml();

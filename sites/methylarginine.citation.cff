@@ -3,8 +3,8 @@
 cff-version: 1.2.0
 message: "Please cite the paper and the original data sources."
 title: "Methylarginine Site Explorer"
-version: "0.6.0"
-date-released: "2026-12-08"
+version: "0.7.0"
+date-released: "2026-12-23"
 url: "https://shechterlab.github.io/PTM_Pipeline/"
 license: "CC-BY-NC-SA-4.0"
 authors:
@@ -54,6 +54,50 @@ references:   # the data sources: cited with every export
     end: D617
     year: 2025
     doi: "10.1093/nar/gkae1010"
+  - type: article
+    authors: [{family-names: Huang, given-names: H}, {family-names: Arighi, given-names: CN}, {family-names: Ross, given-names: KE}, {name: "et al."}]
+    title: "iPTMnet: an integrated resource for protein post-translational modification network discovery"
+    journal: "Nucleic Acids Res"
+    volume: 46
+    start: D542
+    end: D550
+    year: 2018
+    doi: "10.1093/nar/gkx1104"
+  - type: article
+    authors: [{family-names: Ochoa, given-names: D}, {family-names: Jarnuczak, given-names: AF}, {family-names: Viéitez, given-names: C}, {name: "et al."}]
+    title: "The functional landscape of the human phosphoproteome"
+    journal: "Nat Biotechnol"
+    volume: 38
+    start: 365
+    end: 373
+    year: 2020
+    doi: "10.1038/s41587-019-0344-3"
+  - type: article
+    authors: [{family-names: Berryhill, given-names: CA}, {family-names: Hanquier, given-names: JN}, {family-names: Doud, given-names: EH}, {name: "et al."}]
+    title: "Global lysine methylome profiling using systematically characterized affinity reagents"
+    journal: "Sci Rep"
+    volume: 13
+    start: 377
+    year: 2023
+    doi: "10.1038/s41598-022-27175-x"
+  - type: article
+    authors: [{family-names: Akimov, given-names: V}, {family-names: Barrio-Hernandez, given-names: I}, {family-names: Hansen, given-names: SVF}, {name: "et al."}]
+    title: "UbiSite approach for comprehensive mapping of lysine and N-terminal ubiquitination sites"
+    journal: "Nat Struct Mol Biol"
+    volume: 25
+    start: 631
+    end: 640
+    year: 2018
+    doi: "10.1038/s41594-018-0084-y"
+  - type: article
+    authors: [{family-names: Hendriks, given-names: IA}, {family-names: Lyon, given-names: D}, {family-names: Young, given-names: C}, {name: "et al."}]
+    title: "Site-specific mapping of the human SUMO proteome reveals co-modification with phosphorylation"
+    journal: "Nat Struct Mol Biol"
+    volume: 24
+    start: 325
+    end: 336
+    year: 2017
+    doi: "10.1038/nsmb.3366"
   - type: article
     authors: [{family-names: Piovesan, given-names: D}, {name: "et al."}]
     title: "MobiDB in 2025: integrating ensemble properties and function annotations for intrinsically disordered proteins"
@@ -142,6 +186,15 @@ references:   # the data sources: cited with every export
     start: D845
     year: 2020
     doi: "10.1093/nar/gkz1021"
+  - type: article
+    authors: [{family-names: Buniello, given-names: A}, {family-names: Suveges, given-names: D}, {family-names: Cruz-Castillo, given-names: C}, {name: "et al."}]
+    title: "Open Targets Platform: facilitating therapeutic hypotheses building in drug discovery"
+    journal: "Nucleic Acids Res"
+    volume: 53
+    start: D1467
+    end: D1475
+    year: 2025
+    doi: "10.1093/nar/gkae1128"
   - type: software   # the Bioconductor DOI, checked on DataCite (1 Nov 2026)
     authors: [{family-names: Carlson, given-names: M}]
     title: "org.Hs.eg.db: Genome wide annotation for Human, R package version 3.22.0"
@@ -516,3 +569,12 @@ references:   # the data sources: cited with every export
     end: 100
     year: 2024
     doi: "10.1038/s41586-023-06045-0"
+  - type: article   # Gene Ontology terms
+    authors: [{family-names: Ashburner, given-names: M}, {family-names: Ball, given-names: CA}, {family-names: Blake, given-names: JA}, {name: "et al."}]
+    title: "Gene Ontology: tool for the unification of biology"
+    journal: "Nat Genet"
+    volume: 25
+    start: 25
+    end: 29
+    year: 2000
+    doi: "10.1038/75556"

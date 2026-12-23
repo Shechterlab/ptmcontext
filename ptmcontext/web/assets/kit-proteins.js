@@ -54,6 +54,133 @@
   K.hasData = { ...(K.hasData || {}) }; // fold id -> whether this protein has what it shows (the folds that open only then)
   // `open` is the site's list; without one, each fold's own default
   K.foldOrder = FOLD_ORDER;
+  // the sections drawn as lists get a Download menu of their rows (kit-tabfig.js: K.lists)
+  {
+    // the text of an element, its child elements set apart ("Mixed" and "3 clusters" are two words)
+    const flat = (n) =>
+      n.nodeType === 3
+        ? n.nodeValue
+        : n.nodeType === 1 && !/^(script|style|svg|template)$/i.test(n.tagName)
+          ? ' ' + [...n.childNodes].map(flat).join('') + ' '
+          : '';
+    const tx = (e) =>
+      (e ? flat(e) : '')
+        .replace(/\s+/g, ' ')
+        .replace(/\s+([.,;:)])/g, '$1')
+        .replace(/\(\s+/g, '(')
+        .trim();
+    const all = (el, sel) => [...el.querySelectorAll(sel)];
+    K.lists = {
+      ...(K.lists || {}),
+      'p-kinds': {
+        title: 'Protein classes and pathways',
+        head: ['Set', 'Count', 'Classes'],
+        rows: (el) => [
+          ...all(el, '.kind-cov').map((e) => ['Abundance', '', tx(e).replace(/^Abundance:\s*/, '')]),
+          ...all(el, '.kind-set').map((e) => [
+            tx(e.querySelector('a')),
+            tx(e.querySelector('.muted')),
+            all(e, '.chip').map(tx).join('; '),
+          ]),
+        ],
+        tsv: () => PV.kindFile || null,
+      },
+      'p-dis': {
+        title: 'Disease associations',
+        head: ['Source', 'Name', 'Detail'],
+        rows: (el) => [
+          ...all(el, '.uni-dis > li').map((e) => ['UniProt', tx(e.querySelector('b')), tx(e.querySelector('.muted'))]),
+          ...all(el, '.ot-list > li').map((e) => [
+            'Open Targets',
+            tx(e.querySelector('.ot-name a') || e.querySelector('.ot-name')),
+            [tx(e.querySelector('.num')), tx(e.querySelector('.ot-name .muted'))].filter(Boolean).join(' · '),
+          ]),
+          ...all(el, 'details[id^="dg-"]').map((e) => [
+            'DisGeNET',
+            tx(e.querySelector('summary')),
+            all(e, 'li')
+              .map((li) =>
+                tx(li)
+                  .replace(/\u2197/g, '')
+                  .replace(/\s+/g, ' ')
+              )
+              .join('; '),
+          ]),
+        ],
+        // one row a disease, with its identifier
+        tsv: (el) => {
+          const href = (e, s) => e.querySelector(s)?.href || '',
+            idOf = (u) => decodeURIComponent(u.split('/').pop() || '');
+          return {
+            what: 'one row per disease and source; fold and q: the set’s test in this dataset, score: Open Targets’ overall association score (0–1)',
+            head: ['source', 'disease', 'disease_id', 'family', 'fold', 'q', 'score', 'evidence', 'link'],
+            rows: [
+              ...all(el, '.uni-dis > li').map((e) => {
+                const u = href(e, 'a[href*="/diseases/"]');
+                return [
+                  'UniProt',
+                  tx(e.querySelector('b')),
+                  u && idOf(u),
+                  '',
+                  '',
+                  '',
+                  '',
+                  tx(e.querySelector('.muted')),
+                  u,
+                ];
+              }),
+              ...all(el, '.ot-list > li').map((e) => {
+                const u = href(e, '.ot-name a');
+                return [
+                  'Open Targets',
+                  tx(e.querySelector('.ot-name a') || e.querySelector('.ot-name')),
+                  u && idOf(u),
+                  '',
+                  '',
+                  '',
+                  tx(e.querySelector('.num')),
+                  tx(e.querySelector('.ot-name .muted')),
+                  u,
+                ];
+              }),
+              ...all(el, 'details[id^="dg-"]').flatMap((d) =>
+                all(d, 'li').map((e) => [
+                  'DisGeNET',
+                  tx(e.querySelector('button')),
+                  tx(e.querySelector('.qv-id')).replace(/\s*\u2197/g, ''),
+                  tx(d.querySelector('summary .strong')),
+                  tx(e.querySelector('.val')).replace('×', ''),
+                  tx(e.querySelector('.muted:last-child')).replace(/^q\s*/, ''),
+                  '',
+                  '',
+                  href(e, 'a.qv-id'),
+                ])
+              ),
+            ],
+          };
+        },
+      },
+      'p-cluster': {
+        title: 'Clustering',
+        head: ['Measure', 'Value'],
+        rows: (el) => [
+          ...all(el, '.pc-verdict').map((e) => ['Result', tx(e)]),
+          ...all(el, '.pc-dl dt').map((e) => [tx(e), tx(e.nextElementSibling)]),
+        ],
+      },
+      'p-ptm': {
+        title: 'Other modifications',
+        head: ['Modification', 'Sites', 'Near a site of this explorer'],
+        rows: (el) =>
+          all(el, '.pc-kind').map((e) => [
+            tx(e.querySelector('b')),
+            tx(e.querySelector('.num')),
+            tx(e.querySelector('p')),
+          ]),
+        tsv: () => K.ptmFile || null,
+      },
+    };
+  }
   K.foldTouched = (id) => id in PV.open; // the reader has opened or closed it
   K.foldStarts = (id) => !!PRO.open?.includes(id); // the site starts it open (when it has what it shows)
   const foldOpen = (id, dflt) =>
@@ -148,6 +275,12 @@
       if (el) el.textContent = `${f.length} section${f.length === 1 ? '' : 's'}${o ? `, ${o} open` : ''}`;
     });
   }
+  // a heading with one section opens it too, so it takes one click
+  document.addEventListener('click', (e) => {
+    const s = e.target.closest?.('#view details.pgroup:not([open]) > summary'),
+      f = s ? s.parentElement.querySelectorAll('details.pfold') : [];
+    if (f.length === 1) f[0].open = true;
+  });
   (K.afterRender ||= []).push(groupCounts);
   K.drawOpenFolds = drawOpened; // the page's PDF and print open every section first (kit-export.js)
   document.addEventListener(
@@ -163,12 +296,13 @@
     },
     true
   );
-  // a reader opening a section sets the address to it; closing it takes it off again
+  // a section the address was opened at (#protein/GENE/structure) leaves it when the reader closes it; one the reader opens is
+  // in open= (kit-openlink.js), so the selected site keeps its place in the address
   document.addEventListener('click', (e) => {
     const sum = e.target.closest?.('details.pfold > summary');
     if (!sum || e.target.closest('a, button, select, input')) return;
     const d = sum.parentElement;
-    setTimeout(() => K.markSection?.(d.id, d.open));
+    setTimeout(() => d.open || K.markSection?.(d.id, false));
   });
   document.addEventListener('click', (e) => {
     if (PV.more && !e.target.closest('.more-links')) {
@@ -179,6 +313,10 @@
   });
   const SPECS = D.attribute_specs || {},
     AT = D.mark_attributes || [];
+  // a visit of the protein's page reads the selection's one site afresh: leaving the page lets the next visit open its card again
+  addEventListener('hashchange', () => {
+    if (!/^#protein\//.test(location.hash)) PV.qDone = PV.scrolled = false;
+  });
   function load(acc) {
     if (PV.acc === acc) return;
     Object.assign(PV, {
@@ -212,14 +350,14 @@
     K.card?.load(acc).then((tb) => {
       if (PV.acc === acc) {
         PV.tb = tb || {};
-        K.render();
+        K.renderSoon();
       }
     });
     loadProtein(acc).then(
       (r) => {
         if (PV.acc === acc) {
           PV.rec = r;
-          K.render();
+          K.renderSoon();
         }
       },
       () => {
@@ -234,13 +372,7 @@
       }
     );
   }
-  const AF_BINS = [
-    [90, '#0053d6', 'very high (pLDDT > 90)'],
-    [70, '#65cbf3', 'confident (70–90)'],
-    [50, '#ffdb13', 'low (50–70)'],
-    [0, '#ff7d45', 'very low (< 50)'],
-  ];
-  const afColour = (v) => AF_BINS.find(([t]) => v > t || t === 0)[1];
+  const afColour = (v) => K.map.afColour(v); // the pLDDT band colors are kit-map.js's (AF_BINS)
   const mapCtx = () => ({
     p: byAcc[PV.acc] || PV.lightP,
     rec: PV.rec,
@@ -283,6 +415,7 @@
     af: PV.af,
     siteName: (pos) => siteOf(byAcc[PV.acc] || PV.lightP || { acc: PV.acc }, pos),
   });
+  // the map's menu holds the map's own figure only: the evidence grid (its own key) is in the sites menu
   const mapExp = (kinds) =>
     K.expBar(kinds, 'mexp', 'the map', 'sources').replace(
       /<\/div>$/,
@@ -394,9 +527,18 @@
     Object.keys(SPECS).some((o) => o !== n && SPECS[o].column === SPECS[n].column && !SPECS[o].present);
   const shownAttrs = (m) =>
     Object.keys(SPECS).filter((n) => !(SPECS[n].present && detailOf(n)) && (attrVal(m, n) !== '' || SPECS[n].colour));
-  const pillOf = (m, k) => {
-    const rc = K.map.readable(K.map.attrColour(k, attrVal(m, k)));
-    const txt = String(K.sel?.valueLabel ? K.sel.valueLabel(k, attrVal(m, k)) : attrVal(m, k)),
+  // one pill for a value of a category attribute, or for each value of a list (a residue recorded with several modifications)
+  const pillsOf = (m, k) =>
+    SPECS[k].kind === 'list'
+      ? attrVal(m, k)
+          .split(SPECS[k].separator || '; ')
+          .filter(Boolean)
+          .map((v) => pillOf(m, k, v))
+          .join(' ')
+      : pillOf(m, k, attrVal(m, k));
+  const pillOf = (m, k, v = attrVal(m, k)) => {
+    const rc = K.map.readable(K.map.attrColour(k, v));
+    const txt = String(K.sel?.valueLabel ? K.sel.valueLabel(k, v) : v),
       // a trailing bracketed note is dropped in compact rows (the dot and the short name stay; the pill keeps it all)
       cut = /^(.*?\S)\s+(\([^()]*\))$/.exec(txt);
     return (
@@ -406,9 +548,14 @@
       }</span>`
     );
   };
+  // the attribute that names what the site is: the first colored category, else the first colored list that says what the
+  // site is (not how it was found): the modifications recorded at the residue
+  const stateAttr = () =>
+    Object.keys(SPECS).find((n) => SPECS[n].colour && SPECS[n].kind === 'category') ||
+    Object.keys(SPECS).find((n) => SPECS[n].colour && SPECS[n].kind === 'list' && !SPECS[n].provenance);
   const statePill = (m) => {
-    const k = Object.keys(SPECS).find((n) => SPECS[n].colour && SPECS[n].kind === 'category');
-    return k ? pillOf(m, k) : '';
+    const k = stateAttr();
+    return k ? pillsOf(m, k) : '';
   };
   // what a single protein's counts cannot say, in one sentence that points to the dataset-wide tests (one protein's marks
   // are not independent, so the page makes no test of them)
@@ -431,15 +578,7 @@
     const own = Object.values(D.inputs || {})
       .filter((x) => x.record)
       .map((x) => ({
-        label:
-          (String(x.version || '').match(/^[^\d(]+/) || [''])[0].trim() ||
-          (() => {
-            try {
-              return new URL(x.record).host;
-            } catch (e) {
-              return 'source';
-            }
-          })(),
+        label: K.map.sourceName(x),
         url: x.record,
       }));
     const all = [
@@ -469,6 +608,8 @@
   const siteOf = (p, pos) => `${resAt(p, pos) || ''}${shownPos(p, pos)}`;
   // for other modules (the map, the 3D viewer): a position as this site shows it, and a site's name
   K.prot = {
+    uniModRes,
+    uniPos: (acc, n) => (byAcc[acc] ? uniPos(byAcc[acc], n) : ''), // the UniProt position of a site's number as the page gives it
     // a protein's gene where the release lists it, else ''; and whether it has a page
     gene: (acc) => byAcc[acc]?.gene || '',
     isListed: (acc) => !!byAcc[acc],
@@ -497,13 +638,34 @@
     amReady: (acc) => PV.acc === acc && !!PV.af?.am,
     // a mark's state as its colored pill and as text (the site's first colored category attribute); '' without one
     statePill: (m) => statePill(m),
+    // the sites of a protein's page as a download gives them: position, name, residue, modification and UniProt's features there
+    sitesOf: (acc) => {
+      const p = byAcc[acc],
+        uni = PV.acc === acc ? uniAtPos(PV.uniJson) : new Map();
+      return p && PV.acc === acc && PV.rec
+        ? PV.rec.marks.map((m) => ({
+            pos: m[0],
+            label: siteOf(p, m[0]),
+            residue: resAt(p, m[0]) || '',
+            state: K.prot.stateText(m),
+            uni: uni.get(m[0]) || [],
+          }))
+        : [];
+    },
     stateLabel: () => {
-      const k = Object.keys(SPECS).find((n) => SPECS[n].colour && SPECS[n].kind === 'category');
+      const k = stateAttr();
       return k ? SPECS[k].label : '';
     },
     stateText: (m) => {
-      const k = Object.keys(SPECS).find((n) => SPECS[n].colour && SPECS[n].kind === 'category');
-      return k ? String(K.sel?.valueLabel ? K.sel.valueLabel(k, attrVal(m, k)) : attrVal(m, k)) : '';
+      const k = stateAttr();
+      if (!k) return '';
+      const vs =
+        SPECS[k].kind === 'list'
+          ? attrVal(m, k)
+              .split(SPECS[k].separator || '; ')
+              .filter(Boolean)
+          : [attrVal(m, k)];
+      return vs.map((v) => String(K.sel?.valueLabel ? K.sel.valueLabel(k, v) : v)).join(', ');
     },
   };
 
@@ -745,14 +907,37 @@
       f = Object.keys(ctx).find((k) => (ctx[k] || []).includes(aid));
     return f && FOLDS.includes(f) ? f : K.cellHome?.(aid) || '';
   };
-  const landOnCard = () =>
+  // Enter on a map site or a sequence residue: once the card is drawn, the keyboard focus moves to its heading
+  let kbSite = false;
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('[data-msite]')) kbSite = true;
+    },
+    true
+  );
+  const focusCardHeading = () => {
+    if (!kbSite) return;
+    let n = 0;
+    const t = setInterval(() => {
+      const h = document.querySelector('#site-card h3');
+      if (!h && ++n <= 30) return;
+      clearInterval(t);
+      kbSite = false;
+      if (h) {
+        h.setAttribute('tabindex', '-1');
+        h.focus({ preventScroll: true });
+      }
+    }, 100);
+  };
+  const landOnCard = () => {
+    focusCardHeading();
+    // on the card's header, also when a link opened one of its sections (the site's name stays in view)
     landOn(
-      () => {
-        const card = document.getElementById('site-card');
-        return K.openedIn?.(card) || card;
-      },
+      () => document.getElementById('site-card'),
       () => PV.site
     );
+  };
   // a module whose facts arrive after the card is drawn (conservation) draws the card again
   K.redrawSiteCard = (acc) => {
     const p = byAcc[acc],
@@ -768,20 +953,57 @@
   });
   const SC_OPEN = new Map(); // a group of the site card the reader opened or closed, kept as the card is redrawn
   // the site card's blocks under the summary, first to last, and those that start open (website.protein.card.blocks and .open)
-  const SC_BLOCKS = ['site', 'interactions', 'variants', 'experiments', 'records', 'questions'];
+  const SC_BLOCKS = ['interactions', 'rna', 'variants', 'experiments', 'site', 'records', 'questions'];
   const scBlocks = () => {
     const b = (CC.blocks || []).filter((x) => SC_BLOCKS.includes(x));
     return [...b, ...SC_BLOCKS.filter((x) => !b.includes(x))];
   };
-  const scOpen = (id) => (SC_OPEN.has(id) ? SC_OPEN.get(id) : (CC.open || ['site']).includes(id));
-  document.addEventListener(
-    'toggle',
-    (e) => {
-      const g = e.target?.dataset?.scGroup;
-      if (g) SC_OPEN.set(g, e.target.open);
-    },
-    true
-  );
+  // a block starts open when the site file says so and the site has something in it; the reader's own choice is kept
+  const scOpen = (id, has = true) => (SC_OPEN.has(id) ? SC_OPEN.get(id) : (CC.open || ['site']).includes(id) && has);
+  const NOTHING = ' <span class="muted nuc-sum">none recorded</span>';
+  // the reader's own clicks only: a block the page opens while its data comes in is not a choice
+  document.addEventListener('click', (e) => {
+    const d = e.target.closest?.('summary')?.parentElement,
+      g = d?.dataset?.scGroup;
+    if (g) setTimeout(() => SC_OPEN.set(g, d.open), 0);
+  });
+  (K.onFoldsReset ||= []).push(() => SC_OPEN.clear());
+  // what the card's facts take beside the site: UniProt's modified-residue features and its answer, and the marks nearby
+  function factsOpts(p, m) {
+    const near = SPECS.ctx_near && shownAttrs(m).includes('ctx_near') ? 'ctx_near' : '';
+    return {
+      uni: (PV.uniJson?.features || []).filter(
+        (f) => f.location?.start?.value === m[0] && f.location?.end?.value === m[0] && f.type === 'Modified residue'
+      ),
+      uniJson: PV.uniJson,
+      near: near ? nearCard(p, m) || attrHtml(m, near, true) : '',
+    };
+  }
+  // the site's facts now, with the header's words: what the figure and the table of the card's Download draw
+  function siteFactsNow() {
+    const p = byAcc[PV.acc],
+      rec = PV.rec,
+      m = rec?.marks.find((x) => x[0] === PV.site);
+    if (!m) return null;
+    const c = cardCtx(p, rec, m),
+      num = numOf(p),
+      txt = (h) => {
+        const d = document.createElement('div');
+        d.innerHTML = h;
+        return [...d.children]
+          .map((e) => e.textContent.replace(/\s+/g, ' ').trim())
+          .filter(Boolean)
+          .join(', ');
+      };
+    return {
+      c,
+      facts: K.card.siteFacts(c, factsOpts(p, m)),
+      head: {
+        mod: txt(statePill(m) + (K.shown?.on ? ' ' + K.shown.tag(m, false) : '')),
+        note: num ? `${num.note || num.label || 'Numbered as papers do'} · UniProt ${resAt(p, m[0])}${m[0]}` : '',
+      },
+    };
+  }
   function siteCard(p, rec) {
     const sm = !rec.marks.some((x) => x[0] === PV.site) && K.shown?.on ? shownAt(rec, PV.site) : null;
     if (sm) return shownCard(p, rec, sm);
@@ -882,12 +1104,13 @@
           )
         : '';
     // the card's rows in groups, each a fold: the site itself, the questions it answers, and the rest (the less used closed)
-    const group = (id, title, rows) =>
+    const group = (id, title, rows, has = true) =>
       rows
         ? `<details class="sc-group" data-sc-group="${id}"${id === 'records' ? ' id="sc-uniprot"' : ''}${
-            scOpen(id) ? ' open' : ''
-          }><summary>${esc(title)}</summary><dl class="sc-kv">${rows}</dl></details>`
+            scOpen(id, has) ? ' open' : ''
+          }><summary>${esc(title)}${has ? '' : NOTHING}</summary><dl class="sc-kv">${rows}</dl></details>`
         : '';
+    const callsHtml = CC.calls ? (ready ? K.card.calls(c) : wait) : '';
     // position: the sequence, the model's confidence, the neighbor and the question rows; the sources' states and calls are the experiments
     const siteRows =
         kv('Sequence (±7 residues)', `<span class="mono">${winHtml(m[1])}</span>`) +
@@ -897,7 +1120,8 @@
           : '') +
         qrows.join(''),
       expRows = (CC.states || []).length ? kv(esc(CL_WORDS.states), ready ? K.card.states(c) : wait) : '',
-      callsRow = CC.calls ? kv(esc(CL_WORDS.calls), ready ? K.card.calls(c) : wait) : ''; // with the writers, in Interactions
+      // with the writers, in Interactions; a row with no measurement is left out
+      callsRow = callsHtml && callsHtml !== '<span class="muted">–</span>' ? kv(esc(CL_WORDS.calls), callsHtml) : '';
     const uniRow = kv(
       `UniProt at ${esc(siteOf(p, m[0]))}`,
       PV.uniJson
@@ -917,7 +1141,7 @@
     // experiments, sources, other attributes); website.protein.card.open names those that start open (default: position)
     const siteHtml = group('site', 'Position in the protein', siteRows),
       expHtml = group('experiments', 'Experiments', expRows),
-      srcHtml = group('records', 'Sources', uniRow + citeRow);
+      srcHtml = group('records', 'Sources', uniRow + citeRow, !!(citeRow || uniShow.length));
     const nMore = qmore.length + rest.length + (K.shown?.on && K.shown.counted(m) ? 1 : 0),
       moreHtml = group('questions', `Other attributes (${nMore})`, qmore.join('') + restRows);
     const ev = ready ? K.card.evidenceBlock(c) : '',
@@ -928,26 +1152,27 @@
       (K.card.has(CC.sources?.table) ||
         (CC.tables || []).some((x) => K.card.has(x.table)) ||
         (CC.calls?.tables || []).some(K.card.has));
+    const facts = ready ? K.card.siteFacts(c, factsOpts(p, m)) : null,
+      hasVar = !ready || !facts.rows.find((r) => r.key === 'variants').none;
     const varBlock =
-      `<details class="sc-vars" id="sc-variants" data-sc-group="variants"${scOpen('variants') ? ' open' : ''} aria-label="Mutations at ${esc(siteOf(p, m[0]))}"><summary><h4>Mutations at ${esc(siteOf(p, m[0]))}</h4></summary><dl ` +
+      `<details class="sc-vars" id="sc-variants" data-sc-group="variants"${scOpen('variants', hasVar) ? ' open' : ''} aria-label="Mutations at ${esc(siteOf(p, m[0]))}"><summary><h4>Mutations at ${esc(siteOf(p, m[0]))}</h4>${hasVar ? '' : NOTHING}</summary><dl ` +
       `class="sc-kv">` +
       mutRows(c, ready, true, p, m[0]) +
       '</dl></details>';
-    const sumHtml = ready
-      ? K.card.cardSummary(c, {
-          uni: uniAt.filter((f) => f.type === 'Modified residue'),
-          near: NEAR ? nearCard(p, m) || attrHtml(m, NEAR, true) : '',
-        })
-      : '';
+    const sumHtml = ready ? K.card.cardSummary(c, factsOpts(p, m)) : '';
     // interactions: the records of proteins that write, read or bind the site, then the evidence (RNA and DNA contacts with it)
-    const ixBlock =
-      wr || recs || ev || callsRow
-        ? `<details class="sc-vars" id="sc-interactions" data-sc-group="interactions"${scOpen('interactions') ? ' open' : ''} aria-label="Interactions at ${esc(siteOf(p, m[0]))}"><summary><h4>Interactions</h4></summary><div class="sc-grid one">${wr}${callsRow ? `<dl class="sc-kv">${callsRow}</dl>` : ''}${recs}${ev}</div></details>`
-        : '';
+    const anyIx = !!(wr || recs || callsRow || (ev && K.card.evidenceAny(c)));
+    const ixBlock = ready
+      ? `<details class="sc-vars" id="sc-interactions" data-sc-group="interactions"${scOpen('interactions', anyIx) ? ' open' : ''} aria-label="Interactions at ${esc(siteOf(p, m[0]))}"><summary><h4>Interactions</h4>${anyIx ? '' : NOTHING}</summary><div class="sc-grid one">${wr}${callsRow ? `<dl class="sc-kv">${callsRow}</dl>` : ''}${recs}${ev}</div></details>`
+      : '';
+    const nucOn = ready && K.nuc?.on(),
+      nucAny = nucOn && K.nuc.facts(c).some((f) => f.value),
+      rnaBlock = nucOn ? K.nuc.detail(c, { id: 'sc-nucleic', open: scOpen('rna', nucAny) }) : '';
     const sec = (cls, html) => (html ? `<section class="${cls}">${html}</section>` : '');
     const blocks = {
       site: sec('sc-site', siteHtml),
       interactions: ixBlock,
+      rna: rnaBlock,
       variants: varBlock,
       experiments: sec('sc-exp', expHtml),
       records: sec('sc-src', srcHtml),
@@ -976,7 +1201,7 @@
         `title="Open in a new tab: this ${esc(W.mark)}'s card on its own page">${tbl('Open in a new tab', 'M9 2h5v5M14 2 7.5 8.5M12 9.5V14H2.5V4.5H7')}</a><button type="button" ` +
         `class="btn small" data-site-copy aria-label="Copy link" title="Copy a link that opens this page with ${esc(siteOf(p, m[0]))} selected">` +
         `${tbl('Copy link', 'M6.5 9.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2L8 3.8M9.5 6.5a3 3 0 0 0-4.2 0L3 8.8a3 3 0 0 0 4.2 4.2L8 12.2')}</button>${K.expBar(
-          ['pdf', 'png', 'tsv'],
+          ['pdf', 'svg', 'png', 'tsv'],
           'cexp',
           'the site card',
           'sources'
@@ -990,32 +1215,10 @@
       '</section>'
     );
   }
+  // the one table of the site: the rows the card, the figure and this table all take from K.card.siteFacts
   function siteCardTsv() {
-    const p = byAcc[PV.acc],
-      rec = PV.rec,
-      m = rec.marks.find((x) => x[0] === PV.site);
-    if (!m) return '';
-    const card = document.getElementById('site-card'),
-      rows = [];
-    card
-      ?.querySelectorAll('.sc-kv > div')
-      .forEach((d) =>
-        rows.push([
-          d.querySelector('dt')?.textContent.trim(),
-          d.querySelector('dd')?.textContent.replace(/\s+/g, ' ').trim(),
-        ])
-      );
-    return (
-      K.preamble(
-        `${p.gene || p.acc} ${siteOf(p, m[0])}`,
-        `what the site card shows of the ${W.mark} ${siteOf(p, m[0])} of ${p.gene || p.acc} (${p.acc}), UniProt ` +
-          `position ${m[0]}`
-      ) +
-      'field\tvalue\n' +
-      rows.map((r) => r.map((x) => String(x || '').replace(/[\t\n]/g, ' ')).join('\t')).join('\n') +
-      '\n' +
-      (K.card.has(CC.records?.table) ? '\n' + K.card.recordsTsv(cardCtx(p, rec, m)) : '')
-    );
+    const s = siteFactsNow();
+    return s ? K.card.factsTsv(s.facts) : '';
   }
 
   // ---- the address: #protein/EWSR1/Q01844, a site #protein/EWSR1/Q01844/R575 (as the page numbers it), a region
@@ -1143,7 +1346,7 @@
     const acc = PV.acc;
     if (S.view !== 'protein' || !acc || !FOLDS.includes(id) || !byAcc[acc]) return;
     const now = String(S.arg || '').split('/');
-    if (now[0] !== acc) return;
+    if (now[0] !== acc || (on && PV.site != null)) return; // a site's address stays the site's
     const mine = now[1] && SECTION[now[1].toLowerCase()] === id;
     if (on) S.arg = `${acc}/${SECTION_NAMES[id] || id}`;
     else if (mine) S.arg = acc;
@@ -1152,6 +1355,17 @@
     K.writeHash(false);
   };
   K.markSection = markSection;
+  // the section the address names, which open= need not list again
+  K.namedFold = () =>
+    (S.view === 'protein' &&
+      SECTION[
+        String(S.arg || '')
+          .split('/')[1]
+          ?.toLowerCase()
+      ]) ||
+    '';
+  // another page, or this one again after another: its sections start as the page draws them
+  (K.onFoldsReset ||= []).push(() => (PV.open = {}));
   // a site's part of the address, read as the page numbers it: R2 or 2 on a protein numbered without its first residue
   const readAt = (acc, at) => {
     if (!at) return '';
@@ -1260,19 +1474,21 @@
   }
   // the UniProt "Modified residue" features by position, built once per UniProt answer
   const uniIdx = new WeakMap();
+  // the "Modified residue" features of a UniProt answer by position (K.prot.uniModRes; kit-sites.js reads it too)
+  function uniModRes(j) {
+    const by = new Map();
+    for (const f of j.features || []) {
+      const a = f.location?.start?.value;
+      if (f.type === 'Modified residue' && a != null && a === f.location?.end?.value) {
+        if (!by.has(a)) by.set(a, []);
+        by.get(a).push(f);
+      }
+    }
+    return by;
+  }
   const uniAtPos = (j) => {
     if (!j) return new Map();
-    if (!uniIdx.has(j)) {
-      const by = new Map();
-      for (const f of j.features || []) {
-        const a = f.location?.start?.value;
-        if (f.type === 'Modified residue' && a != null && a === f.location?.end?.value) {
-          if (!by.has(a)) by.set(a, []);
-          by.get(a).push(f);
-        }
-      }
-      uniIdx.set(j, by);
-    }
+    if (!uniIdx.has(j)) uniIdx.set(j, uniModRes(j));
     return uniIdx.get(j);
   };
   // the rows of a site's mutations block that every page shows alike: the changes in cancers, the inherited variants, and the
@@ -1290,13 +1506,15 @@
   const uniPm = (f) => [...new Set((f.evidences || []).filter((e) => e.source === 'PubMed').map((e) => e.id))];
   // UniProt's line of one feature (a natural variant, a modified residue) at a site
   function uniFeatLine(p, pos, f) {
-    const alt = f.alternativeSequence
-      ? `${f.alternativeSequence.originalSequence || ''}${shownPos(p, pos)}${(
-          f.alternativeSequence.alternativeSequences || []
-        ).join('/')}`
-      : '';
+    const pm = K.papers.ids(uniPm(f)),
+      alt = f.alternativeSequence
+        ? `${f.alternativeSequence.originalSequence || ''}${shownPos(p, pos)}${(
+            f.alternativeSequence.alternativeSequences || []
+          ).join('/')}`
+        : '';
     const snp = [...new Set((f.featureCrossReferences || []).filter((x) => x.database === 'dbSNP').map((x) => x.id))];
-    const desc = String(f.description || '')
+    const desc = K.card
+      .uniText(f.description)
       .replace(/;?\s*dbSNP:rs\d+/g, '')
       .trim();
     return `${esc(f.type)}${alt ? ' <b>' + esc(alt) + '</b>' : ''}${desc ? ': ' + esc(desc) : ''}${
@@ -1315,7 +1533,10 @@
         ? ` · <a href="https://www.uniprot.org/uniprotkb/${esc(p.acc)}/entry#disease_variants" ` +
           `target="_blank" rel="noopener">${esc(f.featureId)}</a>`
         : ''
-    }${uniPm(f).length ? ' (PubMed ' + K.papers.links(K.papers.ids(uniPm(f))) + ')' : ''}`;
+    }${
+      // a long list collapses into a fold, which a closing bracket would follow on a line of its own: it has none
+      pm.length ? (pm.length > 3 ? ' · PubMed ' + K.papers.links(pm) : ' (PubMed ' + K.papers.links(pm) + ')') : ''
+    }`;
   }
   // the card's "UniProt variants" row: UniProt's natural variants at the residue, read once per protein (the card's call)
   function uniVarRow(p, pos) {
@@ -1385,11 +1606,15 @@
       if (!uniOf(acc) && !other.noLoad) loadUni(acc); // noLoad: a download asks for what is already read
       return K.card.summaryItems(cardCtx(p, {}, other.m, other.tb, other.attr, { pos, window: other.m[4] }), {
         uni: uniAtPos(uniOf(acc)).get(pos) || [],
+        uniJson: uniOf(acc),
       });
     }
     const m = PV.acc === acc && PV.rec?.marks.find((x) => x[0] === pos);
     if (!p || !m || !PV.tb) return null;
-    return K.card.summaryItems(cardCtx(p, PV.rec, m), { uni: uniAtPos(PV.uniJson).get(pos) || [] });
+    return K.card.summaryItems(cardCtx(p, PV.rec, m), {
+      uni: uniAtPos(PV.uniJson).get(pos) || [],
+      uniJson: PV.uniJson,
+    });
   }
   (K.afterUni ||= []).push(() => K.siteTable?.refresh());
 
@@ -1479,7 +1704,7 @@
               `<b>${esc(word)}</b>${
                 help(f.analysis, best.category) ? ' (' + esc(help(f.analysis, best.category)) + ')' : ''
               }: the class ` +
-              `most enriched at these ${esc(W.marks)}: ${esc(K.fxn(shownOf(best)))}× (fold; OR ${esc(K.fxn(best.eff))}) against ` +
+              `most enriched at these ${esc(W.marks)}: odds ratio ${esc(K.fxn(best.eff))}${K.foldOf(best) != null ? `, fold ${esc(K.fxn(K.foldOf(best)))}×` : ''}, against ` +
               `the other ${esc(W.residues)} of the same proteins (${best.method === 'fisher' ? 'pooled' : 'within proteins'}; ` +
               `q ${K.fq(best.q)})` +
               (others.length
@@ -1745,7 +1970,9 @@
       `<div class="card-head"><span class="tools">${K.columns.menu(table, cols, defaults)}${K.expBar(
         ['pdf', 'svg', 'png', 'tsv'],
         'sexp',
-        'the sites'
+        'the sites',
+        '',
+        { extra: PV.tb && K.fewfig ? K.fewfig.menuItems('fewp') : '' }
       )}</span></div>` +
       seg +
       (`<div class="tbl-card lk-box"><table class="tbl stbl stackable"><thead>${head}</thead><tbody>${body}</tbody></table>` +
@@ -1892,7 +2119,7 @@
             regionsHtml(p, rec),
             false
           ) +
-          fold('p-seq', 'Sequence', `${int(shownLen(p, rec))} aa, and as FASTA`, sequenceHtml(p, rec, sel), false) +
+          fold('p-seq', 'Sequence', seqSum(p, rec), sequenceHtml(p, rec, sel), false) +
           (K.s3d ? fold('p-struct', '3D structure', K.s3d.summary(), K.s3d.html(p, rec), false) : '') + // kit-3d.js
           ''
       )
@@ -2016,7 +2243,7 @@
         true
       ) +
       fold('p-sites', esc(cap(W.marks)), `${int(n)} ${esc(K.shown.row())}`, `${table}`, true) +
-      fold('p-seq', 'Sequence', `${int(shownLen(p, rec))} aa, and as FASTA`, sequenceHtml(p, rec, null), false) +
+      fold('p-seq', 'Sequence', seqSum(p, rec), sequenceHtml(p, rec, null), false) +
       (K.s3d ? fold('p-struct', '3D structure', K.s3d.summary(), K.s3d.html(p, rec), false) : '');
     return page;
   }
@@ -2107,7 +2334,7 @@
             true
           )
         : '') +
-      fold('p-seq', 'Sequence', `${int(shownLen(p, rec))} aa, and as FASTA`, sequenceHtml(p, rec, null), false) +
+      fold('p-seq', 'Sequence', seqSum(p, rec), sequenceHtml(p, rec, null), false) +
       (K.s3d ? fold('p-struct', '3D structure', K.s3d.summary(), K.s3d.html(p, rec), false) : '') + // kit-3d.js
       (K.lightFolds || []).map((f) => f(p, null, fold)).join('');
     return page;
@@ -2297,6 +2524,12 @@
         .map(([s]) => ({ s, r: setRow(a.id, s, 'enricher') }))
         .filter((x) => x.r)
         .sort((x, y) => RANK[x.r.dir] - RANK[y.r.dir] || x.r.q - y.r.q);
+    const fileRows = [];
+    PV.kindFile = {
+      what: 'one row per class of the protein; fold, q and direction: the class’s test in this dataset',
+      head: ['set', 'class', 'class_id', 'fold', 'q', 'direction'],
+      rows: fileRows,
+    };
     const blocks = K.questionOrder()
       .filter((a) => a.kind === 'protein_sets' && sd.protein_sets?.[a.id] && !K.inSetCards?.(a.id) && !K.listHides(a))
       .map((a) => {
@@ -2311,6 +2544,16 @@
           none.push(esc(K.listTitle(a)));
           return '';
         }
+        fileRows.push(
+          ...mine.map((x) => [
+            K.listTitle(a),
+            x.r.label,
+            x.s,
+            x.r.eff ?? '',
+            x.r.q ?? '',
+            x.r.dir === 'ns' ? '' : x.r.dir,
+          ])
+        );
         const shown = PV.open['kinds:' + a.id] ? mine : mine.slice(0, 12);
         return (
           `<div class="kind-set"><a href="${esc(setHref(a, p, ''))}"><b>${esc(K.listTitle(a))}</b></a> ` +
@@ -2445,6 +2688,7 @@
       '\n'
     );
   }
+  const seqSum = (p, rec) => `UniProt ${esc(p.acc || PV.acc)} · ${int(shownLen(p, rec))} aa, and as FASTA`;
   function sequenceHtml(p, rec, sel) {
     const seq = rec.seq || '',
       d = dropped(p); // the initiator methionine is left out where the page numbers without it
@@ -2472,7 +2716,7 @@
       lines.push(`<span class="sq-n">${shownPos(p, s)}</span>${blocks.join(' ')}`);
     }
     return (
-      `<div class="card-head"><p class="sub">${int(seq.length - d)} residues (${esc(
+      `<div class="card-head"><p class="sub"><a href="https://www.uniprot.org/uniprotkb/${esc(p.acc || PV.acc)}/entry#sequences">UniProt ${esc(p.acc || PV.acc)}</a> · ${int(seq.length - d)} residues (${esc(
         (D.run.snapshot || {}).release || ''
       )}), the ${esc(W.marks)} in color ` +
       `as on the map. Hover for name, click for card.${d ? ' Initiator Met not counted.' : ''}</p>` +
@@ -2754,7 +2998,16 @@
   });
   function sitesTsv() {
     const p = byAcc[PV.acc],
-      rec = PV.rec;
+      rec = PV.rec,
+      all = [...rec.marks, ...(rec.shown || [])];
+    // an attribute's ids (name.link) are a column of their own only where they are not the attribute itself (PubMed IDs are)
+    const cols = AT.map((a, i) => [a, i])
+      .filter(([a]) => {
+        const j = a.endsWith('.link') ? AT.indexOf(a.slice(0, -5)) : -1;
+        return j < 0 || all.some((m) => (m[3] || [])[j] !== (m[3] || [])[AT.indexOf(a)]);
+      })
+      .map(([, i]) => i);
+    const attrs = (m) => cols.map((i) => (m[3] || [])[i] ?? '');
     return (
       K.preamble(
         `${W.marks} of ${p.gene || p.acc} (${p.acc})`,
@@ -2762,7 +3015,14 @@
           `15 residues around it and its class in every question; the sequence is ${D.run.snapshot?.release} (MD5 ${rec.md5}).` +
           numNote(p)
       ) +
-      ['site', 'position', 'window_15', ...COLS, ...AT, ...(rec.shown?.length ? ['counted'] : [])].join('\t') +
+      [
+        'site',
+        'position',
+        'window_15',
+        ...COLS,
+        ...cols.map((i) => AT[i]),
+        ...(rec.shown?.length ? ['counted'] : []),
+      ].join('\t') +
       '\n' +
       rec.marks
         .map((m) =>
@@ -2771,14 +3031,14 @@
             m[0],
             m[1],
             ...markClasses(m).map(([aid, v]) => classText(aid, v)),
-            ...(m[3] || []),
+            ...attrs(m),
             ...(rec.shown?.length ? ['yes'] : []),
           ].join('\t')
         )
         .join('\n') +
       '\n' +
       (rec.shown || [])
-        .map((m) => [site(m[0]), m[0], m[1], ...COLS.map(() => ''), ...(m[3] || []), 'no'].join('\t'))
+        .map((m) => [site(m[0]), m[0], m[1], ...COLS.map(() => ''), ...attrs(m), 'no'].join('\t'))
         .join('\n') +
       (rec.shown?.length ? '\n' : '')
     );
@@ -2833,7 +3093,53 @@
           sitesTsv
         ),
     ],
-    ['[data-msite]', (el) => openSite(+el.dataset.msite, el.closest('.seq') ? 'sequence' : 'map')],
+    [
+      '[data-fewp]',
+      (el) => {
+        const p = byAcc[PV.acc],
+          pi = D.proteins.findIndex((x) => x[0] === PV.acc);
+        K.fewfig.exportSites(el.dataset.fewp, el, {
+          title: `${cap(W.marks)} of ${p.gene || p.acc}`,
+          name: `${D.site.id}_${PV.acc}_sites_evidence_grid`,
+          // the sites table's filter: the figure draws the rows shown and names them as the page does
+          shown: (all) => {
+            const flt = TC?.filter && SPECS[TC.filter] ? TC.filter : null;
+            return flt && PV.pf
+              ? all.filter(
+                  (s) =>
+                    attrVal(
+                      PV.rec.marks.find((m) => m[0] === s.pos),
+                      flt
+                    ) === PV.pf
+                )
+              : all;
+          },
+          get note() {
+            const flt = TC?.filter && SPECS[TC.filter] ? TC.filter : null;
+            return flt && PV.pf
+              ? `Showing the ${W.marks} with ${vLabel(flt, PV.pf).toLowerCase()} ${SPECS[flt].label.toLowerCase()}.`
+              : '';
+          },
+          sites: () =>
+            [...PV.rec.marks]
+              .sort((x, y) => x[0] - y[0])
+              .map((m) => ({
+                key: `${pi}-${m[0]}`,
+                label: `${p.gene || p.acc} ${siteOf(p, m[0])}`,
+                acc: p.acc,
+                pos: m[0],
+                facts: K.card.gridFacts(cardCtx(p, PV.rec, m)),
+              })),
+        });
+      },
+    ],
+    [
+      '[data-msite]',
+      (el, e) =>
+        el.dataset.mgroup && e.detail > 0 && K.map?.openGroup
+          ? K.map.openGroup(el)
+          : openSite(+el.dataset.msite, el.closest('.seq') ? 'sequence' : 'map'),
+    ],
     ['[data-site-open]', (el) => openSite(+el.dataset.siteOpen)],
     [
       '[data-folds]',
@@ -2970,12 +3276,19 @@
     [
       '#site-card [data-cexp]',
       (el) => {
-        const card = document.getElementById('site-card'),
-          p = byAcc[PV.acc],
+        const p = byAcc[PV.acc],
           name = `${D.site.id}_${p.gene || p.acc}_${site(PV.site)}`;
         if (el.dataset.cexp === 'tsv') K.exportFigure('tsv', null, name, el, siteCardTsv);
-        else if (el.dataset.cexp === 'pdf') K.pagePdf?.(card, `${p.gene || p.acc} ${site(PV.site)}`, name + '.pdf', el);
-        else K.elementPng?.(card, name + '.png', el);
+        else
+          K.exportFigure(
+            el.dataset.cexp,
+            () => {
+              const s = siteFactsNow();
+              return K.sitefig.figure(s.c, s.facts, s.head);
+            },
+            name,
+            el
+          );
       },
     ],
     [
@@ -3114,5 +3427,15 @@
     return out.join('<br>');
   }
   K.prot.siteTip = siteTip;
+  // the headline tiles drawn again once the protein's tables are in (a condensate tile counts the section's own list)
+  K.prot.refreshHeadline = () => {
+    const el = document.querySelector('.hl-cards'),
+      p = byAcc[PV.acc];
+    if (!el || !p || !PV.rec) return;
+    const t = document.createElement('div');
+    t.innerHTML = headline(p, PV.rec);
+    const n = t.firstElementChild;
+    if (n && n.innerHTML !== el.innerHTML) el.innerHTML = n.innerHTML;
+  };
   K.tips.push(['[data-msite]', (el) => (el.dataset.pnTip ? '' : siteTip(+el.dataset.msite))]); // a dot with its own hover (the evidence figure's) speaks for itself
 });

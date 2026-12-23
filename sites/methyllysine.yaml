@@ -374,7 +374,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Biomolecular condensates
     question: "Which biomolecular condensates are over-represented (CD-CODE)?"
-    sub: "CD-CODE condensates with a higher fraction of methylated members than the reviewed proteome: every human condensate (not synthetic) with at least five members, its members against all reviewed human proteins (one-sided hypergeometric test). Condensate proteins are about twice as often methylated as proteins in general, so most condensates are enriched relative to the proteome, and few relative to other condensates"
+    sub: "CD-CODE condensates with a higher fraction of methylated members than the reviewed proteome: every human condensate (not synthetic) with at least five members, its members against all reviewed human proteins (one-sided hypergeometric test)"
     section: Location, chromatin and condensates
     sets:
       input: cdcode_membership
@@ -399,8 +399,8 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     new: true
     test: protein_sets
     title: Biomolecular condensates, against other condensate proteins
-    question: "Which biomolecular condensates stand out among condensate proteins (CD-CODE)?"
-    sub: "CD-CODE condensates with a higher fraction of methylated members than all condensate proteins: every human condensate (not synthetic) with at least five members, its members against the proteins in any of these condensates, about half of which are methylated (one-sided hypergeometric test)"
+    question: "Which biomolecular condensates are over-represented among condensate proteins (CD-CODE)?"
+    sub: "CD-CODE condensates with a higher fraction of methylated members than all condensate proteins: every human condensate (not synthetic) with at least five members, its members against the proteins in any of these condensates (one-sided hypergeometric test)"
     section: Location, chromatin and condensates
     sets:
       input: cdcode_membership
@@ -489,7 +489,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Localization (Human Cell Map)
     question: "Where do methylated proteins localize in the cell, by Human Cell Map compartments: the nucleus, the cytoplasm, or the organelles and membranes?"
-    sub: "Methylated proteins against the other proteins the Human Cell Map localises (HEK293 BioID, NMF compartments), its compartments gathered into three regions of the cell (one-sided hypergeometric test)"
+    sub: "Methylated proteins against the other proteins the Human Cell Map localizes (HEK293 BioID, NMF compartments), its compartments grouped into three regions of the cell (one-sided hypergeometric test)"
     section: Location, chromatin and condensates
     sets:
       input: hcm
@@ -505,7 +505,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Localization (organelle IP)
     question: "Where do methylated proteins localize in the cell, by organelle IP clusters: the nucleus, the cytoplasm, or the organelles and membranes?"
-    sub: "Methylated proteins against the other proteins classified by organelle IP (HEK293T), its clusters gathered into three regions of the cell (one-sided hypergeometric test)"
+    sub: "Methylated proteins against the other proteins classified by organelle IP (HEK293T), its clusters grouped into three regions of the cell (one-sided hypergeometric test)"
     section: Location, chromatin and condensates
     sets:
       input: organelle_ip
@@ -522,7 +522,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: protein_sets
     title: Human Cell Map compartments
     question: "Where do methylated proteins localize in the cell, by the Human Cell Map's compartments?"
-    sub: "Methylated proteins against the other proteins the Human Cell Map localises (HEK293 BioID from 192 baits; Go et al. 2021), by NMF compartment (one-sided hypergeometric test)"
+    sub: "Methylated proteins against the other proteins the Human Cell Map localizes (HEK293 BioID from 192 baits; Go et al. 2021), by NMF compartment (one-sided hypergeometric test)"
     section: Location, chromatin and condensates
     sets: {input: hcm, set: nmf_compartment, protein: canonical_UniProtAC}
     whole_universe: true
@@ -576,7 +576,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     whole_universe: true
     min_size: 5
     background: the other proteins with an interphase chromatin probability
-    labels: {"ICP >= 0.8 (chromatin)": "Chromatin (probability ≥ 0.8)", "ICP 0.5-0.8": "Chromatin probability 0.5–0.8", "ICP 0.2-0.5": "Chromatin probability 0.2–0.5",
+    labels: {"ICP >= 0.8 (chromatin)": "Chromatin (probability ≥ 0.8)", "ICP 0.5-0.8": "Chromatin (probability 0.5–0.8)", "ICP 0.2-0.5": "Chromatin (probability 0.2–0.5)",
              "ICP < 0.2 (not chromatin)": "Not chromatin (probability < 0.2)"}
     abundance: {input: abundance, protein: canonical_UniProtAC, value: percentile, label: ", with each abundance decile analyzed separately"}
   # Disease families (scripts/14_disease_enrichment.py): DisGeNET terms (as DOSE 4.4.0 ships them) gathered into
@@ -590,7 +590,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     title: Disease families (DisGeNET)
     question: "Which disease gene sets are over-represented?"
     sub: "Genes of methylated proteins vs all reviewed human genes with a DisGeNET term, by disease family: the eight families checked by hand (one-sided hypergeometric test). Association, not causation"
-    set_note: "A family of DisGeNET disease terms gathered by name; one of the eight whose rules were checked by hand."
+    set_note: "A family of DisGeNET disease terms grouped by name; one of the eight whose rules were checked by hand."
     section: Disease associations
     identifiers:
       noun: gene
@@ -866,7 +866,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     test: conditional_logit
     new: true
     title: Which features remain associated after adjusting for the others?
-    question: "Taking all factors together, which ones distinguish a methyllysine from the other lysines of its protein?"
+    question: "Which factors distinguish a methyllysine from the other lysines of its protein, after adjusting for the others?"
     sub: "One model: each methyllysine against the other lysines of its protein, all four factors at once. Each odds ratio is the factor's effect with the others held fixed; 'on its own' is the same factor in a model by itself"
     section: Motif, disorder and structure
     covariates:
@@ -993,7 +993,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
         universe_units: capri_measured
         background: other reviewed human proteins the experiment measured
       - set: rna_rbrid
-        name: RNA-contact residue (RBR-ID)
+        name: RNA-contact peptide (RBR-ID)
         units: rbrid_residues
         universe_units: rbrid_quantified
         background: other reviewed human proteins the experiment measured
@@ -1066,11 +1066,11 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     - category: rbrid_residue
       inside: rbrid_residues
       proteins_with: rbrid_residues
-      label: RNA-contact residue (RBR-ID)
+      label: RNA-contact peptide (RBR-ID)
     - category: rbrid_residue_published_rule
       inside: rbrid_residues_published_rule
       proteins_with: rbrid_residues_published_rule
-      label: RNA-contact residue (RBR-ID), published rule
+      label: RNA-contact peptide (RBR-ID), published rule
     - category: rbrid_region
       inside: rbrid_regions
       proteins_with: rbrid_regions
@@ -1084,7 +1084,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
       inside: rbrid_residues
       proteins_with: rbrid_residues
       covered_by: rbrid_quantified
-      label: RNA-contact residue (RBR-ID), among measured
+      label: RNA-contact peptide (RBR-ID), among measured
     new: true
   - id: sequence_proximity
     title: Distance along the chain to RNA evidence
@@ -1110,7 +1110,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
     - category: rbrid_residue
       inside: rbrid_residues
       proteins_with: rbrid_residues
-      label: RNA-contact residue (RBR-ID)
+      label: RNA-contact peptide (RBR-ID)
     strata:
     - stratum: within_0_residues
       within: 0
@@ -1176,7 +1176,7 @@ analyses:              # each: one statistics row per class, pooled (fisher) and
   - id: eclip_rna_apexseq
     test: protein_sets
     title: Bound RNAs by APEX-seq
-    question: Where do the RNAs that methylated proteins bind gather in the cell, by APEX-seq?
+    question: In which compartments are the RNAs bound by methylated proteins enriched, by APEX-seq?
     sub: Proteins with eCLIP data whose bound RNAs localize to an APEX-seq compartment (HEK293T; Fazal et al. 2019), methylated against the others (one-sided hypergeometric test)
     section: Location, chromatin and condensates
     sets:
@@ -1648,6 +1648,42 @@ website:                  # the look and words of the website (ptmc web); layout
     drawings:              # the kit's drawings (CONTRACTS.md names their parts), in order
       - {drawing: cell, title: "The cell"}
       - {drawing: nucleus, title: "The nucleus"}
+  by_protein:              # a selection of several proteins, by protein: the number of its selected sites with each kind of evidence
+    interactions:
+      title: Interaction evidence by protein
+      columns:
+        - {label: RNA crosslink, table: interactions, column: kind, values: [rna_crosslink, capri_xl_peptide]}
+        - {label: RNA-bound peptide or region, help: "CAPRI (ADJ) and RBR-ID", table: interactions, column: kind, values: [capri_adj_peptide, rbrid_residue]}
+        - {label: DNA crosslink, table: interactions, column: kind, values: [dna_crosslink]}
+        - {label: DNA-binding region, table: interactions, column: kind, values: [dna_binding_region]}
+        - {label: Protein interface (PDB), table: interactions, column: kind, values: [pdb_protein, pdb_self]}
+        - {label: RNA or DNA interface (PDB), table: interactions, column: kind, values: [pdb_rna, pdb_dna]}
+        - {label: Predicted interface, analysis: predicted_interface, classes: [pdockq_0.23]}
+        - {label: IntAct mutation or binding region, analysis: intact, classes: [mutation_changes_interaction, binding_region]}
+    mutations:
+      title: Mutations by protein
+      columns:
+        - {label: TCGA tumors, analysis: cancer_change, classes: [tcga_tumours]}
+        - {label: DepMap cell lines, analysis: cancer_change, classes: [depmap_cell_lines]}
+        - {label: ClinVar pathogenic or likely pathogenic, analysis: clinvar_plp, classes: [clinvar_plp]}
+        - {label: gnomAD, analysis: gnomad_variant, classes: [gnomad_variant]}
+  figure_cites:            # the references a figure rests on, for its credit strip (the figure's file-name key: DOIs of the citation file); a figure not listed credits them all
+    interactions_by_protein: ["10.1093/nar/gkae1010", "10.1093/nar/gkac1077", "10.1093/nar/gkab988", "10.1093/nar/gky1114", "10.1038/s41594-022-00910-8", "10.1093/nar/gkae413", "10.1093/nar/gkab1006", "10.1038/nmeth.3092", "10.1016/j.cell.2018.11.004", "10.1038/s41594-020-0436-2", "10.1038/s41467-021-26317-5", "10.1038/s41467-019-10585-3", "10.1016/j.molcel.2023.06.012", "10.1016/j.molcel.2016.09.034", "10.1016/j.cell.2025.04.037", "10.1101/2025.09.05.674461"]   # UniProt, PDB, PDBe-KB, SIFTS; ProtVar and its models; IntAct; the crosslink and RNA-bound peptide studies
+    mutations_by_protein: ["10.1016/j.cels.2018.03.002", "10.1016/j.cell.2018.03.022", "10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7", "10.1093/nar/gkae1090", "10.1038/s41586-023-06045-0", "10.1093/nar/gkae1010"]   # TCGA, DepMap, ClinVar, gnomAD; UniProt
+    clinvar: ["10.1093/nar/gkae1090", "10.1093/nar/gkae1010"]                       # ClinVar; UniProt (the residues)
+    gnomad: ["10.1038/s41586-023-06045-0", "10.1093/nar/gkae1010"]                  # gnomAD; UniProt
+    tcga_changes: ["10.1016/j.cels.2018.03.002", "10.1016/j.cell.2018.03.022", "10.1093/nar/gkae1010"]   # TCGA MC3 and its sample calls; UniProt
+    depmap_changes: ["10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7", "10.1093/nar/gkae1010"]   # DepMap; UniProt
+    disease_associations: ["10.1093/nar/gkae1010", "10.1093/nar/gkae1128", "10.1093/nar/gkz1021"]   # UniProt, Open Targets, DisGeNET
+    clustering: []
+    proteins_at_interfaces: ["10.1093/nar/gkae1010", "10.1093/nar/gkac1077", "10.1093/nar/gkab988", "10.1093/nar/gky1114", "10.1038/s41594-022-00910-8", "10.1093/nar/gkae413"]   # UniProt, RCSB PDB, PDBe-KB, SIFTS; AlphaFold-Multimer models served by ProtVar
+    rna_dna_contact: ["10.1093/nar/gkae1010", "10.1093/nar/gkae1082", "10.1093/nar/gkac1077"]   # UniProt (sequence), InterPro (domains), RCSB PDB (structures); the studies of its rows are added
+    site_card: ["10.1093/nar/gkae1010"]                                            # UniProt: the sequence window; the rows add the references of the facts they show
+    site_card_domains: ["10.1093/nar/gkae1082"]                                    # InterPro: the domains on the protein bar
+    gene_effect: ["10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7"]
+    changes_at: ["10.1016/j.cels.2018.03.002", "10.1016/j.cell.2018.03.022", "10.25452/figshare.plus.27993248", "10.1016/j.cell.2017.06.010", "10.1186/s13059-021-02540-7", "10.1093/nar/gkae1010"]   # the card's TCGA and DepMap columns; UniProt
+    protein_partners_string: ["10.1093/nar/gkae1113"]                              # STRING
+    experimental_structures_pdb: ["10.1093/nar/gkac1077", "10.1093/nar/gkab988", "10.1093/nar/gky1114"]   # RCSB PDB, PDBe-KB, SIFTS
   set_views:               # a protein-set question drawn with its proteins' numbers (kit-values.js): DepMap's dependency
     - analysis: depmap_dependency
       meter: common_essential                   # the class whose share the tile shows
@@ -2063,12 +2099,14 @@ website:                  # the look and words of the website (ptmc web); layout
     residues:
       input: methyllysine_residue_evidence_v1_5_1
       format: residue_evidence
-      columns: {accession: uniprot_accession, start: start, end: end, kind: evidence_type, source: sources}
+      columns: {accession: uniprot_accession, start: start, end: end, kind: evidence_type, source: sources, place: localisation}
+      placed: {role: rna_crosslinks_single, kind: rna_crosslink, type_column: evidence_type, column: localisation, was: at_residue, becomes: candidate_residue}
       include: [{column: evidence_type, in: [rna_crosslink, dna_crosslink, capri_xl_peptide, capri_adj_peptide, rbrid_residue, rbrid_region, dna_binding_region]}]
     chain_evidence:        # the 3D viewer's colorings along the chain: each run's kind with where it falls
       input: methyllysine_residue_evidence_v1_5_1
       format: residue_evidence
       columns: {accession: uniprot_accession, start: start, end: end, kind: [evidence_type, localisation], source: sources}
+      placed: {role: rna_crosslinks_single, kind: rna_crosslink, type_column: evidence_type, column: localisation, was: at_residue, becomes: candidate_residue}
       include: [{column: evidence_type, in: [rna_crosslink, dna_crosslink, capri_xl_peptide, capri_adj_peptide, rbrid_residue, rbrid_region,
                                              dna_binding_region, pdb_rna, pdb_dna, pdb_protein, pdb_self]}]
     records:
@@ -2083,6 +2121,8 @@ website:                  # the look and words of the website (ptmc web); layout
       - {title: Most sites, by: marks, n: 6, help: Proteins with the most methyllysine sites}
       - {title: Most methylated for their lysine count, by: share, n: 6, where: {attribute: marks, min: 5}, help: "Highest share of the protein's lysines that are methyllysines (5 or more sites)"}
   sites:                   # the Sites tab
+    window: {label: motifs}
+    tags: {motif: {}}   # the tags under the sequence; crosslinks, interfaces and variants are filters and on the site card
     state: state
     state_label: State
     quick: [state]                         # the quick filters above the table: Kme1, Kme2, Kme3
@@ -2101,10 +2141,10 @@ website:                  # the look and words of the website (ptmc web); layout
   propensity:
     residues: [K]
     sources:
-      - {id: tcga, set_source: tcga_mc3, label: TCGA, long: "TCGA tumors (MC3)", kind: somatic, table: site_propensity_tcga_mc3, frequency_source: tcga_mc3, card: tcga, unit: [tumor, tumors]}
-      - {id: depmap, set_source: depmap_24q4, label: DepMap, long: "DepMap 24Q4 cell lines", kind: somatic, table: site_propensity_depmap_24q4, frequency_source: depmap_24q4, card: depmap, unit: [cell line, cell lines]}
-      - {id: clinvar, set_source: clinvar, label: ClinVar, long: "ClinVar variations", kind: germline, table: site_propensity_clinvar, card: clinvar, unit: [variant, variants]}
-      - {id: gnomad, set_source: gnomad_v4_1, label: gnomAD, long: "gnomAD v4.1 exomes", kind: germline, table: site_propensity_gnomad_v4_1, card: gnomad, unit: [variant, variants], lower_tail: true}
+      - {id: tcga, set_source: tcga_mc3, label: TCGA, long: "TCGA tumors (MC3)", kind: somatic, table: site_propensity_tcga_mc3, frequency_source: tcga_mc3, card: tcga, unit: [tumor, tumors], row: {label: TCGA tumors, analysis: cancer_change, category: tcga_tumours}}
+      - {id: depmap, set_source: depmap_24q4, label: DepMap, long: "DepMap 24Q4 cell lines", kind: somatic, table: site_propensity_depmap_24q4, frequency_source: depmap_24q4, card: depmap, unit: [cell line, cell lines], row: {label: DepMap cell lines, analysis: cancer_change, category: depmap_cell_lines}}
+      - {id: clinvar, set_source: clinvar, label: ClinVar, long: "ClinVar variations", kind: germline, table: site_propensity_clinvar, card: clinvar, unit: [variant, variants], row: {label: ClinVar (clinical variants), analysis: clinvar_plp, category: clinvar_plp}}
+      - {id: gnomad, set_source: gnomad_v4_1, label: gnomAD, long: "gnomAD v4.1 exomes", kind: germline, table: site_propensity_gnomad_v4_1, card: gnomad, unit: [variant, variants], row: {label: gnomAD (population variants), analysis: gnomad_variant, category: gnomad_variant}, lower_tail: true}
     frequency: site_frequency_by_group
     denominators: group_denominators
     burden: sample_burden
@@ -2116,6 +2156,7 @@ website:                  # the look and words of the website (ptmc web); layout
     site_sets: site_set_propensity
     controls: propensity_controls
     validation: propensity_validation
+    method: {coding_entries: 18717, hotspot_example: "TP53 R273, R248 and R175", controls: H3 oncohistone residues and recurrent cancer hotspots}   # the release's facts in the Methods text
   protein:                 # the protein page
     complex_names:         # complexes and families a writer name must never resolve to one protein (they link to a UniProt search)
       [AMPK, CK2, CK1, IKK, PKA, PKC, CaMKII, CDK, MAPK, ERK, PP2A, PP1]
@@ -2152,16 +2193,17 @@ website:                  # the look and words of the website (ptmc web); layout
       logo: true
       logo_mode: freq      # the logo's first stack is residue frequency, as the explorer's; bits is a switch
     open_partners: true
-    order: [p-map, p-sitetab, p-exp, p-sites, p-cell, p-cond, p-dis, p-mutations, p-germline, p-dependency, p-kinds, p-ix, p-cc, p-na, p-pert, p-ptm, p-regions, p-cluster, p-seq, p-struct, p-cons]   # the page's order, as the Overview's sections
-    groups:                # the headings in the Overview's order: location, disease, classes, interactions, other modifications, position, then conservation and structure (website.protein.groups)
+    order: [p-map, p-sitetab, p-exp, p-sites, p-cell, p-cond, p-mutations, p-germline, p-dependency, p-kinds, p-ix, p-cc, p-na, p-pert, p-regions, p-cluster, p-struct, p-cons, p-dis, p-ptm, p-seq]   # the page's order, as the Overview's sections
+    groups:                # the headings in the Overview's order: location, disease, classes, interactions, other modifications, position, structure, then conservation (website.protein.groups)
       - {id: g-overview, title: Map and summary, folds: [p-map, p-sitetab, p-exp, p-sites]}
       - {id: g-location, title: Localization, switch: true, folds: [p-cell, p-cond]}
-      - {id: g-disease, title: Disease associations and mutations, switch: true, folds: [p-dis, p-mutations, p-germline, p-dependency]}
+      - {id: g-disease, title: Disease associations and mutations, switch: true, folds: [p-mutations, p-germline, p-dependency]}
       - {id: g-classes, title: Classes and pathways, switch: true, folds: [p-kinds]}
       - {id: g-binding, title: Interactions, folds: [p-ix, p-cc, p-na, p-pert]}
-      - {id: g-modifications, title: Other modifications, folds: [p-ptm]}
-      - {id: g-position, title: Position in the protein, folds: [p-regions, p-cluster, p-seq]}
-      - {id: g-evidence, title: "Conservation and structure", folds: [p-struct, p-cons]}
+      - {id: g-position, title: Position in the protein, folds: [p-regions, p-cluster]}
+      - {id: g-structure, title: Structure, folds: [p-struct]}
+      - {id: g-conservation, title: Conservation, folds: [p-cons]}
+      - {id: g-all, title: Miscellaneous, folds: [p-dis, p-ptm, p-seq]}
     headings:              # the cards front end's folds under labeled headings, each fold in its group; "switch" adds the This protein / Dataset context switch
       - {id: h-ix, title: Interactions, folds: [p-cc, p-na]}
       - {id: h-sites, title: Sites and structure, folds: [p-pert, p-exp]}
@@ -2172,6 +2214,16 @@ website:                  # the look and words of the website (ptmc web); layout
       p-dis: [disease_ontology]
     open: [p-map, p-cell]   # the folds that start open; the others are shut (the Sites and mutations table is closed too)
     map:
+      sources:             # the studies the RNA and DNA evidence rows name: their papers (reference links)
+        pepR-MS: {cite: "Sha, Kuster & Trendel, bioRxiv (2025)", doi: 10.1101/2025.09.05.674461}
+        pepR-MS_focused: {label: pepR-MS (focused sites), cite: "Sha, Kuster & Trendel, bioRxiv (2025)", doi: 10.1101/2025.09.05.674461}
+        Kramer2014: {label: Kramer 2014, cite: "Kramer et al., Nat Methods 11:1064 (2014), re-analyzed by Sha, Kuster & Trendel, bioRxiv (2025)", doi: 10.1038/nmeth.3092}
+        XRNAX: {cite: "Trendel et al., Cell 176:391 (2019), re-analyzed by Sha, Kuster & Trendel, bioRxiv (2025)", doi: 10.1016/j.cell.2018.11.004}
+        RBS-ID: {cite: "Bae et al., Nat Struct Mol Biol 27:678 (2020), re-analyzed by Sha, Kuster & Trendel, bioRxiv (2025)", doi: 10.1038/s41594-020-0436-2}
+        pRBS-ID: {cite: "Bae et al., Nat Commun 12:6026 (2021), re-analyzed by Sha, Kuster & Trendel, bioRxiv (2025)", doi: 10.1038/s41467-021-26317-5}
+        CAPRI: {cite: "Panhale et al., Nat Commun 10:2682 (2019)", doi: 10.1038/s41467-019-10585-3, data: {label: "PRIDE PXD013338", url: "https://www.ebi.ac.uk/pride/archive/projects/PXD013338"}}
+        RBR-ID: {cite: "Oksuz et al., Mol Cell 83:2449 (2023)", doi: 10.1016/j.molcel.2023.06.012, data: {label: "PRIDE PXD035484", url: "https://www.ebi.ac.uk/pride/archive/projects/PXD035484"}}
+        Trendel2025: {label: Trendel 2025, cite: "Trendel et al., Cell 188:4424 (2025)", doi: 10.1016/j.cell.2025.04.037}
       combined_marks: {default: folded}   # one "All modifications" block (a thin lane for each modification, the site's own first); the rows of the context marks fold behind it
       default_off: [ptm]                  # the gray live UniProt row (glycosylation, lipidation, cross-links, other) starts off: the Rows menu turns it on
       hover:                # the hovers on the map: a concise card; the rest is on the pinned card and the site card
@@ -2238,13 +2290,13 @@ website:                  # the look and words of the website (ptmc web); layout
           - id: crosslinks
             label: RNA/DNA crosslinks (cells)
             none: No crosslink recorded
-            help: "Residues crosslinked to RNA or DNA in living cells, and the peptides and regions found bound"
+            help: "Residues crosslinked to RNA or DNA, and the peptides and regions found bound"
             classes:
               - {id: both, label: Crosslinked to RNA and to DNA, colour: ev, all: [rna, dna]}
               - {id: rna, label: RNA-crosslinked residue, colour: rna, where: [{column: kind, equals: "rna_crosslink; at_residue"}]}
               - {id: dna, label: DNA-crosslinked residue, colour: dna, where: [{column: kind, equals: "dna_crosslink; at_residue"}]}
-              - {id: rna_bound, label: "RNA-bound peptide or region (CAPRI, RBR-ID)", colour: rna_pale,
-                 where: [{column: kind, in: ["capri_xl_peptide; in_peptide", "capri_adj_peptide; in_fragment", "rbrid_residue; in_region", "rbrid_region; in_region"]}]}
+              - {id: rna_bound, label: "RNA crosslink on one of several residues, RNA-bound peptide or region (CAPRI, RBR-ID)", colour: rna_pale,
+                 where: [{column: kind, in: ["rna_crosslink; candidate_residue", "capri_xl_peptide; in_peptide", "capri_adj_peptide; in_fragment", "rbrid_residue; in_region", "rbrid_region; in_region"]}]}
               - {id: dna_bound, label: "DNA-bound peptide or region (crosslink, DNA-binding)", colour: dna_pale,
                  where: [{column: kind, in: ["dna_crosslink; candidate_residue", "dna_crosslink; in_peptide", "dna_binding_region; in_region"]}]}
           - id: interfaces
@@ -2310,8 +2362,8 @@ website:                  # the look and words of the website (ptmc web); layout
       - {analysis: disease_ontology, branches: true, label: Disease Ontology branches, kind: Disease, glyph: cross, opens: p-kinds, hide_in: cards}
     card:                  # the site card: its blocks, each reading a table above (a block without its data is absent)
       labels: {changes: In cancers}   # the first row of the Mutations block, as in the methylarginine explorer
-      blocks: [site, interactions, variants, experiments, records, questions]   # under the summary, first to last: position, interactions, mutations, experiments, sources, other attributes
-      open: [site]             # the summary and Position in the protein start open; ?open=sc-variants and ?open=sc-interactions open and scroll to their block
+      blocks: [interactions, rna, variants, experiments, site, records, questions]   # under the summary, first to last: interactions, RNA and DNA contact, mutations, experiments, position, sources, other attributes
+      open: [interactions, rna, variants, experiments, site, records]   # these start open when the site has something to show in them (an empty one stays closed and says none recorded); Other attributes always starts closed; ?open=sc-variants and ?open=sc-interactions open and scroll to their block
       hide_questions: [cancer_change, clinvar_plp, gnomad_variant]   # their counts are the blocks above (Changes, Germline variants)
       primary_questions: [motif, disorder, domain_class, idr_charge]   # the rest are behind "Other questions"
       change_counts:       # changes at each lysine from residue_changes tables, beside the protein's average for that residue (the toggle: known sites only, or every candidate)
@@ -2376,10 +2428,25 @@ website:                  # the look and words of the website (ptmc web); layout
         around:                              # a residue_evidence table: crosslinks and RNA-bound stretches at or near the site
           table: residues
           span: 3
-          labels: {rna_crosslink: UV-crosslinked to RNA in living cells, dna_crosslink: UV-crosslinked to DNA in living cells,
+          short: {rna_crosslink: RNA xl, capri_xl_peptide: CAPRI, capri_adj_peptide: CAPRI, rbrid_residue: RBR-ID, rbrid_region: RBR-ID, dna_crosslink: DNA xl, dna_binding_region: DNA-binding domain}   # the tag; the label is its hover
+          labels: {rna_crosslink: UV-crosslinked to RNA, dna_crosslink: UV-crosslinked to DNA in cells,
                    capri_xl_peptide: inside CAPRI RNA-crosslinked peptide,
-                   capri_adj_peptide: inside CAPRI RNA-bound peptide (ADJ), rbrid_residue: under an RNA-contact peptide (RBR-ID), rbrid_region: inside an RBR-ID region,
+                   capri_adj_peptide: inside CAPRI peptide next to an RNA crosslink (ADJ), rbrid_residue: under an RNA-contact peptide (RBR-ID), rbrid_region: inside an RBR-ID region,
                    dna_binding_region: inside a UniProt DNA-binding region}
+        levels:                              # the RNA and DNA level of a site (K.nuc): the best level of each, and the rows behind it, for the card, the figure and the table
+          table: residues                    # a residue_evidence table: the crosslinks (place: at_residue or candidate_residue), peptides and regions along the chain
+          span: 10
+          words: [at this residue, one of several residues, in a peptide, in or beside a bound fragment]
+          lanes:
+            - {id: pdb_rna, nucleic: rna, group: Structure, name: RNA, how: contact, kind: rna, level: 1, label: "RNA in a PDB structure, side chain within 4 Å", near: "RNA in a PDB structure, side chain of a residue within 5 aa", precision: residue}
+            - {id: pdb_dna, nucleic: dna, group: Structure, name: DNA, how: contact, kind: dna, level: 1, label: "DNA in a PDB structure, side chain within 4 Å", near: "DNA in a PDB structure, side chain of a residue within 5 aa", precision: residue}
+            - {id: xl_rna, nucleic: rna, group: Residue, name: RNA crosslink, how: residue, kinds: [rna_crosslink], label: RNA crosslink at the residue, near: "RNA crosslinks within {span} aa", precision: residue}
+            - {id: xl_dna, nucleic: dna, group: Residue, name: DNA crosslink, how: residue, kinds: [dna_crosslink], label: DNA crosslink at the residue, near: "DNA crosslinks within {span} aa", precision: residue}
+            - {id: pep_xl_rna, nucleic: rna, group: Peptide, name: CAPRI XL, how: span, kinds: [capri_xl_peptide], level: 3, label: RNA-crosslinked peptide (CAPRI XL), precision: peptide}
+            - {id: pep_rbrid, nucleic: rna, group: Peptide, name: RBR-ID, how: span, kinds: [rbrid_residue], level: 3, label: RNA-contact peptide (RBR-ID), precision: peptide}
+            - {id: pep_xl_dna, nucleic: dna, group: Peptide, name: DNA crosslink, how: span, kinds: [dna_crosslink], places: [in_peptide], level: 3, label: DNA-crosslinked peptide, precision: peptide}
+            - {id: reg_rbrid, nucleic: rna, group: Region, name: RBR-ID, how: span, kinds: [rbrid_region], level: 4, label: RNA-contact region (RBR-ID), precision: region}
+            - {id: reg_adj, nucleic: rna, group: Region, name: CAPRI, how: span, kinds: [capri_adj_peptide], level: 4, label: Next to an RNA crosslink (CAPRI), precision: region}
       writer:
         partners:                            # a protein_partners table: the Protein interactions section lists its partners
           table: string
@@ -2394,7 +2461,7 @@ website:                  # the look and words of the website (ptmc web); layout
           nucleic_acid: contacts in structures, crosslinks and RNA-bound peptides in cells, UniProt DNA-binding regions
           self: homo-oligomer contacts in structures
         labels:              # the headings of the groups (a group the groups attribute does not label); the summary line reads them too
-          binds_modified: Binds the modified residue
+          binds_modified: In a structure with the modified residue
           binds_unmodified: Binds the unmodified residue (PDB)
           binds_other_residue: Binds a mutated or variant residue there (PDB)
           binds_state_not_read: "PDB interface, residue not read"
@@ -2405,36 +2472,40 @@ website:                  # the look and words of the website (ptmc web); layout
           - {label: binds methylated or acetylated, groups: [binds_modified], role: reader}
         span: {group: binds_unmodified, label: "Structure with a peptide containing {site}"}   # a group drawn closed under this label (the site's own name)
         rollup:              # the groups under two headings: the residue in the site's state, against in any other
-          - {label: Binds the modified residue, groups: [binds_modified]}
-          - {label: "Binds the unmodified residue", groups: [binds_unmodified, binds_other_residue, binds_state_not_read]}
+          - {label: "Binds the unmodified residue", groups: [binds_unmodified]}
         kinds: {self: another copy, rna: RNA, dna: DNA}
         species: Homo sapiens                # partners of another species are named with theirs
+        state_groups: [binds_modified]                 # these groups are listed by the state of the residue bound (the record's own modified-residue field), the explorer's own marks first
+        own_states: [Kme1, Kme2, Kme3]
+        own_label: Kme1, Kme2 or Kme3
+        components: {KCR: Kcr, PRK: Kpr, BTK: Kbu, LBZ: Kbz, SLL: Ksucc, KHB: Kbhb, D8R: Kla, MYK: Kmyr}      # a modified residue of another kind that PDB names by its chemical component (the first word of state_detail)
         urls: {PDB: "https://www.rcsb.org/structure/{id}"}
-        states: {lysine: K (unmodified), Kme1: Kme1, Kme2: Kme2, Kme3: Kme3, Kac: Kac (acetylated), other_residue: variant, not_recorded: not recorded, not_read: not read}
+        states: {lysine: K (unmodified), Kme1: Kme1, Kme2: Kme2, Kme3: Kme3, Kac: Kac (acetylated), Kcr: Kcr (crotonyl), Kpr: Kpr (propionyl), Kbu: Kbu (butyryl), Kbz: Kbz (benzoyl), Ksucc: Ksucc (succinyl), Kbhb: Kbhb (beta-hydroxybutyryl), Kla: Kla (lactyl), Kmyr: Kmyr (myristoyl), other_residue: variant, not_recorded: not recorded, not_read: not read}
   pages:
     - id: interactions
       tab: Interactions
-      title: Protein, RNA and DNA contacts
+      title: Interactions
       aliases:             # the Structures group is now Structures and models; Binding proteins also holds the partners and complexes
         ixg-structures: ixg-structures-and-models
         ixg-binding-proteins: ixg-binding-proteins-and-partners
       sub: "Evidence at each methyllysine: crosslinks and RNA-bound peptides in cells, interfaces and bound RNA or DNA in experimental structures, and partners."
       method: |
-        The interface tests compare the methyllysines with the other lysines of the same proteins that the evidence could reach (the residues a PDB structure observed, or the proteins with an IntAct record): within each protein, a Mantel–Haenszel odds ratio with its 95% CI; pooled, Fisher's exact test; q is Benjamini–Hochberg within each question and test. The tables of this page are the release's supporting tables, read through the site file's mapping. One row is one piece of evidence at one methyllysine: a PDBe-KB interface residue in a PDB entry (with a protein, RNA, DNA or another copy of the protein), a residue UV-crosslinked to RNA or DNA in living cells, a residue inside an RNA-bound peptide (CAPRI) or under an RBR-ID peptide, or a residue inside a UniProt DNA-binding region.
+        The interface tests compare the methyllysines with the other lysines of the same proteins that the evidence could reach (the residues a PDB structure observed, or the proteins with an IntAct record): within each protein, a Mantel–Haenszel odds ratio with its 95% CI; pooled, Fisher's exact test; q is Benjamini–Hochberg within each question and test. The tables of this page are the release's supporting tables, read through the site file's mapping. One row is one piece of evidence at one methyllysine: a PDBe-KB interface residue in a PDB entry (with a protein, RNA, DNA or another copy of the protein), a residue crosslinked to RNA or DNA, a residue inside a CAPRI peptide next to an RNA crosslink (ADJ) or under an RBR-ID peptide, or a residue inside a UniProt DNA-binding region.
 
         Bound RNA and DNA come from PDB structures: each chain of RNA or DNA within reach of the lysine side chain, with the bound sequence around the closest nucleotide. The records list who binds each site and how it was found, with the state of the lysine in the structure or experiment (unmodified, Kme1, Kme2, Kme3, Kac, another residue, or not read).
 
-        RBDmap and pCLAP evidence, predicted complexes and IntAct records are tested here but not listed in these tables.
+        Predicted complexes and IntAct records are tested here but not listed in these tables.
       columns:             # how the page shows the tables' columns (a table's own: <table>.<column>)
-        interactions.kind: {label: Evidence, values: {rna_crosslink: RNA-crosslinked residue, capri_xl_peptide: RNA-crosslinked peptide (CAPRI), capri_adj_peptide: RNA-bound peptide (CAPRI), rbrid_residue: RNA-contact residue (RBR-ID), dna_crosslink: DNA crosslink, dna_binding_region: UniProt DNA-binding region, pdb_protein: PDB protein interface, pdb_rna: PDB RNA interface, pdb_dna: PDB DNA interface, pdb_self: PDB interface with another copy}}
+        interactions.kind: {label: Evidence, values: {rna_crosslink: RNA-crosslinked residue, capri_xl_peptide: RNA-crosslinked peptide (CAPRI), capri_adj_peptide: Peptide next to an RNA crosslink (CAPRI), rbrid_residue: RNA-contact peptide (RBR-ID), dna_crosslink: DNA crosslink, dna_binding_region: UniProt DNA-binding region, pdb_protein: PDB protein interface, pdb_rna: PDB RNA interface, pdb_dna: PDB DNA interface, pdb_self: PDB interface with another copy}}
         interactions.ids: {label: Structures}
         partner_accession: {label: Partner}
         partner: {label: Partner gene}
-        records.group: {label: Record, values: {binds_modified: Binds the modified residue, binds_unmodified: Binds the unmodified residue, binds_other_residue: Binds a mutant or variant at this residue, binds_state_not_read: Binds it (state not read), nucleic_acid: RNA or DNA, self: Another copy of the protein}}
+        records.group: {label: Record, values: {binds_modified: In a structure with the modified residue, binds_unmodified: Binds the unmodified residue, binds_other_residue: Binds a mutant or variant at this residue, binds_state_not_read: Binds it (state not read), nucleic_acid: RNA or DNA, self: Another copy of the protein}}
         records.source: {label: Evidence}
         records.partner_kind: {label: Partner kind, values: {protein: Protein, rna: RNA, dna: DNA, self: Another copy}}
-        records.state: {label: The site in it, values: {lysine: K (unmodified), Kme1: Kme1, Kme2: Kme2, Kme3: Kme3, Kac: Kac (acetylated), other_residue: Variant, not_recorded: Not recorded, not_read: Not read}}
-        state_detail: {label: The site in it}
+        records.state: {label: The site in it, values: {lysine: K (unmodified), Kme1: Kme1, Kme2: Kme2, Kme3: Kme3, Kac: Kac (acetylated), Kcr: Kcr (crotonyl), Kpr: Kpr (propionyl), Kbu: Kbu (butyryl), Kbz: Kbz (benzoyl), Ksucc: Ksucc (succinyl), Kbhb: Kbhb (beta-hydroxybutyryl), Kla: Kla (lactyl), Kmyr: Kmyr (myristoyl), other_residue: Variant, not_recorded: Not recorded, not_read: Not read}}
+        state_detail: {label: As modeled}
+        species: {label: Species}
         context: {label: What it shows}
         pubmed: {label: Paper}
         window: {label: "Bound sequence ([contact])"}
@@ -2443,7 +2514,7 @@ website:                  # the look and words of the website (ptmc web); layout
         contacts.distance: {label: Closest (Å)}
         contacts.entry: {label: PDB, type: pdb}
       highlights:
-        - {share: {table: string, of: partner_accession, flag: partner_marked}, label: of their partners are methylated, tag: Protein partners, section: ixs-partners, glyph: protein}
+        - {share: {table: string, of: partner_accession, flag: partner_marked}, label: "of their partners are methylated ({marked_share} of human proteins)", tag: Protein partners, section: ixs-partners, glyph: protein}
         - {rows: [{analysis: pdb_interface, category: protein}], label: at protein interfaces in PDB structures, tag: Protein · experimental structures, section: ixs-pdb, glyph: protein}
         - {rows: [{analysis: pdb_interface_na, category: rna}, {analysis: pdb_interface_na, category: dna}], label: at RNA or DNA interfaces in PDB structures, tag: RNA and DNA · experimental structures, section: ixs-pdb, glyph: structure}
         - {rows: [{analysis: predicted_interface, category: pdockq_0.23}, {analysis: predicted_interface, category: pdockq_0.5}], label: at predicted protein interfaces, tag: Protein · predicted models, section: ixs-predicted, glyph: protein}
@@ -2465,7 +2536,7 @@ website:                  # the look and words of the website (ptmc web); layout
               question: Which proteins bind these sites, in which state of the lysine, and how was each found?
               sub: methyllysines with a record
               blocks:
-                - {kind: table, table: records, group_by: group, rollup: [{label: Binds the modified residue, values: [binds_modified]}, {label: "Binds the unmodified residue", values: [binds_unmodified, binds_other_residue, binds_state_not_read]}], columns: [accession, partner_accession, source, method, state_detail, context, pubmed], partner: partner_accession, label: partner, limit: 40}
+                - {kind: table, table: records, group_by: group, rollup: [{label: "Binds the unmodified residue", values: [binds_unmodified]}], columns: [accession, partner_accession, source, species, method, state, state_detail, context, pubmed], partner: partner_accession, label: partner, limit: 40}
             - id: ixs-partners
               title: Protein partners (STRING)
               question: Which methyltransferases, demethylases and reader-domain proteins associate with the methylated proteins?

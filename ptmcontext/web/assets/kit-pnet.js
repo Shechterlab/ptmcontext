@@ -92,18 +92,10 @@
   let PD = null,
     pdLoad = null,
     pdIdx = null;
-  const inlined = (() => {
-    try {
-      const el = document.getElementById('partners-data');
-      return el ? JSON.parse(el.textContent) : null;
-    } catch (e) {
-      return null;
-    }
-  })();
   const loadClasses = () =>
     (pdLoad ||= !PT
       ? Promise.resolve(null)
-      : (inlined ? Promise.resolve(inlined) : fetch('data/partners.json').then((r) => (r.ok ? r.json() : null))).then(
+      : K.partnersFile().then(
           (d) => {
             if (d?.accessions) {
               PD = d;
@@ -699,7 +691,7 @@
       // then the interfaces, then the Network (this protein in its cluster, kit-network.js), when the site has one
       const graph =
         `<details class="pn-fold" id="pn-net"><summary>Protein partners (STRING)</summary>` +
-        `<div class="card-head">${K.expBar(['svg', 'png', 'tsv'], 'pnexp', 'protein partners (STRING)').replace(
+        `<div class="card-head">${K.expBar(['pdf', 'svg', 'png', 'tsv'], 'pnexp', 'protein partners (STRING)').replace(
           /<\/div>$/,
           '<button type="button" class="btn small" data-pn-cyto title="The network as ' +
             'Cytoscape tables: edges (File, Import, Network from File) and nodes (Import ' +
@@ -727,7 +719,7 @@
       'protein partners (STRING)',
       netLine(p) +
         `<div class="card-head">` +
-        (`${K.expBar(['svg', 'png', 'tsv'], 'pnexp', 'protein partners (STRING)')}</div>${optionsHtml()}<div class="pn-box" ` +
+        (`${K.expBar(['pdf', 'svg', 'png', 'tsv'], 'pnexp', 'protein partners (STRING)')}</div>${optionsHtml()}<div class="pn-box" ` +
           `id="pn-box" data-acc="${esc(p.acc)}"><p class="muted pn-msg">Asking STRING…</p></div>`) +
         `<div class="pn-legend" id="pn-legend"></div><p class="src pn-src" id="pn-src"></p>` +
         // the cards front end draws the network first and folds its options below it (the graph is what the reader came for)
@@ -743,7 +735,9 @@
     const sp = a ? siteProtein(a) : null;
     return sp
       ? `<a href="${esc(K.link('protein', sp.acc))}"><b>${esc(g || sp.gene)}</b></a>`
-      : `<b>${esc(g || a || 'a partner')}</b>`;
+      : a && K.card?.protRef
+        ? K.card.protRef(a, g)
+        : `<b>${esc(g || a || 'a partner')}</b>`;
   };
   const siteBtn = (acc, pos) =>
     `<button type="button" class="linkish mono" data-cc-pos="${pos}" data-cc-acc="${esc(acc)}">${esc(
@@ -764,6 +758,49 @@
         : 'none in the structure tables'
     }</span></summary>${h}</details>`;
   }
+  // the Download menu of the interface list: the rows of the list as the page shows them (K.lists, kit-tabfig.js)
+  const IFACE_TITLE = () => `Proteins at ${W.mark} interfaces`;
+  const ifaceBar = () =>
+    K.expBar(['pdf', 'svg', 'png', 'tsv'], 'listx', IFACE_TITLE())
+      .replace(/data-listx="(\w+)"/g, 'data-listx="$1" data-list-id="pn-iface"')
+      .replace('class="exp"', 'class="exp" data-for-tx="list"');
+  K.lists = {
+    ...(K.lists || {}),
+    'pn-iface': {
+      title: 'Proteins at interfaces',
+      head: ['Evidence', 'Partner', 'Sites'],
+      rows: (el) =>
+        [...el.querySelectorAll('.pn-iface ul.pn-ilist')].flatMap((ul) => {
+          const h = ul.previousElementSibling,
+            ev = h && h.matches('h5') ? h.textContent.replace(/\s+/g, ' ').trim() : '';
+          return [...ul.children].map((li) => [
+            ev,
+            li.firstElementChild ? li.firstElementChild.textContent.replace(/\s+/g, ' ').trim() : '',
+            [...li.querySelectorAll('button')]
+              .map(
+                (b) =>
+                  b.textContent.trim() + (b.nextSibling?.textContent?.includes('(predicted)') ? ' (predicted)' : '')
+              )
+              .join(', '),
+          ]);
+        }),
+      // one row a partner and site, with the partner's accession
+      tsv: (el) => ({
+        what: 'one row per partner and site; evidence: whether the interface is in a PDB structure or only in a predicted complex',
+        head: ['evidence', 'partner', 'partner_accession', 'site'],
+        rows: [...el.querySelectorAll('.pn-iface ul.pn-ilist > li')].flatMap((li) => {
+          const h = li.parentElement.previousElementSibling,
+            a = li.querySelector('a[href]'),
+            who = [
+              h?.matches('h5') ? h.textContent.replace(/\s+/g, ' ').trim() : '',
+              li.firstElementChild?.textContent.replace(/\s+/g, ' ').trim() || '',
+              a ? K.accOfLink(a) : '',
+            ];
+          return [...li.querySelectorAll('button')].map((b) => [...who, b.textContent.trim()]);
+        }),
+      }),
+    },
+  };
   function ifaceHtml(p, rec) {
     const s3 = rec?.s3d;
     if (!s3 || !(SD.contacts || SD.predicted)) return '';
@@ -865,7 +902,7 @@
       )
       .join('');
     return (
-      `<div class="pn-iface"><h4>Proteins at ${esc(m1)} interfaces</h4>${
+      `<div class="pn-iface"><h4>Proteins at ${esc(m1)} interfaces</h4>${ifaceBar()}${
         sf ? whoSplit : `<ul class="pn-ilist">${who}</ul>`
       }` +
       `` +
@@ -1470,12 +1507,14 @@
         K.download(
           `${base}_edges.tsv`,
           tsvOf([
-            ['source', 'target', 'interaction', 'score'],
+            ['source', 'target', 'interaction', 'score', 'source_accession', 'target_accession'],
             ...L.edges.map((e) => [
               nm(e.a),
               nm(e.b),
               OPT.net === 'physical' ? 'physical association' : 'association',
               (+e.s).toFixed(3),
+              L.nodes[e.a]?.acc || '',
+              L.nodes[e.b]?.acc || '',
             ]),
           ]),
           'text/tab-separated-values'
@@ -1784,23 +1823,32 @@
           const a = XA(s),
             b = XB(e),
             w = Math.max(2, b - a),
-            nmx = String(name || '')
-              .split(' · ')[0]
-              .replace(/\s*;.*$/, ''),
             tip = `<b>${esc(name || R.title(u))}</b>${ref ? ` (${esc(ref)})` : ''}<br>${esc(range(s, e))}<br>${esc(R.title(u))}: ${esc(R.from(u))}`;
           g += `<rect x="${r1(a)}" y="46" width="${r1(w)}" height="14" rx="4" fill="${C.dom}" stroke="${C.domEdge}"${
             ex ? '' : ` data-pn-tip="${esc(tip)}"`
           }>${ex ? `<title>${esc(plain(tip))}</title>` : ''}</rect>`;
-          // the name inside the box when it fits, else cut with an ellipsis to the width left; the hover gives it whole
-          const room = w - 8,
+        });
+        // the names over every box, each on the widest stretch of its box that no other box's edge crosses, cut with an ellipsis
+        // to the width there; the hover gives it whole
+        const spans = R.dom.filter((u) => u[2] >= M.first && u[1] <= M.len).map((u) => [XA(u[1]), XB(u[2]), u[3]]),
+          edges = spans.flatMap(([a, b]) => [a, b]);
+        spans.forEach(([a, b, name]) => {
+          const cuts = [a, ...edges.filter((x) => x > a + 3 && x < b - 3), b].sort((x, y) => x - y),
+            [lo, hi] = cuts
+              .slice(1)
+              .map((x, i) => [cuts[i], x])
+              .sort((x, y) => y[1] - y[0] - (x[1] - x[0]))[0],
+            room = hi - lo - 8,
             wid = (t) => K.tw(t, 9, 600) * 1.15;
-          let t = nmx;
+          let t = String(name || '')
+            .split(' · ')[0]
+            .replace(/\s*;.*$/, '');
           if (t && wid(t) > room) {
             while (t.length > 1 && wid(t.trimEnd() + '…') > room) t = t.slice(0, -1);
             t = t.length > 1 ? t.trimEnd() + '…' : '';
           }
           const tw = t ? wid(t) : 0,
-            mid = (a + b) / 2;
+            mid = (lo + hi) / 2;
           if (t && !named.some(([n0, n1]) => mid - tw / 2 < n1 + 4 && mid + tw / 2 > n0 - 4)) {
             named.push([mid - tw / 2, mid + tw / 2]);
             g += `<text x="${r1(mid)}" y="56" font-size="9" font-weight="600" text-anchor="middle" fill="${C.domInk}" pointer-events="none">${esc(t)}</text>`;
@@ -1856,10 +1904,7 @@
     return { svg: g, W: W0, H };
   }
   const shownOf = (acc, q) => (K.prot?.shownPos ? K.prot.shownPos(acc, q) : q);
-  const short = (t) => {
-    const s = String(t).replace(/ \([^)]*\)$/, '');
-    return s.length > 31 ? s.slice(0, 30) + '…' : s;
-  };
+  const short = (t) => K.clip(String(t).replace(/ \([^)]*\)$/, ''), 31);
   const cap0 = (t) => String(t).charAt(0).toUpperCase() + String(t).slice(1);
   function ccFigure(M) {
     const s = ccSvg(M, true),
@@ -1884,7 +1929,7 @@
       `${LN.length} types of evidence, site by site`,
       `<div class="card-head">` +
         (`${K.expBar(
-          ['svg', 'png'],
+          ['pdf', 'svg', 'png'],
           'ccexp',
           'the evidence summary'
         )}</div><div class="pn-cc" id="pn-cc" data-acc="${esc(p.acc)}" style="aspect-ratio:900/${ccH()}"><p class="muted ` +

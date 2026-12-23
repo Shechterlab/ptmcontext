@@ -52,7 +52,7 @@ const K = {{ D, W: D.words, A, S: {{ q: '', f: {{ ['w:' + D.cell.id]: ['nucleopl
   selOn: () => true, vsOn: () => false, questions: {{}}, methods: [], clicks: [], tips: [], afterRender: [], expBar: () => '', figureFrame: noop, preamble: () => '', exportFigure: noop, tw: s => 6 * s.length, wrap: s => [s], fit: s => s, detailsLink: () => '',
   sel: {{ data: () => ({{ protein_sets: sets }}), testable: () => true, setHas: () => false, compute: () => ({{ proteins: new Set(['P1', 'P2', 'P3', 'P4']) }}), namesProteins: () => false,
     ownSets: aid => ({{ all: false, sets: new Set(aid === 'map_a' ? ['nucleus'] : ['nuclear']) }}), MIN: {{ proteins: 10, marks: 30 }} }} }};
-global.PTMC_STATS = {{ mh: () => ({{}}), bh: ps => ps, hyperSF: () => 0.001 }};
+global.PTMC_STATS = {{ mh: () => ({{}}), bh: ps => ps, familyQ: rs => {{ rs.forEach(r => {{ r.q = r.few ? null : r.p; }}); return rs; }}, hyperSF: () => 0.001 }};
 eval(require('fs').readFileSync({json.dumps(str(ASSETS / 'kit-cell.js'))}, 'utf8'));
 window.PTMC_MODULES.forEach(m => m(K));
 const parts = Object.fromEntries(K.cell.parts().map(p => [p.part, p]));

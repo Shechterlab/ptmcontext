@@ -729,6 +729,7 @@ def website_problems(site: dict) -> list[str]:
     out += (
         cell_problems(site)
         + set_view_problems(site)
+        + figure_cites_problems(site)
         + table_view_problems(site)
         + network_problems(site)
         + propensity_problems(site)
@@ -1105,6 +1106,23 @@ def cell_problems(site: dict) -> list[str]:
     return out
 
 
+def figure_cites_problems(site: dict) -> list[str]:
+    """website.figure_cites lists, for a figure of a page, the DOIs of the references it rests on: each must be a reference of
+    the citation file (ptmc check)."""
+    cites = (site.get('website') or {}).get('figure_cites') or {}
+    if not cites:
+        return []
+    from .citation import site_citation
+
+    have = {r['doi'].lower() for r in site_citation(site)['references'] if r.get('doi')}
+    return [
+        f'website.figure_cites, {key!r}: {d!r} is not a reference of the citation file'
+        for key, dois in cites.items()
+        for d in dois
+        if str(d).lower() not in have
+    ]
+
+
 def set_view_problems(site: dict) -> list[str]:
     """What website.set_views names that the site does not have: a question without values, a column its values do not
     list (ptmc check)."""
@@ -1376,6 +1394,43 @@ def page_problems(site: dict) -> list[str]:
         if tables[name].get('format') == 'protein_partners':  # the page adds these when the input has none
             have |= {'partner_marked', 'classes'}
         out.extend(f'{where}: table {name!r} has no column {c!r}' for c in cols if c and c not in have)
+
+    for page, cfg in (web.get('by_protein') or {}).items():  # the table by protein (kit-byprot.js)
+        if page not in {pg['id'] for pg in web.get('pages') or []} | {'mutations'}:
+            out.append(f'website.by_protein: no page {page!r}')
+        for c in cfg['columns']:
+            here = f'website.by_protein.{page}, {c["label"]!r}'
+            if sum(bool(c.get(k)) for k in ('table', 'attribute', 'analysis')) != 1:
+                out.append(f'{here}: a column has table:, attribute: or analysis:, one of them')
+            elif c.get('analysis'):
+                if not c.get('classes'):
+                    out.append(f'{here}: needs classes:')
+                rowrefs(here, [{'analysis': c['analysis'], 'category': x} for x in c.get('classes') or []])
+            elif not c.get('values') or (c.get('table') and not c.get('column')):
+                out.append(f'{here}: needs values:, and a table its column:')
+            elif c.get('attribute'):
+                attr(here, c['attribute'], 'list')
+                have = (attrs.get(c['attribute']) or {}).get('values') or c['values']
+                out.extend(
+                    f'{here}: attribute {c["attribute"]!r} has no value {v!r}' for v in c['values'] if v not in have
+                )
+            else:
+                table(here, c['table'], [c['column']])
+                spec = tables.get(c['table']) or {}
+                src = (spec.get('columns') or {}).get(c['column'], c['column'])
+                kept = [set(x['in']) for x in spec.get('include') or [] if x['column'] == src and x.get('in')]
+                kept += [  # the values the pages name for this column
+                    set(words_['values'])
+                    for pg in web.get('pages') or []
+                    for col, words_ in (pg.get('columns') or {}).items()
+                    if col == f'{c["table"]}.{c["column"]}' and words_.get('values')
+                ]
+                gone = presence_only(site)  # those rows never leave the run: count them through the attribute
+                out.extend(
+                    f'{here}: table {c["table"]!r} has no rows with {v!r}'
+                    for v in c['values']
+                    if v in gone or any(v not in k for k in kept)
+                )
 
     for pg in web.get('pages') or []:
         here = f'website.pages.{pg["id"]}'

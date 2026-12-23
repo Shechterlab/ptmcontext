@@ -223,10 +223,10 @@ def test_the_writer_text_for_a_download_is_built_from_the_records_with_the_cards
         [r('PRMT1'), r('PRMT7', 'Trypanosoma brucei'), r('prmt-5', 'Caenorhabditis elegans')],
         "[{ type: 'Modified residue', description: 'Omega-N-methylarginine; by PRMT5 and PRMT7' }]",
     )
-    assert w[2] == 'PRMT1 +2 in other species · PRMT7 (T. brucei), prmt-5 (C. elegans) · PRMT5 (UniProt)'
-    # only other species: the card's "No human writer · 2 in other species ▸" with the names after it
+    assert w[2] == 'PRMT1 · other species: PRMT7 (T. brucei), prmt-5 (C. elegans) · PRMT5 (UniProt)'
+    # only other species: their names, said to be from other species
     w = _writer_text([r('PRMT11', 'Arabidopsis thaliana'), r('PRMT12', 'Arabidopsis thaliana')])
-    assert w[2] == 'No human writer · 2 in other species · PRMT11 (A. thaliana), PRMT12 (A. thaliana)'
+    assert w[2] == 'other species: PRMT11 (A. thaliana), PRMT12 (A. thaliana)'
     assert 'No human writer' in w[1] and '2 in other species ▸' in w[1]  # the card's own markup is unchanged
     for text in (w[2], _writer_text([r('PRMT1')])[2]):
         assert not any(g in text for g in '▸▾▶…<>') and not re.search(r'species[A-Za-z]', text)

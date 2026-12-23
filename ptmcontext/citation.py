@@ -78,7 +78,13 @@ def site_citation(site: dict) -> dict:
         if pref
         else None,
         'references': [
-            {'text': format_reference(r), 'short': short_reference(r), 'doi': r.get('doi', '')}
+            {
+                'type': r.get('type', ''),
+                'title': r.get('title', ''),
+                'text': format_reference(r),
+                'short': short_reference(r),
+                'doi': r.get('doi', ''),
+            }
             for r in data.get('references', [])
         ],
         'cff': path.read_text(),

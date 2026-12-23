@@ -321,7 +321,7 @@
       table = 'proteins';
     const on = new Set(K.columns.on(table, cols, defaults)),
       showC = cols.filter((c) => on.has(c.id));
-    const nMarks = sel ? K.sel.nMarks() : D.counts.marks;
+    const nMarks = PS.preset != null ? rows.reduce((a, r) => a + r.n, 0) : sel ? K.sel.nMarks() : D.counts.marks;
     const sorted = (id) => (PS.preset == null && PS.sort === id ? (PS.desc ? 'descending' : 'ascending') : '');
     const head =
       `<div class="page-head results-head"><div><h2>Proteins</h2><p class="cx">${
@@ -336,14 +336,21 @@
           : ''
       }${figuresBtn()}${K.expBar(['pdf', 'svg', 'png', 'tsv'], 'ptsv', 'the protein table', 'data')}</div></div>`;
     if (!rows.length) return head + selectionCard() + emptyState();
+    const chipBtn = (l) =>
+      `<button type="button" class="fchip" data-tpreset="${presets().indexOf(l)}" aria-pressed="${PS.preset === presets().indexOf(l)}"${l.help ? ` title="${esc(l.help)}"` : ''}>${esc(l.title)}</button>`;
+    // a preset with a `where` also filters the rows, so it is labeled Show; the others only sort
+    const chipGroup = (label, list) =>
+      list.length ? `<span class="flabel">${label}</span>${list.map(chipBtn).join('')}` : '';
     const chips = presets().length
-      ? `<div class="fchips preset-chips" id="proteins-presets" role="group" aria-label="Sort the proteins"><span class="flabel">Sort by</span>` +
-        presets()
-          .map(
-            (l, i) =>
-              `<button type="button" class="fchip" data-tpreset="${i}" aria-pressed="${PS.preset === i}"${l.help ? ` title="${esc(l.help)}"` : ''}>${esc(l.title)}</button>`
-          )
-          .join('') +
+      ? `<div class="fchips preset-chips" id="proteins-presets" role="group" aria-label="Sort or show the proteins">` +
+        chipGroup(
+          'Sort by',
+          presets().filter((l) => !l.where)
+        ) +
+        chipGroup(
+          'Show',
+          presets().filter((l) => l.where)
+        ) +
         '</div>'
       : '';
     const tableHtml =
@@ -684,7 +691,7 @@
           'q-tables'
         )}</span></div>`) +
       body +
-      (`<p class="note small">Fisher’s exact test per feature, Benjamini–Hochberg within each question, over ${int(F.tested)} features. ${cap(W.marks)} of one protein ` +
+      (`<p class="note small">Fisher’s exact test per feature, Benjamini–Hochberg over the tests of all questions together; ${int(F.tested)} features shown or compared. ${cap(W.marks)} of one protein ` +
         `are not independent, so treat this as a pointer.</p></div></details>`)
     );
   }
@@ -696,7 +703,7 @@
         'enriched features of the selection',
         `the features (classes of each question and values of ` +
           `each attribute) more or less common in the selection’s ${W.marks} than in the other ${W.marks}: Fisher’s ` +
-          `exact test, Benjamini–Hochberg within each question; those at q ≤ ${K.PADJ}.`
+          `exact test, Benjamini–Hochberg over the tests of all questions together; those at q ≤ ${K.PADJ}.`
       ) +
       [
         'question',
@@ -773,7 +780,7 @@
       title: 'Enriched features of the selection',
       sub:
         `${F.G.g1.length} ${W.marks} of the selection ` +
-        `against the other ${F.G.g2.length}; Fisher’s exact test, Benjamini–Hochberg within each question (q ≤ ${K.PADJ}).`,
+        `against the other ${F.G.g2.length}; Fisher’s exact test, Benjamini–Hochberg over the tests of all questions together (q ≤ ${K.PADJ}).`,
       legend: [
         [K.PAL.more, '', 'share in the selection'],
         ['none', K.PAL.muted, `share in the other ${W.marks}`],
@@ -792,10 +799,12 @@
     if (!c?.active)
       return `<div class="card empty-card"><b>No ${esc(W.marks)} match</b>` + `<p>Broaden the search.</p></div>`;
     const q = c.q,
-      words = String(S.q || '')
+      typed = String(S.q || '')
         .trim()
         .split(/\s+/)
-        .filter(Boolean);
+        .filter(Boolean),
+      // proteins and sites in a search are one list (any of them), so together they are one thing to remove
+      words = q.genes.length || q.sites.length || !q.words.length ? [typed.join(' ')].filter(Boolean) : typed;
     // one name that only a protein without marks has: say so, and what the site holds on it
     if (
       words.length === 1 &&
@@ -881,7 +890,7 @@
     tries.sort((x, y) => y[2] - x[2]);
     return (
       `<div class="card empty-card"><b>${
-        nCons > 1 ? `No ${esc(W.marks)} match all ${int(nCons)} constraints` : `No ${esc(W.marks)} match`
+        nCons > 1 ? `No ${esc(W.marks)} match all ${int(nCons)} filters and search words` : `No ${esc(W.marks)} match`
       }</b>` +
       (tries.length
         ? `<p>Removing one of these brings ${esc(W.marks)} back:</p><div class="empty-tries">${tries
@@ -946,7 +955,7 @@
         `Downloads hold every row in the table’s order, under # lines.</p>`) +
       (`<p>Enriched features compares the selection’s ${esc(W.marks)} with the other ${esc(W.marks)} for each class ` +
         `of each residue question and each value of each attribute. Test: Fisher’s exact test on the 2×2 table ` +
-        `(with the feature or not, in the selection or not), Benjamini–Hochberg within each question. Shown are ` +
+        `(with the feature or not, in the selection or not), Benjamini–Hochberg over the tests of all questions together. Shown are ` +
         `features with q ≤ ${K.PADJ}, at least 1.1× either way and 10 ${esc(W.marks)}, with those saying how the ${esc(W.marks)} were found ` +
         `last. A question the selection was made with is not tested. ${cap(W.marks)} of one protein are not ` +
         `independent, so treat this as a pointer. The Overview compares the same groups question by question, also ` +
@@ -1043,17 +1052,24 @@
     ],
     [
       '[data-ptsv]',
-      (el) =>
-        !el?.dataset?.ptsv || el.dataset.ptsv === 'tsv'
-          ? K.exportFigure('tsv', null, fileName('proteins'), el, proteinsTsv)
-          : K.tableExport(
-              el.dataset.ptsv,
-              el,
-              document.getElementById('proteins-table') || document.body,
-              { title: 'Proteins', sub: K.pageCx(), total: proteinRows().length },
-              fileName('proteins'),
-              proteinsTsv
-            ),
+      // the site maps and evidence columns read the marks: wait for them (and the redraw that follows) before the export
+      (el) => {
+        const go = () =>
+          !el?.dataset?.ptsv || el.dataset.ptsv === 'tsv'
+            ? K.exportFigure('tsv', null, fileName('proteins'), el, proteinsTsv)
+            : K.tableExport(
+                el.dataset.ptsv,
+                el,
+                document.getElementById('proteins-table') || document.body,
+                { title: 'Proteins', sub: K.pageCx(), total: proteinRows().length },
+                fileName('proteins'),
+                proteinsTsv
+              );
+        if (K.sel?.data() || !K.sel?.ready) return go();
+        return Promise.resolve(K.sel.ready)
+          .then(() => new Promise((r) => setTimeout(r, 60)))
+          .then(go);
+      },
     ],
     [
       '[data-enexp]',

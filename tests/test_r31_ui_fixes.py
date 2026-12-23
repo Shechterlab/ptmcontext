@@ -108,7 +108,7 @@ def test_the_localization_key_says_which_colour_is_above_and_which_below():
 
 def test_a_phone_keeps_the_search_note_that_says_no_protein_matches():
     js = _src('kit-search.js')
-    assert js.count('<span class="q-miss">No protein matches') == 2
+    assert js.count('<span class="q-miss">No ${esc(W.marked)} protein matches') == 2
     css = _src('kit.css')
     tail = css[css.rindex('/* ---- Phone: the search note stays') :]
     assert '.q-note:has(.q-miss)' in tail and 'display: block' in tail[: tail.index('}')]

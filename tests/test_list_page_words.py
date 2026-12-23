@@ -25,7 +25,7 @@ def test_list_page_method_is_one_sentence_with_link():
 
 def test_sites_block_uses_the_overviews_retest():
     assert 'K.selAnswer' in GL and 'K.sel.MIN' in GL
-    assert 'Open these ${int(n)} proteins in the Overview ›' in GL
+    assert "Open ${n === 1 ? 'this protein' : `these ${int(n)} proteins`} in the Overview ›" in GL
     assert "K.sel.rows(aid, 'mantel_haenszel')" in KIT
 
 

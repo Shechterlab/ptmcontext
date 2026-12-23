@@ -76,6 +76,7 @@ MODULES = (
     'kit-selview.js',
     'kit-shown.js',
     'kit-link.js',
+    'kit-tsv.js',
     'kit-tabfig.js',
     'kit-hilite.js',
     'kit-switch.js',
@@ -85,6 +86,11 @@ MODULES = (
     'kit-tablefit.js',
     'kit-sitecard.js',
     'kit-few.js',
+    'kit-fewmap.js',
+    'kit-fewfig.js',
+    'kit-byprot.js',
+    'kit-nucev.js',
+    'kit-sitefig.js',
     'kit-openlink.js',
     'kit-propensity.js',
     'kit-pagepdf.js',
@@ -550,7 +556,7 @@ def site_data(site: dict, folder: Path, profile) -> dict:
                     'sub': a.get('sub', ''),
                     'section': a.get('section', 'Protein classes and pathways'),
                     'layer': '',
-                    'describe': a.get('background', ''),
+                    'describe': ST.set_background(a.get('background', '')),
                     'labels': {**set_names.get(a['id'], {}), **(a.get('labels') or {})},
                     'help': dict(a.get('help') or {}),
                     'set_note': a.get('set_note', ''),
@@ -719,6 +725,8 @@ def site_data(site: dict, folder: Path, profile) -> dict:
         **({'cell_pct': cell_percent(web['cell'], kept)} if web.get('cell') else {}),
         **({'cell_proteome': cell_proteome(run)} if web.get('cell') and cell_proteome(run) else {}),
         **({'set_views': web['set_views']} if web.get('set_views') else {}),
+        **({'figure_cites': web['figure_cites']} if web.get('figure_cites') else {}),
+        **({'by_protein': web['by_protein']} if web.get('by_protein') else {}),
         **({'models': models} if models else {}),
         # the profile's sticker residues, for the IDRs' patterning line (kit-idrs.js)
         **({'stickers': profile.stickers} if profile.stickers else {}),
@@ -746,7 +754,7 @@ def site_data(site: dict, folder: Path, profile) -> dict:
             'tagline': web.get('tagline', ''),
             'examples': web.get('examples', []),
             'placeholders': web.get('placeholders') or {},
-            'default_background': web.get('default_background', ''),
+            'default_background': ST.set_background(web.get('default_background', '')),
             'features': web.get('features') or {},
             'lab': web.get('lab', {}).get('name', ''),
             'config': f'sites/{site["id"]}.yaml',
@@ -1701,6 +1709,10 @@ def build(site_path: str | Path, out_root: str | Path | None = None, log=print, 
     cit = data['citation']
     run = data['run']
     fasta = Path(run.get('inputs', {}).get(site['snapshot']['input'], {}).get('file', ''))
+    from ..snapshot import parse_fasta
+    from . import tables as _T
+
+    _T.set_placed(site, run, parse_fasta(fasta) if fasta.exists() else {})
     (listing, mark_columns, unit_sources, mark_attrs), shards = protein_data(
         folder,
         fasta,
@@ -1797,6 +1809,17 @@ def build(site_path: str | Path, out_root: str | Path | None = None, log=print, 
         sel = selection_data(folder, listing, mark_columns, site['marks'].get('attributes', {}), stratum_questions(web))
         if sel_counts:
             sel['count_questions'] = sel_counts
+        # a protein-set question whose background is the whole reviewed proteome (its N, and each set's size, count proteins of it)
+        for a in site.get('analyses') or []:
+            sp = (sel.get('protein_sets') or {}).get(a.get('id'))
+            if (
+                sp
+                and a.get('whole_universe')
+                and a.get('universe') == 'snapshot'
+                and 'of' not in sp
+                and not (a.get('sets') or {}).get('each')
+            ):
+                sp['whole'] = True
     if shards:
         (out / 'data' / 'p').mkdir(parents=True, exist_ok=True)
         for k, recs in shards.items():
@@ -1858,6 +1881,21 @@ def build(site_path: str | Path, out_root: str | Path | None = None, log=print, 
         else ({}, 0)
     )
     data['light_pages'] = light
+    # the current gene symbols of the snapshot's proteins without a mark: a name that is one is that protein's, never another's alias
+    data.pop('absent_genes', None)
+    data.pop('names_file', None)
+    if listing and fasta.exists():
+        from ..snapshot import parse_fasta_headers as _heads
+
+        on = {r[0] for r in listing}
+        heads = {a: h for a, h in _heads(fasta).items() if a not in on}
+        data['absent_genes'] = sorted({h['gene'] for h in heads.values() if h['gene']})
+        # their full names, read when a table is downloaded (kit-tsv.js)
+        data['names_file'] = 'data/names.json'
+        (out / 'data').mkdir(parents=True, exist_ok=True)
+        (out / data['names_file']).write_text(
+            json.dumps({a: h['name'] for a, h in heads.items() if h['name']}, separators=(',', ':'))
+        )
     # the mutation propensity (website.propensity): per-protein files read when a card opens, and the frequency and oncoprint files
     data.pop('propensity', None)
     if listing and (web.get('propensity') or None):

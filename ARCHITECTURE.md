@@ -133,7 +133,17 @@ fewer than 10 proteins or 30 marks is shown, not tested. The browser's numbers m
 | `kit-help.js` | the start panel, the Help page, keyboard shortcuts, focus and screen-reader help |
 | `kit-conserve.js` | conservation across species and the selection's sequence logo (`website.protein.conservation`) |
 | `kit-sitetable.js` | the protein page's folded table of its sites and their variants (`website.protein.site_table`) |
+| `kit-fewfig.js` | the evidence grid of the selected sites (`K.fewfig`): a download (PDF, SVG, PNG, TSV) of the facts a tab marks with a key, through the figure frame |
+| `kit-byprot.js` | a selection of several proteins, by protein (`K.byprot`, `website.by_protein`): the number of each protein's selected sites with each kind of evidence, on Interactions and Mutations, with a figure and a TSV; the count line under a tab's title |
+| `kit-nucev.js` | RNA and DNA evidence at a site (`K.nuc`): one list of rows per site (measured, result, precision, position, distance, source) that the card's summary line, the table, the TSV and the figure all draw from |
 | `kit-few.js` | the "about these sites" layout for a small selection (`K.few`): a header and key-fact chips per site, folded sections |
+| `kit-sitefig.js` | one figure for one site (`K.sitefig`): its name, its place on the protein, the sequence window and the rows of the site card |
+| `kit-fewmap.js` | the protein map cut to a site, as a download in the small-selection layout (`K.few.tools`) |
+| `kit-listtest.js` | the numbers behind a pasted list of sites (`K.listTest`): the site-set test and its q values |
+| `kit-network.js` | the network view (`website.network`): the proteins, their STRING links, the clusters and their names |
+| `kit-names.js` | how a protein or a site is read in a search box, for the explorers and the landing page (`PTMNames`) |
+| `kit-openlink.js` | the open sections in the address (`open=`) |
+| `kit-cmplink.js` | the link from a question to the same question on Compare marks (`K.compareHref`, `K.compareLink`) |
 | `kit-interactions.js` | pages of sections laid out by the site file (`website.pages`; the Interactions page) |
 | `kit-pcards.js` | the protein page's context cards (`website.protein.cards`) |
 | `kit-pnet.js` | protein interactions (STRING, live) and interaction evidence at a glance |

@@ -51,3 +51,5 @@ ptmcontext/web/assets/kit.js | PRMT | 1 | an example in a comment or schema desc
 ptmcontext/web/assets/kit.js | FUS | 3 | an example in a comment or schema description, never read as data
 ptmcontext/web/structure.py | methylarginine | 1 | provenance: names the Methylarginine Site Explorer release or design the method was taken from
 ptmcontext/web/structure.py | arginine | 1 | provenance: names the Methylarginine Site Explorer release or design the method was taken from
+ptmcontext/web/assets/kit-names.js | arginine | 1 | the twenty amino-acid names (serine, lysine ...) in one table that reads a residue written out, the same for every site
+ptmcontext/web/assets/kit-names.js | lysine | 1 | the twenty amino-acid names (serine, lysine ...) in one table that reads a residue written out, the same for every site

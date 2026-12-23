@@ -51,7 +51,7 @@
   const compact = () => eff() === 'compact';
   const densityBtn = () =>
     `<button type="button" class="btn small density-btn" data-density aria-pressed="${compact()}" title="Table ` +
-    `rows: compact (one line each) or comfortable (everything wrapped)">${compact() ? 'Compact' : 'Comfortable'} rows</button>`;
+    `rows: compact (one line each) or comfortable (everything wrapped)">Rows: ${compact() ? 'compact' : 'comfortable'}</button>`;
   document.addEventListener('click', (e) => {
     if (!e.target.closest?.('button[data-density]')) return;
     pref = compact() ? 'comfortable' : 'compact';

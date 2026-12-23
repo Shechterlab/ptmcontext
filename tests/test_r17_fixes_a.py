@@ -107,8 +107,8 @@ def test_a_proteins_enriched_residue_note_is_said_once_per_table():
     assert js.count('const noted = new Set()') == 2 and 'hotOnce(r)' in js
 
 
-def test_the_row_of_a_tile_speaks_the_fold_not_the_odds_ratio():
-    assert ".replace(/^OR [^·]*· /, '')" in src('kit.js')
+def test_the_row_of_a_tile_does_not_speak_the_interval():
+    assert ".replace(/^(OR|95% CI) [^·]*· /, '')" in src('kit.js')
 
 
 def test_a_tiles_title_stays_one_piece_on_a_touch_screen():

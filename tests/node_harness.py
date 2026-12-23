@@ -46,6 +46,28 @@ window.PTMC_MODULES.forEach(m => m(K));
 """
 
 
+# the browser names a kit module touches while it loads, for running one module with a hand-made K
+DOM = r"""
+const fs = require('fs');
+global.window = global; const noop = () => {};
+const el = () => ({ style: { setProperty: noop }, dataset: {}, setAttribute: noop, appendChild: noop, addEventListener: noop, querySelector: () => null, querySelectorAll: () => [], classList: { toggle: noop, add: noop, remove: noop } });
+global.document = { createElement: el, body: el(), head: el(), documentElement: el(), activeElement: null, addEventListener: noop, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
+global.matchMedia = () => ({ matches: false }); global.addEventListener = noop;
+global.localStorage = { getItem: () => null, setItem: noop }; global.location = { hash: '', protocol: 'https:' };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+"""
+
+
+def run_modules(files, setup, body):
+    """Load the kit modules `files` (in order) with the K object that `setup` defines, run `body`, return what it prints."""
+    load = ''.join(f'eval(fs.readFileSync({json.dumps(str(f))}, "utf8"));' for f in files)
+    core = 'K.protName ||= i => K.D.proteins[i][1] || K.D.proteins[i][0];'  # the core's name of a protein (kit.js)
+    script = DOM + setup + core + load + 'window.PTMC_MODULES.forEach(m => m(K));(async () => {' + body + '})();'
+    run = subprocess.run(['node'], input=script, capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0, run.stderr[-1500:]
+    return json.loads(run.stdout)
+
+
 def toy_build(tmp_path, minimum=None):
     root = _toy(tmp_path, with_search=False)
     p = root / 'sites' / 'toy.yaml'

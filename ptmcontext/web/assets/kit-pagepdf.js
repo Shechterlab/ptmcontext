@@ -175,7 +175,13 @@
         logging: false,
         onclone: (doc) => {
           doc.documentElement.dataset.theme = 'light';
-          doc.getElementById(id)?.classList.add('pdf-export');
+          doc.documentElement.classList.add('pdf-export');
+          const r = doc.getElementById(id);
+          r?.classList.add('pdf-export');
+          // the picture is the card as shown: what a closed fold holds is left out (it would print over the next fold), and the
+          // header's buttons are not drawn
+          r?.querySelectorAll('details:not([open]) > :not(summary)').forEach((x) => x.remove());
+          r?.querySelectorAll('.card-head button, .card-head .btn').forEach((x) => x.remove());
         },
       });
       await new Promise((ok) =>

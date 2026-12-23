@@ -5,6 +5,8 @@
      fisher(a,b,c,d)  two-sided Fisher exact p, and the Haldane–Anscombe odds ratio (0.5 added to each cell)
      hyperSF(k,N,M,n) P(X >= k) for the hypergeometric (one-sided enrichment test, as clusterProfiler's enricher)
      bh(ps)           Benjamini–Hochberg q values; null stays null
+     familyQ(rows)    sets r.q of rows {p, few}: BH over their p. A row with too few counts (few) has no q, and stays in
+                      the family at p = 1: left out for its result, it would make the other q too small
      listTest(qs)     the gene-list test: qs = [{question, listed, background, sets: [[name, members], ...]}]; per set
                       k, n, M, N (within the source's background), fold (k/n)/(M/N), the one-sided hypergeometric p and
                       the BH q over every set of every question (ptmstats.gene_list_test)
@@ -81,6 +83,10 @@
     for (let i = n - 1; i >= 0; i--) { cum = Math.min(cum, idx[i][0] * n / (i + 1)); out[idx[i][1]] = Math.min(cum, 1); }
     return out;
   }
+  function familyQ(rows) {
+    const q = bh(rows.map(r => r.few ? 1 : r.p)); rows.forEach((r, i) => { r.q = r.few ? null : q[i]; });
+    return rows;
+  }
   function listTest(qs) {
     const rows = [];
     for (const { question, listed, background, sets } of qs) {
@@ -94,5 +100,5 @@
     const q = bh(rows.map(r => r.p)); rows.forEach((r, i) => { r.q = q[i]; });
     return rows;
   }
-  Object.assign(K, { lgamma, hyperSF, fisher, mh, bh, chi2sf1, listTest });
+  Object.assign(K, { lgamma, hyperSF, fisher, mh, bh, familyQ, chi2sf1, listTest });
 })();

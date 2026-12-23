@@ -177,7 +177,7 @@ def _number(n) -> str:
 
 
 def _result(gl: dict) -> str:
-    """The site's strongest finding as a sentence with a small bar (the fold on a log axis, centered on 1×). A card whose
+    """The site's strongest finding as a sentence with a small bar (its number on a log axis, centered on 1×). A card whose
     section (website.landing.from_section) holds no finding says nothing, rather than borrow one from elsewhere."""
     gl = gl or {}
     fs = gl['landing_findings'] if 'landing_findings' in gl else gl.get('findings') or []
@@ -199,10 +199,11 @@ def _result(gl: dict) -> str:
     )
     more = f['dir'] == 'more'
     side = 'left' if more else 'right'
+    often = f'{"more" if more else "less"} often'
+    says = f'{often} (odds ratio {vtxt})' if f.get('measure') == 'odds ratio' else f'{vtxt}× {often}'
     return (
-        f'<p class="result"><small>Strongest result</small><span><b>{html.escape(f["label"])}</b>: {vtxt}× '
-        f'{"more" if more else "less"} often</span>'
-        f'<span class="rbar" role="img" aria-label="{vtxt} times {"more" if more else "less"} often"><i class="{f["dir"]}" style="{side}:50%;width:{w:.0f}%"></i></span></p>'
+        f'<p class="result"><small>Strongest result</small><span><b>{html.escape(f["label"])}</b>: {says}</span>'
+        f'<span class="rbar" role="img" aria-label="{says}"><i class="{f["dir"]}" style="{side}:50%;width:{w:.0f}%"></i></span></p>'
     )
 
 

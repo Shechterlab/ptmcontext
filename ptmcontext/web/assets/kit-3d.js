@@ -24,10 +24,7 @@
   const $ = (s, r = document) => r.querySelector(s),
     $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const isDark = () => {
-    const t = document.documentElement.dataset.theme;
-    return t === 'dark' || (t !== 'light' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches);
-  };
+  const isDark = K.isDark;
   const store = {
     get: (k, d) => {
       try {
@@ -68,8 +65,8 @@
   // ---- colours: one meaning each, in both themes (exports always light) ----------------------------------------------
   const TOK = {
     light: {
-      rna: '#7B4FBF',
-      dna: '#B7791F',
+      rna: K.NUC.rna,
+      dna: K.NUC.dna,
       protein: '#0E7490',
       self: '#7FA9B6',
       other: '#8A99A3',
@@ -266,7 +263,7 @@
       ? (x.charAt(0) + x.slice(1).toLowerCase()).replace(/\b(rna|dna)\b/gi, (w) => w.toUpperCase())
       : x;
   };
-  const shorten = (s, n) => (String(s).length > n ? String(s).slice(0, n - 1) + '…' : String(s));
+  const shorten = K.clip;
   const KIND_WORD = { rna: 'RNA', dna: 'DNA', protein: 'Protein', self: 'Self', hybrid: 'RNA–DNA', other: 'Other' };
 
   // ---- the view's settings, remembered in this browser ----------------------------------------------------------------
@@ -2217,7 +2214,7 @@
     return (
       `<div class="s3d-focus"><p class="flabel">At this site: <b>${esc(rl(pos))}</b> <a href="${esc(
         K.link('protein', T.acc + '/' + pos)
-      )}">its card</a></p>${contacts}${boundHtml}` +
+      )}" data-s3d-card>its card</a></p>${contacts}${boundHtml}` +
       (!rows.length && !bound.length && (SD.contacts || SD.bound)
         ? `<p class="muted small">No PDB contact at ${esc(rl(pos))}.</p>`
         : '') +
@@ -2590,7 +2587,7 @@
         }
       });
     }
-    const shown = T.pdbAll ? list : list.slice(0, 10);
+    const shown = list; // every row is in the table; those past the first 10 stay hidden, and a download has them all
     const ids = shown.map((x) => x.e.id).filter((id) => !(UP(id) in META));
     if (ids.length)
       meta(ids).then(() => {
@@ -2601,23 +2598,55 @@
       });
     const base = T.acc.split('-')[0],
       own = T.mol?.mode === 'pdb' && !T.mol.pdb.pred && !T.mol.pdb.homolog ? T.mol.pdb.e.id : null;
+    T.pdbRows = () => [
+      [
+        'pdb_id',
+        'title',
+        'method',
+        'resolution_angstrom',
+        'chains',
+        'residues',
+        `${NOUNS.replace(/\W+/g, '_')}_in_construct`,
+        `${NOUNS.replace(/\W+/g, '_')}_with_a_contact`,
+        'other_molecules',
+        'link',
+      ],
+      list.map(({ e, n, at }) => {
+        const en = META[UP(e.id)];
+        return [
+          UP(e.id),
+          en?.struct?.title || '',
+          e.method || en?.rcsb_entry_info?.experimental_method || '',
+          e.resolution ?? '',
+          (e.chains || []).join(', '),
+          e.maps
+            .filter((m) => m.chain === e.maps[0].chain)
+            .map((m) => (K.prot?.range ? K.prot.range(T.acc, m.unpStart, m.unpEnd) : `${m.unpStart}–${m.unpEnd}`))
+            .join(', '),
+          e.maps.length ? (n ?? '') : '', // an entry PDBe does not map: not known, not none
+          at.map((c) => `${siteList([c[0]])[0]} (${c[3] || KIND_WORD[c[1]] || c[1]})`).join('; '),
+          en ? partnersText(en, base).join('; ') : '',
+          `https://www.rcsb.org/structure/${UP(e.id)}`,
+        ];
+      }),
+    ];
     box.innerHTML =
       `<p class="sub">${int(list.length)} PDB entr${list.length === 1 ? 'y maps' : 'ies map'} to ${esc(base)}${
         res.modified.size ? `; <b>${res.modified.size}</b> model a ${esc(NOUN)}` : ''
       }${te.size ? `; ${int(te.size)} have a contact ` + `at a ${esc(NOUN)}` : ''}.${
         res.failed ? ' The PDBe list did not answer, so only the entries named elsewhere are shown.' : ''
       }</p>` +
-      (`<div class="tbl-card"><table class="tbl s3d-tbl"><thead><tr><th>Entry</th><th>Method</th><th class="num">` +
+      (`<div class="tbl-card"><table class="tbl s3d-tbl" data-tsv="pdbEntries"><thead><tr><th>Entry</th><th>Method</th><th class="num">` +
         `Resolution</th><th>Chain · residues</th><th>${esc(cap(NOUNS))}</th><th><span class="sr-only">View</span>` +
         `</th></tr></thead><tbody>`) +
       shown
-        .map(({ e, n, mod, at }) => {
+        .map(({ e, n, mod, at }, i) => {
           const en = META[UP(e.id)],
             parts = en ? partnersText(en, base) : [],
             na = res.na.get(e.id);
           const r = RESOLVED[e.id];
           return (
-            `<tr class="${e.id === own ? 'on' : ''}"><td class="wrapok"><a href="https://www.rcsb.org/structure/${esc(UP(e.id))}" title="The entry page at RCSB${
+            `<tr class="${e.id === own ? 'on' : ''}"${!T.pdbAll && i >= 10 ? ' data-more hidden' : ''}><td class="wrapok"><a href="https://www.rcsb.org/structure/${esc(UP(e.id))}" title="The entry page at RCSB${
               site != null && resolvesAt(e.id, site) ? `; View here shows ${esc(rl(site))} in it` : ''
             }"><b>${esc(UP(e.id))}</b></a>${
               mod
@@ -3044,6 +3073,40 @@
     }
     return [...out.values()].sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || b.sites.size - a.sites.size);
   }
+  const siteList = (xs) => [...xs].sort((a, b) => a - b).map((x) => rl(x));
+  Object.assign((K.tableData ||= {}), {
+    // one row a partner, source and site: every partner and site, not the first of them
+    predictedPartners: (_t, title) =>
+      K.fileTsv(
+        title,
+        'one row per predicted complex and site at its interface',
+        [
+          'site',
+          'uniprot_position',
+          'partner',
+          'partner_name',
+          'partner_accession',
+          'source',
+          'score',
+          'distance_angstrom',
+        ],
+        predPartners().flatMap((x) =>
+          [...x.sites]
+            .sort((a, b) => a - b)
+            .map((s) => [
+              rl(s),
+              s,
+              x.partner || x.acc,
+              K.nameOf(x.acc),
+              x.acc,
+              x.source,
+              x.score ?? '',
+              x.dist.get(s)?.toFixed(1) ?? '',
+            ])
+        )
+      ),
+    pdbEntries: (_t, title) => (T.pdbRows ? K.fileTsv(title, 'one row per PDB entry', ...T.pdbRows()) : null),
+  });
   function paintPredicted() {
     const box = document.getElementById('s3d-pred-list');
     if (!box) return;
@@ -3056,7 +3119,7 @@
         ? `<p class="flabel" title="${esc(SD.predicted.help || '')}">${esc(
             SD.predicted.label || 'Predicted partners at a site'
           )}</p><div ` +
-          `class="tbl-card"><table class="tbl s3d-tbl"><thead><tr><th>Partner</th><th>Source</th><th class="num">` +
+          `class="tbl-card"><table class="tbl s3d-tbl" data-tsv="predictedPartners"><thead><tr><th>Partner</th><th>Source</th><th class="num">` +
           `Score</th><th>${esc(cap(NOUNS))} at the interface</th><th><span class="sr-only">View</span></th></tr>` +
           `</thead><tbody>` +
           pv
@@ -4493,6 +4556,11 @@
   });
   K.clicks.push(
     [
+      // the link to the site's card: the page lands on the card (the viewer is far below it), though the card is already open
+      '[data-s3d-card]',
+      () => K.landOn?.(() => document.getElementById('site-card')),
+    ],
+    [
       '[data-s3d-src]',
       (el) => {
         const s = el.dataset.s3dSrc;
@@ -4809,10 +4877,10 @@
 .s3d-site i.dot { width: .6rem; height: .6rem; display: inline-block; }
 .s3d-tag { display: inline-block; border-radius: .3rem; padding: 0 .35rem; font-size: .72rem; font-weight: 600; ` +
     `background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); white-space: nowrap; }
-.s3d-tag.k-rna { background: color-mix(in srgb, #7B4FBF 16%, var(--surface)); color: color-mix(in srgb, #7B4FBF ` +
-    `70%, var(--ink)); border-color: color-mix(in srgb, #7B4FBF 35%, var(--surface)); }
-.s3d-tag.k-dna, .s3d-tag.k-hybrid { background: color-mix(in srgb, #B7791F 18%, var(--surface)); color: ` +
-    `color-mix(in srgb, #B7791F 70%, var(--ink)); border-color: color-mix(in srgb, #B7791F 35%, var(--surface)); }
+.s3d-tag.k-rna { background: color-mix(in srgb, ${K.NUC.rna} 16%, var(--surface)); color: color-mix(in srgb, ${K.NUC.rna} ` +
+    `70%, var(--ink)); border-color: color-mix(in srgb, ${K.NUC.rna} 35%, var(--surface)); }
+.s3d-tag.k-dna, .s3d-tag.k-hybrid { background: color-mix(in srgb, ${K.NUC.dna} 18%, var(--surface)); color: ` +
+    `color-mix(in srgb, ${K.NUC.dna} 70%, var(--ink)); border-color: color-mix(in srgb, ${K.NUC.dna} 35%, var(--surface)); }
 .s3d-tag.k-protein { background: color-mix(in srgb, #0E7490 14%, var(--surface)); color: color-mix(in srgb, ` +
     `#0E7490 70%, var(--ink)); border-color: color-mix(in srgb, #0E7490 35%, var(--surface)); }
 .s3d-tag.k-self { background: color-mix(in srgb, #7FA9B6 22%, var(--surface)); color: var(--ink-2); }

@@ -136,9 +136,12 @@
       orv = ((a + 0.5) * (d + 0.5)) / ((b + 0.5) * (cc + 0.5)),
       sd = Math.sqrt(1 / (a + 0.5) + 1 / (b + 0.5) + 1 / (cc + 0.5) + 1 / (d + 0.5));
     let pv0 = null;
+    // the test within abundance deciles where the map has them: the site's own, or the selection's (its `est`). A selection
+    // made with the map or naming its proteins, or with too few of them here, is not tested
     const x = scoped ? selTests(aid)?.res.get(cat) : null,
-      mh = scoped ? x?.a?.p : T[aid]?.[cat]?.p;
-    if (ABUND && (scoped || stratified(aid)) && mh != null && Number.isFinite(mh)) pv0 = mh;
+      mh = scoped ? x?.est?.p : T[aid]?.[cat]?.p;
+    if (x?.circular || x?.few) pv0 = null;
+    else if (ABUND && (scoped || stratified(aid)) && mh != null && Number.isFinite(mh)) pv0 = mh;
     else if (DISP) pv0 = z == null ? null : ST.chi2sf1((z * z) / phi);
     else if (b >= 0 && cc >= 0 && d >= 0) pv0 = ST.fisher(a, b, cc, d).p;
     const s = {
@@ -149,19 +152,15 @@
       lo: Math.exp(Math.log(orv) - 1.96 * sd),
       hi: Math.exp(Math.log(orv) + 1.96 * sd),
       p: pv0,
+      ...(x?.few && !x.circular ? { few: true } : {}),
     };
     STAT.set(key, s);
     return s;
   }
-  // BH q across a list of p (null stays null)
-  function bhOf(ps) {
-    const ix = ps.map((v, i) => [v, i]).filter(([v]) => v != null),
-      qs = ST.bh(ix.map(([v]) => v)),
-      out = ps.map(() => null);
-    ix.forEach(([, i], j) => {
-      out[i] = qs[j];
-    });
-    return out;
+  // BH q across tests { p, few } (ST.familyQ): null stays null, and so does one with too few proteins
+  function bhOf(tests) {
+    const rows = tests.map(({ p, few }) => ({ p, few, q: null }));
+    return ST.familyQ(rows).map((r) => r.q);
   }
   // its ramp is the figure style's sequential one (--fig-seq-1 to 5), and the text on each step
   const SEQ = {
@@ -329,7 +328,7 @@
     '.pk-bar .p0{background:var(--fig-seq-1)}.pk-bar .p1{background:var(--fig-seq-2)}.pk-bar .p2{background:var(--fig-seq-3)}.pk-bar .p3{background:var(--fig-seq-4)}.pk-bar .p4{background:var(--fig-seq-5)}',
     '.pk-brk{width:9px;height:14px;margin:0 -.35rem 0 -.3rem;fill:none;stroke:var(--ink-2);stroke-width:1.4}',
     '.pk-ref{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink)}',
-    '.pk-lines .cell-key{flex:1 0 100%}',
+    '.pk-lines{gap:.15rem .9rem}.pk-scale{display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap}',
     '.pk-tick{display:inline-block;width:2px;height:12px;background:var(--ink);margin-right:.3rem}',
     '@media (max-width:700px){.cell-view button{padding:.3rem .55rem}}',
     '@media(max-width:700px){.cell-cell svg,.cell-svg.cell-cell,.cell-svg.cell-nucleus,.cell-svg.cell-bars,.cell-svg.cell-funnel{min-width:0}.tbl-wrap:has(>.cell-funnel-tbl){overflow-x:auto}}', // a phone: the drawings scale to the width and the funnel table scrolls inside its box, instead of widening the page
@@ -478,11 +477,20 @@
       });
       const selected = held.sets.has(s),
         circular = !!n && (blocked || k === n || selected);
-      const x = { k, M, n, N: ps.N, circular, selected, a: { l2: null, lo: null, hi: null, q: null } };
+      const few = k < K.sel.MIN_SHARED,
+        x = { k, M, n, N: ps.N, circular, selected, few, a: { l2: null, lo: null, hi: null, q: null } };
       if (n && !circular) {
         // the selection's own test: hypergeometric, as the selection retest (K.sel) runs it, not adjusted for protein
         // abundance. Where the map has abundance strata, the Mantel–Haenszel odds ratio goes beside it as `est`
-        if (k) x.a = { l2: Math.log2(k / n / (M / ps.N)), lo: null, hi: null, p: ST.hyperSF(k, ps.N, M, n), q: null };
+        const p = (f) => (few ? { few, p: null } : { p: f() });
+        if (k)
+          x.a = {
+            l2: Math.log2(k / n / (M / ps.N)),
+            lo: null,
+            hi: null,
+            ...p(() => ST.hyperSF(k, ps.N, M, n)),
+            q: null,
+          };
         if (counts && counts.sets[s]) {
           const Ms = counts.sets[s],
             m = ST.mh(kS.map((ki, i) => [ki, nS[i] - ki, Ms[i] - ki, counts.N[i] - nS[i] - Ms[i] + ki]));
@@ -490,23 +498,17 @@
             l2: L2(m.or === Infinity ? 1e300 : m.or),
             lo: m.lo ? Math.log2(m.lo) : null,
             hi: m.hi ? Math.log2(m.hi) : null,
-            p: m.p,
+            ...p(() => m.p),
             q: null,
           };
         }
-        if (x.a.p != null && Number.isFinite(x.a.p)) tested.push(x.a);
-        if (x.est && x.est.p != null && Number.isFinite(x.est.p)) estTested.push(x.est);
+        if (x.a.few || (x.a.p != null && Number.isFinite(x.a.p))) tested.push(x.a);
+        if (x.est && (few || (x.est.p != null && Number.isFinite(x.est.p)))) estTested.push(x.est);
       }
       res.set(s, x);
     }
-    const q = ST.bh(tested.map((a) => a.p));
-    tested.forEach((a, i) => {
-      a.q = q[i];
-    });
-    const qe = ST.bh(estTested.map((a) => a.p));
-    estTested.forEach((a, i) => {
-      a.q = qe[i];
-    });
+    ST.familyQ(tested);
+    ST.familyQ(estTested);
     return (memo.maps[aid] = { n, N: ps.N, res, blocked });
   }
   const selText = (x) =>
@@ -528,6 +530,7 @@
         t && t.l2 != null
           ? `; within abundance deciles (estimate), odds ratio ${fxv(2 ** t.l2)}${ci}, q ${fq(t.q)}`
           : '';
+    if (a.few) return `${orWords(a)}, not tested (too few)`;
     return (
       `${orWords(a)}, q ${fq(a.q)}${within}` +
       (a.small
@@ -585,6 +588,7 @@
             hi: null,
             q: x.a.q,
             p: x.a.p,
+            ...(x.few ? { few: true } : {}),
             ...(x.est ? { est: x.est } : {}),
             small: smallOf(x.k, x.M),
           };
@@ -722,6 +726,7 @@
       h,
       z: medOf(sts.map((s) => s.z)),
       p: medOf(sts.map((s) => s.p)),
+      few: sts.some((s) => s.few) && sts.every((s) => s.p == null),
       phi: medOf(sts.map((s) => s.phi)),
       or: medOf(sts.map((s) => s.or)),
       orLo: medOf(sts.map((s) => s.lo)),
@@ -799,7 +804,7 @@
     if (view === 'z') {
       const ref = pctRef(scoped),
         list = Object.values(P).filter((p) => !p.selected && p.h != null),
-        qs = bhOf(list.map((p) => p.p));
+        qs = bhOf(list);
       list.forEach((p, i) => Object.assign(p, { q: qs[i], ...evid(qs[i], p.h) }));
       Object.values(P).forEach((p) => {
         p.tone = p.selected ? 'sel' : hTone(p.h, p.clear, p.small);
@@ -1184,6 +1189,8 @@
     };
     // labels: [{ k, side, x, y (the anchor), name }] in columns of width col, each side in the order of its anchors
     const labels = (items, Wd, H, col) => {
+      // the type sizes of the names and values as the page draws them (.cell-onep sets one protein's map larger)
+      const [NF, VF] = ONE ? [18, 15.5] : [14, 13];
       let g = '';
       for (const side of ['l', 'r']) {
         // a name is set in the room between the drawing's edge and the label column, measured in the export's face and then
@@ -1195,10 +1202,10 @@
               const ls = K.wrap(
                 (it.name || rowName(P[it.k].row)) + (P[it.k].selected ? ' · your selection' : ''),
                 room / 1.2,
-                14,
+                NF,
                 700
               );
-              return [it, ls.length > 2 ? [ls[0], K.fit(ls.slice(1).join(' '), room, 14, 700, 1.2)] : ls];
+              return [it, ls.length > 2 ? [ls[0], K.fit(ls.slice(1).join(' '), room, NF, 700, 1.2)] : ls];
             })
           ),
           // the value goes on one line, or on two where it is longer than the room (a percent with its count, a coverage)
@@ -1208,10 +1215,10 @@
                 v = p.selected ? '' : p.value,
                 m = p.maps && !p.selected ? '\u00A0·\u00A0' + p.maps : '';
               const wt = isPv(p) ? 700 : 400;
-              if (!v || K.tw(v + m, 13, wt) * 1.2 <= room) return [it, null];
+              if (!v || K.tw(v + m, VF, wt) * 1.2 <= room) return [it, null];
               // a selection's share ("3 of 4 proteins") stays in the wrapped value
-              const ls = K.wrap(p.genes ? v + ' · ' + p.maps : v, room / 1.2, 13, wt);
-              return [it, ls.length > 3 ? [ls[0], ls[1], K.fit(ls.slice(2).join(' '), room, 13, wt, 1.2)] : ls];
+              const ls = K.wrap(p.genes ? v + ' · ' + p.maps : v, room / 1.2, VF, wt);
+              return [it, ls.length > 3 ? [ls[0], ls[1], K.fit(ls.slice(2).join(' '), room, VF, wt, 1.2)] : ls];
             })
           ),
           wide = list.some((it) => vals.get(it)),
@@ -1849,7 +1856,7 @@
         })
       )
     );
-    const qs = bhOf(cells.map((x) => x.p));
+    const qs = bhOf(cells);
     return new Map(cells.map((x, i) => [x.key, { ...x, q: qs[i], ...evid(qs[i], x.h) }]));
   }
   // ---- the funnel plot: one map's compartments, the share of each against its size, with the overall share and control limits ----
@@ -1863,7 +1870,7 @@
         if (c && s && !c.selected) rows.push({ row, cat, c, s, name: rowName(row) });
       })
     );
-    const qs = bhOf(rows.map((r) => r.s.p));
+    const qs = bhOf(rows.map((r) => r.s));
     rows.forEach((r, i) => {
       r.q = qs[i];
       Object.assign(r, evid(qs[i], r.s.h));
@@ -2387,7 +2394,9 @@
                   : x.k === x.n
                     ? 'every selected protein is here'
                     : 'selection named its proteins or was made with this map'
-                : '',
+                : x.few
+                  ? 'too few selected proteins here'
+                  : '',
             ].join('\t');
           })
       )
@@ -2395,8 +2404,8 @@
     return (
       K.preamble(
         `${C.title || 'Where in the cell'}: ${L.key === 'region' ? 'regions' : 'compartments'} against maps`,
-        `${who(scoped)} in each map, against ${alike}${
-          allStrat && scoped ? ' (Mantel–Haenszel odds ratio over the abundance strata, BH within each map)' : ''
+        `${who(scoped)} in each map, against ${scoped ? 'all the proteins the map places' : alike}${
+          scoped ? ' (one-sided hypergeometric test, BH within each map)' : ''
         }; members: ${here}`
       ) +
       head +
@@ -2467,7 +2476,7 @@
         `<line class="${k ? 'cb-grid' : 'cb-one'}" x1="${X(k)}" x2="${X(k)}" y1="${top - 4}" y2="${top + rows.length * RH}"/>` +
         (k % (ext > 3 ? 2 : 1) === 0
           ? `<text class="cg-m" ` +
-            `x="${X(k)}" y="${top + rows.length * RH + 13}" text-anchor="middle">${2 ** k >= 1 ? 2 ** k : '1/' + 2 ** -k}×</text>`
+            `x="${X(k)}" y="${top + rows.length * RH + 13}" text-anchor="middle">${K.foldLab(k)}</text>`
           : '');
     rows.forEach((r, i) => {
       const y = top + i * RH,
@@ -2641,11 +2650,10 @@
   const testWords = (view = pctOn() ? 'percent' : 'fold') =>
     view === 'percent'
       ? `A protein counts as having a ${W.mark} when it has at least one. Each map's proteins are the reviewed proteins it places; a part takes the median of the maps that have it. This view makes no test.`
-      : (allStrat && scopedNow()
-          ? `In each map, the fold: the share of ${who(scopedNow())} placed in the part over the share of all the ` +
-            `proteins the map places; tested against ${alike} (Mantel–Haenszel across the abundance strata, ` +
-            `continuity-corrected Cochran–Mantel–Haenszel test, Benjamini–Hochberg within the map), colored at q ≤ ${PADJ} ` +
-            `and at least 1.1×.`
+      : (scopedNow()
+          ? `In each map, the fold: the share of ${who(true)} placed in the part over the share of all the proteins the map ` +
+            `places (one-sided hypergeometric test, Benjamini–Hochberg within the map; not adjusted for protein abundance), ` +
+            `colored at q ≤ ${PADJ} and at least 1.1×.${allStrat ? ' The odds ratio within abundance deciles (Mantel–Haenszel) is given beside it as an estimate.' : ''}`
           : `In each map, the fold against the other proteins the map places (one-sided hypergeometric test, ` +
             `Benjamini–Hochberg within the map; not adjusted for protein abundance), colored at q ≤ ${PADJ} and at least 1.1×.`) +
         ` A map with fewer than ${READ.min_group} ${W.marked} or other proteins in a part is not colored there. A part takes ` +
@@ -3768,9 +3776,9 @@
       const { ref } = parts(scoped, 'z'),
         steps = ['f3', 'f2', 'f1', 'f0', 'ns', 'm0', 'm1', 'm2', 'm3'];
       return (
-        `<div class="key cell-keys pct-key pk-lines" role="group" aria-label="Color key"><span>effect: vs mapped proteins</span><span class="pk-lo">effect −1</span><span class="pk-bar" role="img" aria-label="effect from −1 to +1; red above, slate below">${steps
+        `<div class="key cell-keys pct-key pk-lines" role="group" aria-label="Color key"><span>Effect vs mapped proteins</span><span class="pk-scale"><span class="pk-lo">−1</span><span class="pk-bar" role="img" aria-label="effect from −1 to +1; red above, slate below">${steps
           .map((s) => `<i class="${s === 'ns' ? 'f0' : s}"></i>`)
-          .join('')}<b class="pk-ref" style="left:50%"></b></span><span class="pk-hi">effect +1</span>` +
+          .join('')}<b class="pk-ref" style="left:50%"></b></span><span class="pk-hi">+1</span></span>` +
         `<span class="cell-key">Red: above, slate: below</span>` +
         `<span class="cell-key"><i class="cg-k u3"></i><i class="cg-k d3"></i>Filled: q ≤ ${Q_MAX} and |effect| ≥ ${MIN_H}</span>` +
         `<span class="cell-key"><i class="cg-k sm"></i>Outline: q ≤ ${Q_MAX}, |effect| &lt; ${MIN_H}</span>` +
@@ -3989,12 +3997,12 @@
       `<div class="card-body cell-page"><p class="cell-lead">${lead(regs, up, scoped, false)}</p>` +
       (HAS_PCT ? `<div class="cell-viewbar">${viewSwitch()}</div>` : '') +
       (pctOn()
-        ? `<p class="small">${esc(C.intro || '')} ${esc(keyWords())}${selNote}</p>`
+        ? `<p class="small">${esc(C.intro || '')}${selNote}</p>`
         : `<p class="small">${esc(C.intro || '')} Red: ${esc(who(scoped))} are more likely to be found there than ${esc(alike)}. Slate: ` +
           `less likely. Gray: no difference.${selNote}</p>`) +
       colourKey() +
-      regionsBlock +
       drawings +
+      regionsBlock +
       block('grid', 'Compartments against maps', 'cell-grid') +
       (at === 'grid' ? dt() : '') +
       (`<div class="cell-block cell-one" id="cell-one"><div class="fig-head"><span class="flabel">One map at a ` +
@@ -4047,15 +4055,17 @@
               (m) => `<a href="${esc(K.link('method', 'q-' + m.regions))}">${esc(DS(m.regions).name)}</a>`
             ).join(', ')}`
           : ''
-      }. ${esc(testWords('fold'))}</p>` +
+      }. ${esc(testWords('fold'))} Gray: no difference, the maps disagree, fewer than ${READ.min_maps} maps agree, or too few proteins.</p>` +
       (HAS_PCT
-        ? `<p>The percent view colors each part by the share of its proteins that carry a ${esc(W.mark)}. ${esc(testWords('percent'))}</p><p>${esc(evidenceChoice())}</p>`
+        ? `<p>The percent view colors each part by the share of its proteins that carry a ${esc(W.mark)}. ${esc(testWords('percent'))}</p><p>${esc(
+            `In the average view, the effect is Cohen's h of a part's share with a ${W.mark} from the share among all mapped proteins; about 0.2 is small, 0.5 medium, 0.8 large. Filled where q ≤ ${Q_MAX} and |effect| ≥ ${MIN_H}; outlined where significant but smaller; hatched where not significant.`
+          )} ${esc(evidenceChoice())}</p>`
         : '') +
       (`<p>Each grid row is mapped to a compartment of each map and to the part of the ` +
         `drawings it colors. A selection is tested again in the browser, map by map, the same way${
           allStrat ? ', over the abundance strata of each map’s proteins' : ''
         }. It is not ` +
-        `tested against a map it was made with, nor when it names its proteins.</p>`) +
+        `tested against a map it was made with, nor when it names its proteins, nor where fewer than ${K.sel.MIN_SHARED} of its proteins are placed.</p>`) +
       `<p class="qm-links"><a href="${esc(K.link('overview', ID))}">Its figure</a></p></section>`,
   });
   const open = (id, at) => {

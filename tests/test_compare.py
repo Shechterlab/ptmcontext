@@ -85,11 +85,10 @@ def test_compare_json_holds_each_sites_own_statistics_rows(tmp_path):
             r = s.loc[cat]
             if cell['state'] != 'ok':
                 continue
-            # the fold the explorers show: the share of the marks in the class over the share of the comparison residues in it
+            # the fold beside it: the share of the marks in the class over the share of the comparison residues in it
             fold = (r.a / (r.a + r.b)) / (r.c / (r.c + r.d)) if r.c > 0 and r.a + r.b > 0 and r.c + r.d > 0 else None
-            expect = (
-                fold if fold is not None else float(r.odds_ratio)
-            )  # without a comparison share, the test's own effect
+            expect = float(r.odds_ratio)  # the test within each protein: its odds ratio leads
+            assert cell['fold'] == fold
             assert cell['v'] == (None if expect == float('inf') else expect)
             assert cell['or'] == (None if float(r.odds_ratio) == float('inf') else float(r.odds_ratio))
             assert cell['q'] == float(r.q) and cell['n'] == int(r.a)
@@ -168,7 +167,7 @@ def test_a_cell_is_read_the_way_the_explorers_read_a_row():
     an = {'kind': 'residue', 'title': 'T', 'labels': {'x': 'Own name'}}
     rows = {('t', 'x'): {'mantel_haenszel': row()}}
     c = CP.cell(rows, an, 't', 'x')
-    assert c['v'] == (10 / 100) / (20 / 900) and c['dir'] == 'more' and c['label'] == 'Own name'
+    assert c['v'] == 4.5 and c['fold'] == (10 / 100) / (20 / 900) and c['dir'] == 'more' and c['label'] == 'Own name'
     # q above 0.05: no difference; a missing row: None (not tested), a row with no effect: too few
     assert CP.cell({('t', 'x'): {'mantel_haenszel': row(q=0.2)}}, an, 't', 'x')['dir'] == 'ns'
     assert CP.cell(rows, an, 't', 'y') is None

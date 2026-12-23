@@ -17,7 +17,6 @@ THEME = [
     'p-sitetab',
     'p-exp',
     'p-cond',
-    'p-dis',
     'p-mutations',
     'p-germline',
     'p-dependency',
@@ -26,10 +25,8 @@ THEME = [
     'p-cc',
     'p-na',
     'p-pert',
-    'p-ptm',
     'p-regions',
     'p-cluster',
-    'p-seq',
     'p-struct',
     'p-cons',
 ]
@@ -61,9 +58,11 @@ def test_sections_follow_the_theme_order_on_every_human_explorer():
 def test_fold_order_within_the_groups_follows_the_vote():
     want = {
         'g-binding': ['p-ix', 'p-cc', 'p-na', 'p-pert'],  # the inhibitors with the enzymes
-        'g-disease': ['p-dis', 'p-mutations', 'p-germline', 'p-dependency'],
-        'g-evidence': ['p-struct', 'p-cons'],
-        'g-position': ['p-regions', 'p-cluster', 'p-seq'],
+        'g-disease': ['p-mutations', 'p-germline', 'p-dependency'],
+        'g-structure': ['p-struct'],
+        'g-conservation': ['p-cons'],
+        'g-position': ['p-regions', 'p-cluster'],
+        'g-all': ['p-dis', 'p-ptm', 'p-seq'],  # the folds that fail every usability check, closed at the end
     }
     for site in HUMAN:
         groups = {g['id']: g['folds'] for g in protein(site)['groups']}
@@ -76,8 +75,10 @@ def test_site_card_blocks_are_a_config_list_with_position_open():
     assert 'CC.blocks' in js and "(CC.open || ['site']).includes(id)" in js
     for site in HUMAN:
         card = protein(site)['card']
-        assert card['blocks'] == ['site', 'interactions', 'variants', 'experiments', 'records', 'questions'], site
-        assert card['open'] == ['site'], site
+        assert card['blocks'] == ['interactions', 'rna', 'variants', 'experiments', 'site', 'records', 'questions'], (
+            site
+        )
+        assert card['open'] == ['interactions', 'rna', 'variants', 'experiments', 'site', 'records'], site
 
 
 def test_old_score_links_land_on_the_site_table():
@@ -96,7 +97,7 @@ def test_set_names_are_chips_without_folds_or_q():
 def test_clustering_is_one_sentence_with_the_picture_behind_a_toggle():
     js = read('kit-pcards.js')
     body = js.split('function clusteringBuild(p, rec, tb) {')[1].split('// ---- Other PTMs')[0]
-    assert 'no more bunched than its' in body and 'more than the spacing of its' in body
+    assert 'Not clustered beyond the spacing of the protein’s' in body and 'more than the spacing of its' in body
     assert '<details class="pc-more">' in body and 'Most significant cluster' not in body
     ma = (ROOT / 'sites' / 'methylarginine.yaml').read_text()
     assert 'label: Densest cluster' in ma and 'label: Most significant cluster' not in ma

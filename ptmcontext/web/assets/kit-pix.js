@@ -11,6 +11,8 @@
     PT = CARD.writer?.partners || null;
   if (!PT || !K.card) return;
   const UI = { tab: 'partners', all: false, rows: matchMedia('(max-width: 700px)').matches ? 3 : 6 };
+  // a row kept out of sight beyond the rows the page shows: the table, its TSV and its row count hold every row
+  const MORE = ' data-more hidden';
   const num = (v) => (v === '' || v == null || !isFinite(+v) ? null : +v);
   const pc = (k, n) => (n ? `${Math.round((100 * k) / n)}%` : '–');
   const IDX = new Map((D.proteins || []).map((p) => [p[0], p]));
@@ -153,9 +155,9 @@
       out +=
         `<section class="pix-sec"><h4 id="pix-sites">Proteins at the sites</h4>` +
         (who.n
-          ? `<p class="sub">Writers or readers on record: ${int(who.n)} of ${int(rec.marks.length)} ${esc(W.marks)}.</p><div class="tbl-card"><table class="tbl compact stackable pix-who"><thead><tr><th>` +
+          ? `<p class="sub">Writers or readers on record: ${int(who.n)} of ${int(rec.marks.length)} ${esc(W.marks)}.</p><div class="tbl-card"><table class="tbl compact stackable pix-who" data-tsv="siteRecords"><thead><tr><th>` +
             `Site</th><th>Binding and writing proteins</th><th class="num">Papers</th></tr></thead><tbody>${who.rows
-              .slice(0, UI.all ? 999 : UI.rows)
+              .map((r, i) => (UI.all || i < UI.rows ? r : r.replace(/^<tr/, `<tr${MORE}`)))
               .join('')}</tbody></table>` +
             `</div>` +
             (who.rows.length > UI.rows
@@ -186,17 +188,16 @@
             base != null ? `; reviewed proteome ${pc(D.counts.proteins, D.run.snapshot.entries)}` : ''
           }. <span class="muted small">STRING physical, score ≥ ${esc(String(D.partners?.min_score ?? 0.7))}.</span>` +
           `</p>` +
-          (`<div class="tbl-card"><table class="tbl compact pix-parts"><thead><tr><th>Protein</th><th class="num">` +
+          (`<div class="tbl-card"><table class="tbl compact pix-parts" data-tsv="partners"><thead><tr><th>Protein</th><th class="num">` +
             `STRING score</th><th>${esc(cap(W.marks))}</th><th>Class</th></tr></thead><tbody>`) +
           parts
-            .slice(0, UI.all ? 999 : UI.rows)
             .map(
-              (r) =>
-                `<tr><td>${link(r.partner_accession, r.partner, true)}</td><td ` +
+              (r, i) =>
+                `<tr${UI.all || i < UI.rows ? '' : MORE}><td>${link(r.partner_accession, r.partner, true)}</td><td ` +
                 `class="num">${esc(num(r.score) != null ? num(r.score).toFixed(3) : '')}</td><td>${
                   r.partner_marked === 'true'
                     ? `<span class="yes" ` +
-                      `title="This partner has ${esc(W.marks)} in this dataset">${esc(W.marks)}</span>`
+                      `title="This partner has ${esc(W.marks)} in this dataset">${((n) => (n ? int(n) : esc(W.marks)))(IDX.get(r.partner_accession)?.[4])}</span>`
                     : '<span class="muted">–</span>'
                 }</td><td>${r.classes ? esc(classWord(r.classes)) : '<span class="muted">–</span>'}</td></tr>`
             )
@@ -211,14 +212,13 @@
         out += cx.length
           ? `<p class="pix-head"><b>${int(cx.length)} complex${cx.length === 1 ? '' : 'es'}</b> hold ${esc(gene)} and at least ` +
             `one other protein with ${esc(W.marks)}. <span class="muted small">Curated first, then predicted; q is ` +
-            `the dataset’s test of the complex.</span></p><div class="tbl-card"><table class="tbl compact pix-cx">` +
+            `the dataset’s test of the complex.</span></p><div class="tbl-card"><table class="tbl compact pix-cx" data-tsv="complexes">` +
             `<thead><tr><th>Complex</th><th>Source</th><th class="num">Members</th><th>With ${esc(W.marks)}</th></tr>` +
             `</thead><tbody>` +
             cx
-              .slice(0, UI.all ? 999 : 8)
               .map(
-                (r) =>
-                  `<tr><td>${esc(r[1] || r[0])}</td><td>${esc(
+                (r, i) =>
+                  `<tr${UI.all || i < 8 ? '' : MORE}><td>${esc(r[1] || r[0])}</td><td>${esc(
                     (D.page_tables?.complexes?.columns?.[2]?.values || {})[r[2]] || r[2]
                   )}</td><td ` +
                   `class="num">${int(r[3])}</td><td>${int(r[4])}<span class="muted small"> · ${(r[5] || [])
@@ -257,6 +257,110 @@
           `Protein partners (STRING)</a>`) ||
       ''
   );
+  // ---- the TSV of each table: the data behind it, one row an entry (kit-tabfig.js calls these by the table's data-tsv) ----------
+  const page = () => {
+    const acc = String(K.S.arg || '').split('/')[0],
+      q = IDX.get(acc);
+    return q && { acc, gene: q[1], tb: K.prot?.tables?.(acc) };
+  };
+  const col = (t) => String(t).toLowerCase().replace(/\W+/g, '_');
+  const file = (title, what, head, rows) =>
+    K.preamble(title, `${what} (${int(rows.length)} rows).`) +
+    [head, ...rows].map((r) => r.map(K.tsvCell).join('\t')).join('\n') +
+    '\n';
+  const nMarks = (a) => IDX.get(a)?.[4] || 0;
+  Object.assign((K.tableData ||= {}), {
+    siteRecords: (_t, title) => {
+      const p = page();
+      if (!p?.tb) return null;
+      const by = new Map(partnersOf(p.tb).map((r) => [r.partner_accession, r]));
+      return K.card.proteinRecordsTsv(p, p.tb, K.prot.sitesOf(p.acc), title, (a, own) => ({
+        [`partner_${col(W.marks)}`]: a && own ? nMarks(a) : '', // another species is not in the dataset: not known, not none
+        partner_class: classWord(by.get(a)?.classes),
+        string_score: by.get(a)?.score ?? '',
+      }));
+    },
+    partners: (_t, title) => {
+      const p = page();
+      if (!p?.tb) return null;
+      const n = new Map();
+      K.card
+        .rows(p.tb, CARD.records?.table || 'records')
+        .filter((r) => r.partner_accession)
+        .forEach((r) => {
+          if (!n.has(r.partner_accession)) n.set(r.partner_accession, new Set());
+          n.get(r.partner_accession).add(r.position);
+        });
+      return file(
+        title,
+        'one row per protein partner',
+        [
+          'gene',
+          'uniprot_accession',
+          'partner',
+          'partner_name',
+          'partner_accession',
+          'string_score',
+          `partner_${col(W.marks)}`,
+          'partner_class',
+          'sites_with_a_record',
+        ],
+        partnersOf(p.tb)
+          .sort((a, b) => (num(b.score) || 0) - (num(a.score) || 0))
+          .map((r) => [
+            p.gene,
+            p.acc,
+            r.partner,
+            K.nameOf(r.partner_accession),
+            r.partner_accession,
+            r.score,
+            nMarks(r.partner_accession),
+            classWord(r.classes),
+            [...(n.get(r.partner_accession) || [])]
+              .sort((a, b) => a - b)
+              .map((x) => K.prot.siteLabel(p.acc, x))
+              .join('; '),
+          ])
+      );
+    },
+    complexes: (_t, title) => {
+      const p = page(),
+        src = D.page_tables?.complexes?.columns?.[2]?.values || {};
+      if (!p || !CX) return null;
+      return file(
+        title,
+        `one row per complex and member with ${W.marks}`,
+        [
+          'gene',
+          'uniprot_accession',
+          'complex_id',
+          'complex',
+          'source',
+          'members',
+          `members_with_${col(W.marks)}`,
+          'q',
+          'member',
+          'member_accession',
+          `member_${col(W.marks)}`,
+        ],
+        complexesOf(p.acc).flatMap((r) =>
+          (r[5] || []).map((a) => [
+            p.gene,
+            p.acc,
+            r[0],
+            r[1],
+            src[r[2]] || r[2],
+            r[3],
+            r[4],
+            r[7],
+            IDX.get(a)?.[1] || '',
+            a,
+            nMarks(a),
+          ])
+        )
+      );
+    },
+  });
   K.pix = {
     html,
     partnersOf,

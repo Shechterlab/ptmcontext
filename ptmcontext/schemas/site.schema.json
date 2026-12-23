@@ -5637,7 +5637,8 @@
               "description": "the list attribute whose sources define the within-study strata (default: the first provenance list attribute with a link)"
             },
             "min_proteins": {"type": "integer", "minimum": 1, "description": "the fewest proteins a selection needs to be tested against the other marks (default 10, the original explorer's)"},
-            "min_marks": {"type": "integer", "minimum": 1, "description": "the fewest marks a selection needs to be tested (default 30); a smaller one shows counts and shares only, with no p or q"}
+            "min_marks": {"type": "integer", "minimum": 1, "description": "the fewest marks a selection needs to be tested (default 30); a smaller one shows counts and shares only, with no p or q"},
+            "min_shared": {"type": "integer", "minimum": 1, "description": "the fewest proteins (or genes) of a selection or a gene list a protein set must hold to be tested (default 3); a set with fewer shows its counts, with no p or q, and stays in the Benjamini-Hochberg family at p = 1"}
           }
         },
         "tabs": {
@@ -6140,6 +6141,46 @@
             }
           }
         },
+        "by_protein": {
+          "type": "object",
+          "description": "a selection of several proteins, by protein (kit-byprot.js): for a page (interactions, mutations), the title and the columns, each the number of a protein's selected sites with rows of a page table (table, column, values), with values of a list attribute (attribute, values) or in classes of a question (analysis, classes)",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["title", "columns"],
+            "additionalProperties": false,
+            "properties": {
+              "title": {"type": "string"},
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["label"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "label": {"type": "string"},
+                    "help": {"type": "string"},
+                    "table": {"type": "string"},
+                    "column": {"type": "string"},
+                    "values": {"type": "array", "items": {"type": "string"}},
+                    "attribute": {"type": "string"},
+                    "analysis": {"type": "string"},
+                    "classes": {"type": "array", "items": {"type": "string"}}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "figure_cites": {
+          "type": "object",
+          "description": "the references a figure rests on, for its credit strip: the figure's file-name key (the page's table or chart, as in the file name: clinvar, gnomad, tcga_changes) to the DOIs of citation-file references; a figure not listed here credits every reference of the site",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
         "set_views": {
           "type": "array",
           "description": "protein-set questions drawn with their proteins' numbers (kit-values.js): the share of one class on the tile; on the page, the classes, box plots of a number, the comparison with the other proteins, and the proteins with the most extreme numbers",
@@ -6402,6 +6443,20 @@
                   "additionalProperties": false
                 }
               },
+              "placed": {
+                "type": "object",
+                "description": "a residue_evidence table: rows of `kind` (in the column `type_column`) whose `column` says `was` stay so only where the role's units (a site role: units.combine) place the crosslink on that residue; the others read `becomes` (a candidate). Derived at web-build time from the role's inputs (the unique_within rule), never a new table",
+                "additionalProperties": false,
+                "required": ["role", "kind", "type_column", "column", "was", "becomes"],
+                "properties": {
+                  "role": {"type": "string"},
+                  "kind": {"type": "string"},
+                  "type_column": {"type": "string"},
+                  "column": {"type": "string"},
+                  "was": {"type": "string"},
+                  "becomes": {"type": "string"}
+                }
+              },
               "include_any": {
                 "type": "array",
                 "items": {
@@ -6513,6 +6568,17 @@
                     "minItems": 2,
                     "maxItems": 2
                   },
+                  "row": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["label", "analysis", "category"],
+                    "properties": {
+                      "label": {"type": "string"},
+                      "analysis": {"type": "string"},
+                      "category": {"type": "string"}
+                    },
+                    "description": "the source's row of the Mutations page's table: its name there, and the question and class whose fold it shows"
+                  },
                   "lower_tail": {
                     "type": "boolean",
                     "description": "the table has p_lower and q_lower (fewer changes than expected): kept for the tooltip"
@@ -6578,6 +6644,16 @@
             "validation": {
               "type": "string",
               "description": "manifest input: propensity_validation"
+            },
+            "method": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "coding_entries": {"type": "integer", "description": "the reviewed entries whose coding sequence translates to the UniProt sequence"},
+                "hotspot_example": {"type": "string"},
+                "controls": {"type": "string", "description": "what the positive controls are"}
+              },
+              "description": "facts of the release that the Methods text states"
             },
             "hotspot_min_changes": {
               "type": "integer",
@@ -8139,6 +8215,7 @@
                           "values"
                         ],
                         "properties": {
+                          "label": {"type": "string", "description": "the word before the number"},
                           "attribute": {
                             "type": "string"
                           },
@@ -10029,6 +10106,11 @@
           "type": "array",
           "items": {"type": "string"},
           "description": "ids of map rows that start turned off (the Rows menu turns them on; the reader's choice is kept in the browser): the built-in rows 'ptm' (the grey live UniProt row of other modifications: glycosylation, lipidation, cross-links), 'variants', 'mutagen', 'plddt', 'pdb', ... or a site row as 'cf:<id>'. A row not named here is on unless its own default is off"
+        },
+        "cites": {
+          "type": "object",
+          "additionalProperties": {"type": "array", "items": {"type": "string"}},
+          "description": "the references (DOIs of the citation file's references) each map row rests on, by row id: a built-in row ('uni_dom', 'regions', 'composition', 'uni_mark', 'variants', 'mutagen', 'ptm', 'charge', 'hydropathy', 'aromatic', 'residues', 'pdb', 'plddt'), a track ('bb:<kind>' for the backbone's, 'tr:<kind>' for a row of segments) or a site row ('cf:<id>'; a context mark's are written from its sources). A map export lists, as its data sources, those of the rows it draws and of the sources its drawn items name (marks.sources / map.sources, by DOI), and the site's datasets; when a drawn row is not listed here, the site's whole list. An empty list: nothing beyond the datasets and the items' sources"
         },
         "hide_ptm_kinds": {
           "type": "array",

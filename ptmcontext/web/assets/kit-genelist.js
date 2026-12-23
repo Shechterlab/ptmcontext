@@ -1,7 +1,8 @@
 /* The gene-list test (#list?q=<names>; a "Test this list" button in the selection bar): a list of genes or proteins the reader pastes, against every
    set of the site's protein-set questions (those the front block's cards hold). For each set, a one-sided hypergeometric test of the
-   list's marked proteins within the marked proteins the set's source annotates (each source its own background, as the
-   site's own tests), fold (k/n)/(M/N), and Benjamini–Hochberg q over every set tested, small sets included: kit-stats.js
+   list's marked proteins within all reviewed human proteins (the default, for the questions whose background is the reviewed
+   proteome: their N, and each set's M in it) or within the marked proteins the set's source annotates (each source its own
+   background, as the site's own tests; bg=marked), fold (k/n)/(M/N), and Benjamini–Hochberg q over every set tested, small sets included: kit-stats.js
    listTest, the twin of ptmstats.gene_list_test. A new test, computed in the browser; the release statistics do not hold
    it. The names are read by the search's own parser (K.sel.parse), so the box, this page and its links agree; a name read
    by another name, or not found, is said, never dropped silently. A module of the site kit; without website.front, or
@@ -26,10 +27,24 @@
   if (!QS.length) return;
   K.paramsIn.push((p) => {
     S.lall = p.get('all') === '1';
+    S.lbg = p.get('bg') === 'marked' ? 'marked' : 'all';
   });
   K.paramsOut.push((p) => {
     if (S.view === 'list' && S.lall) p.set('all', '1');
+    if (S.view === 'list' && S.lbg === 'marked') p.set('bg', 'marked'); // the default, all reviewed human proteins, is not written
   });
+  // the two backgrounds: every reviewed human protein (the questions whose background is the whole reviewed proteome: their
+  // size, and each set's size in it, are in the data), or the proteins with a mark, each source its own (the first tests)
+  const wholeOf = () => QS.filter((aid) => K.sel.peek()?.protein_sets?.[aid]?.whole);
+  const bgOf = () => (S.lbg === 'marked' || !wholeOf().length ? 'marked' : 'all');
+  const nWhole = () => K.sel.peek().protein_sets[wholeOf()[0]].N;
+  // sets tested under each background: the reviewed-proteome sets, of every set the page can test
+  const nSets = (ids) => ids.reduce((t, aid) => t + (K.sel.peek()?.protein_sets?.[aid]?.sets?.length || 0), 0);
+  const setsNote = () => {
+    const all = nSets(QS.filter((aid) => K.sel.peek()?.protein_sets?.[aid])),
+      whole = nSets(wholeOf());
+    return whole < all ? `; ${int(whole)} of ${int(all)} sets` : '';
+  };
 
   // ---- the list, as the search reads it ---------------------------------------------------------------------------------
   function readList(text) {
@@ -64,7 +79,37 @@
   };
   const kindOf = (aid, ps) => short(aid) + (ps.of ? ' (genes)' : '');
   // the test: kit-stats.js listTest over the questions this site has data for
-  function test(prots) {
+  // a set holding fewer of the list than K.sel.MIN_SHARED shows its counts, with no p or q
+  const few = (k, p) => (k < K.sel.MIN_SHARED ? { few: true, p: null } : { p: p() });
+  function testAll(prots) {
+    const SD = K.sel.data(),
+      rows = [];
+    wholeOf().forEach((aid) => {
+      const ps = SD.protein_sets[aid],
+        inBg = new Set(ps.in_background),
+        listed = new Set(prots.filter((i) => inBg.has(i))),
+        n = listed.size,
+        N = ps.N;
+      ps.sets.forEach(([s, M, members]) => {
+        const k = members.filter((i) => listed.has(i)).length;
+        rows.push({
+          question: aid,
+          set: s,
+          k,
+          n,
+          M,
+          N,
+          fold: n && M ? k / n / (M / N) : null,
+          ...few(k, () => ST.hyperSF(k, N, M, n)),
+          label: setLabel(aid, s),
+          kind: kindOf(aid, ps),
+        });
+      });
+    });
+    return ST.familyQ(rows);
+  }
+  function test(prots, bg = bgOf()) {
+    if (bg === 'all') return testAll(prots);
     const SD = K.sel.data(),
       qs = QS.filter((aid) => SD.protein_sets?.[aid]).map((aid) => {
         const ps = SD.protein_sets[aid];
@@ -75,14 +120,20 @@
           sets: ps.sets.map(([s, , m]) => [s, m]),
         };
       });
-    return ST.listTest(qs).map((r) => {
-      const ps = SD.protein_sets[r.question];
-      return { ...r, label: setLabel(r.question, r.set), kind: kindOf(r.question, ps) };
-    });
+    return ST.familyQ(
+      ST.listTest(qs).map((r) => {
+        const ps = SD.protein_sets[r.question];
+        return { ...r, ...few(r.k, () => r.p), label: setLabel(r.question, r.set), kind: kindOf(r.question, ps) };
+      })
+    );
   }
-  const order = (x, y) => x.p - y.p || y.k - x.k || x.label.localeCompare(y.label);
-  const TEST =
-    'one-sided hypergeometric test of the listed proteins within the marked proteins each source annotates (its background, per row), fold (k/n)/(M/N), Benjamini–Hochberg q over every set tested';
+  const order = (x, y) => (x.p ?? 1) - (y.p ?? 1) || y.k - x.k || x.label.localeCompare(y.label);
+  const TEST = (bg) =>
+    `one-sided hypergeometric test of the listed proteins within ${
+      bg === 'all'
+        ? 'all reviewed human proteins'
+        : 'the marked proteins each source annotates (its background, per row)'
+    }, fold (k/n)/(M/N), Benjamini–Hochberg q over every set (one with fewer than ${K.sel.MIN_SHARED} of the list is not tested)`;
 
   // ---- the sites of the list's proteins: the Overview's residue questions, asked of this list --------------------------------
   // The same retest the Overview runs for a selection (K.sel.rows through K.selAnswer): the list's methylated residues
@@ -90,7 +141,7 @@
   const SITE_Q = ['disorder', 'motif', 'sticker_context_5_idr', 'idr_charge'];
   function sitesBlock(L) {
     const n = L.prots.length,
-      open = `<p class="actions"><a class="btn small" href="${esc(K.link('overview'))}">Open these ${int(n)} proteins in the Overview ›</a></p>`;
+      open = `<p class="actions"><a class="btn small" href="${esc(K.link('overview'))}">Open ${n === 1 ? 'this protein' : `these ${int(n)} proteins`} in the Overview ›</a></p>`;
     const head = `<h3>At the sites</h3>`;
     if (!K.sel.active()) return '';
     if (!K.sel.testable())
@@ -115,6 +166,17 @@
 
   // ---- the page -----------------------------------------------------------------------------------------------------------
   let last = null;
+  const bgText = (bg) =>
+    bg === 'all' ? `${int(nWhole())} reviewed human proteins` : `${int(D.counts.proteins)} ${esc(W.marked)} proteins`;
+  const toggle = (bg) =>
+    wholeOf().length
+      ? `<div class="seg gl-bg" role="group" aria-label="Background">${[
+          ['all', 'All reviewed human proteins'],
+          ['marked', `Proteins with a ${W.mark}`],
+        ]
+          .map(([v, t]) => `<button type="button" data-gl-bg="${v}" aria-pressed="${bg === v}">${esc(t)}</button>`)
+          .join('')}</div>`
+      : '';
   function view() {
     if (!K.sel.peek()) {
       K.sel.data();
@@ -137,10 +199,11 @@
           `more, separated by spaces or commas) to test them against the ${int(QS.length)} protein-set questions.</p>`)
       );
     }
-    const rows = n ? test(L.prots) : [],
+    const bg = bgOf(),
+      rows = n ? test(L.prots, bg) : [],
       hit = rows.filter((r) => r.k >= 1).sort(order),
       shown = S.lall ? hit : hit.slice(0, SHOWN);
-    last = { L, rows };
+    last = { L, rows, bg };
     const chips = L.prots
       .map((i) => {
         const p = D.proteins[i];
@@ -172,9 +235,9 @@
     const nT = rows.length;
     const table =
       `<div class="tbl-card"><table class="tbl gl-tbl"><caption class="vh">Sets shared by your list ` +
-      `(one-sided hypergeometric; background ${int(D.counts.proteins)} ${esc(W.marked)} proteins)</caption><thead><tr>` +
+      `(one-sided hypergeometric; background ${bgText(bg)})</caption><thead><tr>` +
       (`<th scope="col">Set</th><th scope="col">Kind</th><th scope="col" class="num">In list</th><th scope="col" ` +
-        `class="num">In set / background (${esc(W.marked)})</th><th scope="col" class="num">Fold</th>`) +
+        `class="num">In set / background${bg === 'all' ? '' : ` (${esc(W.marked)})`}</th><th scope="col" class="num">Fold</th>`) +
       (`<th scope="col" class="num">p (one-sided hypergeometric)</th><th scope="col" class="num">q ` +
         `(Benjamini–Hochberg, ${int(nT)} sets)</th></tr></thead><tbody>`) +
       (shown
@@ -199,9 +262,14 @@
       (chips ? `<p class="gl-chips">${chips}</p>` : '') +
       notes +
       (n ? sitesBlock(L) : '') +
-      `<h3>What they share</h3>` +
+      `<h3>Enriched sets</h3>` +
       (n
-        ? `<p class="muted small gl-vs">Background: ${int(D.counts.proteins)} ${esc(W.marked)} proteins (per-set background in table).</p>` +
+        ? toggle(bg) +
+          `<p class="muted small gl-vs">Background: ${
+            bg === 'all'
+              ? `${int(nWhole())} reviewed human proteins (UniProt)${setsNote()}`
+              : `${int(D.counts.proteins)} ${esc(W.marked)} proteins (per-set background in table)`
+          }.</p>` +
           table +
           more +
           `<p class="muted small gl-foot">p and q describe the overlap only. <a href="${esc(K.link('method', 'list'))}">Method</a></p>` +
@@ -210,7 +278,7 @@
     );
   }
   function tsv() {
-    const { L, rows } = last,
+    const { L, rows, bg } = last,
       names = L.prots.map((i) => K.sel.nameOf(K.sel.byAcc[D.proteins[i][0]]) || D.proteins[i][0]);
     const head = [
       'set',
@@ -220,15 +288,16 @@
       'in_list',
       'list_in_background',
       'in_set',
-      'background',
+      'background_size',
       'fold',
       'p',
       'q',
+      'background',
     ];
     return (
       K.preamble(
         'gene-list test',
-        `a new test, not in the release statistics: ${TEST} (${rows.length} sets of ${QS.length} questions);` +
+        `a new test, not in the release statistics: ${TEST(bg)} (${rows.length} sets of ${QS.length} questions);` +
           ` computed in the browser. A chosen list is not a random draw`
       ) +
       `# Input: ${S.q}\n# Genes tested (${names.length}): ${names.join(' ')}\n# Matched by another name: ${
@@ -240,7 +309,7 @@
         .slice()
         .sort(order)
         .map((r) =>
-          [r.label, r.set, r.question, r.kind, r.k, r.n, r.M, r.N, K.g6(r.fold), K.g6(r.p), K.g6(r.q)].join('\t')
+          [r.label, r.set, r.question, r.kind, r.k, r.n, r.M, r.N, K.g6(r.fold), K.g6(r.p), K.g6(r.q), bg].join('\t')
         )
         .join('\n') +
       '\n'
@@ -250,6 +319,12 @@
     if (S.view !== 'list') return;
     if (e.target.closest?.('[data-gl-all]')) {
       S.lall = !S.lall;
+      K.writeHash(false);
+      K.render();
+    }
+    const b = e.target.closest?.('[data-gl-bg]');
+    if (b) {
+      S.lbg = b.dataset.glBg;
       K.writeHash(false);
       K.render();
     }
@@ -283,12 +358,13 @@
       `<section id="m-list"><h3>Your gene list</h3><p>A list of genes or proteins ` +
       `pasted in the search can be tested against the sets of the ${int(QS.length)} protein-set questions the ` +
       `Overview shows (${QS.map((a) => esc(short(a))).join(', ')}). ` +
-      (`For each set, the list’s ${esc(W.marked)} proteins are compared with the ${esc(W.marked)} proteins that the ` +
+      (`For each set, the list’s ${esc(W.marked)} proteins are compared with all reviewed human proteins (UniProt), for the ` +
+        `sets whose background is the reviewed proteome, or, under Proteins with a ${esc(W.mark)}, with the ${esc(W.marked)} proteins that the ` +
         `set’s source annotates: that source’s own background, as in the other tests of this explorer (genes, not proteins, ` +
         `for a gene-based source). `) +
       (`With n of the list in the background, N in the background, M of those in the set and k of the list in the set,` +
         ` p is the chance of k or more by a one-sided hypergeometric test, fold is (k/n)/(M/N), and q is ` +
-        `Benjamini–Hochberg over every set tested, small sets included. `) +
+        `Benjamini–Hochberg over every set, small sets included. A set with fewer than ${K.sel.MIN_SHARED} of the list’s proteins shows its counts and is not tested (it counts as p = 1). `) +
       (`Names are read as the search reads them; a name matched by another name, or not found, is listed above the ` +
         `table. This is a new test, computed in your browser and not part of the release statistics. A list is ` +
         `chosen, not drawn at random, so p and q describe the overlap, not ${esc(W.marks)}. “At the sites” asks the Overview’s ` +

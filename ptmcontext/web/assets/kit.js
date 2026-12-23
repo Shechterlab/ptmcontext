@@ -138,19 +138,28 @@
           .replace(/-(\d[\d.]*)$/, ' $1')
       : l || '';
   const fq = (q) =>
-    q == null ? '–' : q === 0 ? '< 1e−300' : q < 1e-3 ? q.toExponential(1).replace('e-', 'e−') : q.toFixed(3);
+    q == null
+      ? '–'
+      : q === 0
+        ? '< 1e−300'
+        : q < 1e-3
+          ? q.toExponential(1).replace('e-', 'e−')
+          : q < PADJ && q.toFixed(3) === PADJ.toFixed(3)
+            ? `< ${PADJ}`
+            : q.toFixed(3);
   const PADJ = 0.05,
     MIN_EFFECT = 1.1;
-  // what a row shows: the fold (share among the marks over share among the comparison) where it has one, else its
-  // test's effect. The 1.1× rule judges the number shown; the test's own effect must point the same way
+  // what a row shows: the odds ratio of a test within each protein (its pooled fold goes beside it, r.pooled); the fold
+  // (share among the marks over share among the comparison) of a pooled test or a protein set; else its test's effect.
+  // The 1.1× rule judges the number shown; the test's own effect must point the same way
   const valOf = (r) => r.shown ?? r.eff;
+  const foldOf = (r) => r.shown ?? r.pooled ?? null;
   const dir = (r) => {
     const v = valOf(r),
       t = r.eff,
       q = r.q;
     if (v == null || q == null || q > PADJ) return 'ns';
-    // the fold and the test point different ways (the pooled counts against a test within proteins or within abundance
-    // deciles): no reading either way
+    // the fold shown and the test point different ways: no reading either way
     if (t != null && v >= 1 !== t >= 1) return 'ns';
     return v >= MIN_EFFECT ? 'more' : v <= 1 / MIN_EFFECT ? 'less' : 'same';
   };
@@ -163,7 +172,7 @@
     more: 'more often',
     less: 'less often',
     same: 'about the same (within 1.1×)',
-    ns: 'no difference (q > 0.05)',
+    ns: `not significant (q > ${PADJ})`,
   };
   // a row's reading in words: one with no estimate was not tested (too few on a side), one shown but not tested says so
   const dirWord = (r) =>
@@ -262,7 +271,7 @@
   const hlFull = (h) => (h?.title || '').replace(/\s*\([^)]*\)\s*$/, '');
   const hlLabel = (h) =>
     h?.label ? (hlFull(h) ? `<abbr title="${esc(hlFull(h))}">${esc(h.label)}</abbr>` : esc(h.label)) : '';
-  // what a tile's fold is relative to, in a few words
+  // what a tile's number is relative to, in a few words
   const baseline = (a, m) =>
     a.kind === 'protein_sets'
       ? `against ${a.describe || 'other proteins'}`
@@ -305,9 +314,10 @@
     rows.forEach((r) => {
       r.eff = r.or ?? r.fold;
       // a residue row's fold: the share of the marks in the class over the share of the comparison residues in it
-      // (pooled counts; the odds ratio and its test stay beside it)
+      // (pooled counts). A test within each protein shows its own odds ratio, since pooled counts mix the proteins: the
+      // fold is kept beside it
       if (!SETS(r.analysis) && FOLD_METHODS.has(r.method) && r.a != null && r.a + r.b > 0 && r.c + r.d > 0 && r.c > 0)
-        r.shown = r.a / (r.a + r.b) / (r.c / (r.c + r.d));
+        r[r.method === 'mantel_haenszel' ? 'pooled' : 'shown'] = r.a / (r.a + r.b) / (r.c / (r.c + r.d));
       else if (SETS(r.analysis) && r.fold != null) r.shown = r.fold;
       r.label = label(r);
       r.help = (A[r.analysis]?.help || {})[r.category] || '';
@@ -704,8 +714,10 @@
     const home = link('overview', id);
     return cat && /^#overview\//.test(home) ? link('overview', id, { term: cat }) : home;
   };
-  let shown = null; // the address the page is drawn for (onNav skips a change to it)
-  function writeHash(push) {
+  let shown = null, // the address the page is drawn for (onNav skips a change to it)
+    shownFrom = null; // the address its entry was reached from
+  // the address the state in S writes
+  function hashNow() {
     const p = selParams();
     if (S.view === 'method') {
       if (S.a) p.set('a', S.a);
@@ -716,9 +728,25 @@
 
     if (S.view === 'network' && S.nf) p.set('nf', S.nf);
     (K.hashOut || []).forEach((f) => f(p)); // a module's own parameters for this page's address only (the open sections)
-    const h = '#' + S.view + (S.arg ? '/' + pathOf(S.view, S.arg) : '') + (p.toString() ? '?' + p : '');
-    if (h !== location.hash) (push ? history.pushState : history.replaceState).call(history, null, '', h);
+    return '#' + S.view + (S.arg ? '/' + pathOf(S.view, S.arg) : '') + (p.toString() ? '?' + p : '');
+  }
+  K.hashNow = hashNow;
+  let pushes = 0,
+    draft = false; // the entry shown is a search still being typed: what it opens takes its place, so Back is one step
+  function writeHash(push) {
+    const h = hashNow();
+    if (push && draft) push = draft = false;
+    // a new entry remembers the address it came from: Undo to that address goes back one entry (K.undoable)
+    if (h !== location.hash)
+      (push ? history.pushState : history.replaceState).call(
+        history,
+        // rewritten in place, an entry keeps where it came from
+        push ? { ptmcFrom: location.hash, ptmcSeq: ++pushes } : history.state?.ptmcFrom != null ? history.state : null,
+        '',
+        h
+      );
     shown = location.hash; // the page shows this address: Back to an earlier one draws that one again
+    shownFrom = history.state?.ptmcFrom ?? null;
   }
   const go = (view, extra = {}) => {
     Object.assign(S, { view, arg: '' }, extra);
@@ -757,6 +785,7 @@
     link,
     carry,
     render: () => render(),
+    renderSoon: () => renderSoon(),
     holds,
     holdStatus,
     effText,
@@ -767,7 +796,7 @@
   // a link written without the selection (the header's, the footer's, a module's) gets it when followed or copied
   const carryLink = (e) => {
     const a = e.target.closest?.('a[href^="#"]');
-    if (!a || 'jump' in a.dataset || 'whole' in a.dataset) return; // data-whole: a link to the whole dataset, kept without the selection
+    if (!a || 'jump' in a.dataset) return;
     const base = a.dataset.base ?? a.getAttribute('href');
     a.dataset.base = base;
     a.setAttribute('href', carry(base));
@@ -784,14 +813,6 @@
   const rowHit = (r) => !tokens().length || tokens().every((t) => hay(r).includes(t));
 
   // ---- header and toolbar --------------------------------------------------------------------------------------------
-  // the header's numbers are the whole dataset's, so their links open the page with no selection
-  const wholeSet = (href) => {
-    const [path, qs] = href.split('?'),
-      p = new URLSearchParams(qs || '');
-    p.delete('q');
-    p.delete('f');
-    return path + (p.toString() ? '?' + p : '');
-  };
   function hero() {
     const ALL = {
       marks: [int(D.counts.marks), W.marks, K.views.sites ? 'sites' : 'method/every'],
@@ -813,8 +834,8 @@
     $('#hero-stats').innerHTML = tiles
       .map(
         ([b, s, v]) =>
-          `<a class="stat" data-whole href="${esc(
-            wholeSet(link(v.split('/')[0], v.split('/').slice(1).join('/')))
+          `<a class="stat" href="${esc(
+            link(v.split('/')[0], v.split('/').slice(1).join('/'))
           )}" data-go="${v}"><b>${b}</b><span>${esc(s)}</span></a>`
       )
       .join('');
@@ -844,12 +865,14 @@
         ? `<button type="button" class="btn small filter-btn${nf ? ' on' : ''}" data-rail-open="filters" ` +
           `title="Open the filters: narrow every page to the ${esc(W.marks)} that match">${K.ACT.filters}${nf ? ` <span class="badge">${nf}</span>` : ''}</button>`
         : '';
+    const saved = K.sel?.savedMenu?.() || ''; // after Clear all, the saved selections stay one click away
     const hs = K.hl?.summary?.() || ''; // "Highlighted: FUS, TAF15 +1 ×", only while something is highlighted
     $('#scope').innerHTML =
       fbtn +
       hs +
       (bar ||
         `<span>All <b>${int(D.counts.marks)}</b> ${esc(W.marks)} on <b>${int(D.counts.proteins)}</b> proteins</span>` +
+          (saved ? `<span class="sel-tools">${saved}</span>` : '') +
           (ex && !hs ? `<span class="scope-hint">` + `Try</span>${ex}` : ''));
   }
   // the pages that follow the selection: the Overview, the tables, the disordered regions and the interaction pages
@@ -1131,7 +1154,7 @@
     let axis;
     if (vs) axis = shareAxis(rows);
     else {
-      // the fold each row shows (valOf), as on the tile; the interval only where the value is the test's own effect
+      // the number each row shows (valOf), as on the tile; the interval only where the value is the test's own effect
       const e = rows.map((r) => (r.eff == null ? null : valOf(r))).filter((v) => v != null && v > 0),
         eLo = Math.min(1, ...e) / 4,
         eHi = Math.max(1, ...e) * 4;
@@ -1167,7 +1190,7 @@
                 ...(!sets || has('less') ? [['less', 'less often']] : []),
                 ...(has('same') ? [['same', 'about the same (within 1.1×)']] : []),
               ]),
-          ['ns', descr ? 'shown, not tested' : `no difference (q > ${PADJ})`],
+          ['ns', descr ? 'shown, not tested' : DIR_WORDS.ns],
           ...(rows.some((r) => ciOf(r)) ? [['ci', '95% confidence interval']] : []),
           ...(rows.some((r) => r.ref) ? [['ref', REF_WORDS]] : []),
           ...(rows.some((r) => r.eff == null) ? [['none', '— no test within proteins']] : []),
@@ -1180,7 +1203,7 @@
           ? 'fold, log scale; the odds ratio of the test is under each row'
           : `odds ratio, log scale (${
               m === 'fisher' ? 'Fisher, across all proteins' : 'Mantel–Haenszel, within each protein'
-            })`;
+            })${rows.some((r) => r.pooled != null) ? '; the fold is under each row' : ''}`;
     return {
       a,
       m,
@@ -1249,11 +1272,11 @@
         : `<span class="cnt">${kfmt(r.a)} / ${kfmt(r.a + r.b)}</span><span class="cnt o">${kfmt(r.c)} / ${kfmt(r.c + r.d)}</span>`) +
       `<svg aria-hidden="true">${marks}</svg><span class="val ${r.dir}"${
         !r.vs && sameWhy(r) ? ` title="${esc(sameWhy(r))}"` : ''
-      }>${r.vs ? `${pcS(share1(r))} <span class="muted">` + `· ${pcS(share2(r))}</span>` : valText(r) + shareSpan(r)}</span>` +
+      }>${r.vs ? `${pcS(share1(r))} <span class="muted">` + `· ${pcS(share2(r))}</span>` : valText(r) + foldSpan(r) + shareSpan(r)}</span>` +
       `<span class="vh">${
         r.vs
           ? `${pcS(share1(r))} of your selection vs ${pcS(share2(r))} of ${esc(vsName())}`
-          : `${valOf(r) !== r.eff && r.eff != null ? `fold ${esc(fx(valOf(r)))}; ` : ''}${esc(effText(r))}, q ${fq(r.q)}`
+          : `${foldOf(r) != null && foldOf(r) !== r.eff && r.eff != null ? `fold ${esc(fx(foldOf(r)))}; ` : ''}${esc(effText(r))}, q ${fq(r.q)}`
       }${r.vs || !estLine(r) ? '' : `; ${esc(estLine(r))}`}${r.vs ? '' : sameWhy(r) ? `. ${esc(sameWhy(r))}` : ''}${
         r.ref ? `; whole dataset ${esc(effText(r.ref))}` : ''
       }</span></div>`
@@ -1356,7 +1379,7 @@
     String(t ?? '')
       .replace(/^in\s+(?=\S)/i, '')
       .replace(/^(\d+) or more\b/, '≥$1');
-  // a row's effect for the one-line summary: the fold, or the counts when the fold is huge or nil (almost no comparison
+  // a row's effect for the one-line summary: the number it shows, or the counts when that is huge or nil (almost no comparison
   // residues in the class), read from the row's own counts
   const foldOrCounts = (r) => {
     const v = valOf(r);
@@ -1710,6 +1733,9 @@
     r && r.a != null && r.a + r.b > 0 && r.c + r.d > 0 && !isSetRow(r)
       ? `${pcD(share1(r))} vs ${pcD(share2Of(r))}`
       : '';
+  // the pooled fold under the odds ratio of a test within each protein
+  const foldSpan = (r) =>
+    r.pooled != null && r.eff != null && !r.vs ? `<span class="sh">fold ${fx(r.pooled)}</span>` : '';
   const shareSpan = (r) =>
     sharePair(r) && !r.vs
       ? `<span class="sh" title="${
@@ -1733,13 +1759,15 @@
   K.sharePair = sharePair;
   // the interval drawn around a row's value: its test's, only where the value shown is that test's effect
   const ciOf = (r) => (r.lo != null && r.hi != null && valOf(r) === r.eff ? [r.lo, r.hi] : null);
-  // beneath a row's fold: the test it rests on (the odds ratio, its interval and q; for a set tested within abundance
-  // deciles, that test)
+  // beneath a row's number: beside a fold, the test it rests on (the odds ratio, its interval and q); beside the odds
+  // ratio of a test within each protein, its interval, the pooled fold and q
   const testLine = (r) => {
     const t = r;
     if (r.descriptive) return 'shown, not tested';
     if (t.eff == null || t.p === null) return 'not tested (too few)';
     const ci = t.lo != null && t.hi != null ? ` (${fxn(t.lo)}–${fxn(t.hi)})` : '';
+    if (r.pooled != null)
+      return `${ci ? `95% CI ${ci.trim().slice(1, -1)} · ` : ''}fold ${fx(r.pooled)} · q ${fq(t.q)}`;
     const or = valOf(r) !== t.eff ? `OR ${fxn(t.eff)}${ci} · ` : '';
     return `${or}q ${fq(t.q)}`;
   };
@@ -1799,6 +1827,7 @@
   K.testLine = testLine;
   K.countLine = countLine;
   K.valOf = valOf;
+  K.foldOf = foldOf;
   const strength = (r) =>
     r.dir === 'more' ? Math.log(r.lo ?? r.eff) : r.dir === 'less' ? -Math.log(r.hi ?? r.eff) : 0;
   const enough = (r) => r.a + r.c >= 10;
@@ -1814,14 +1843,17 @@
     }”`;
   };
   // what the selection does, in one clause (the bar, a figure's subtitle, Copy link): follows the Test and Compared with settings
-  K.selEffect = () =>
+  // short: for the bar, which has the whole of it on hover
+  K.selEffect = (short) =>
     vsOn()
       ? `Compared with ${S.vs === 'cmp' ? 'the sites of ' + cmpName() : 'the other ' + W.marks}.`
-      : S.m === 'fisher'
-        ? `Tested against all other ${W.residues}.`
-        : S.m === 'study'
-          ? `Tested against ${W.marks} from the same studies or databases.`
-          : `Tested against other ${W.residues} of these proteins.`;
+      : selOn() && K.sel.data() && !selTestable()
+        ? 'Not tested.'
+        : S.m === 'fisher'
+          ? `Tested against all other ${W.residues}.`
+          : S.m === 'study'
+            ? `Tested against ${W.marks} from the same studies or databases.`
+            : `Tested ${short ? 'vs' : 'against'} other ${W.residues}${short ? '' : ' of these proteins'}.`;
   const selTestable = () => !selOn() || (K.sel.data() && K.sel.testable() && K.sel.nMarks() > 0);
   // which rows a tile shows: up to 7, the classes that differ most first (a few of those less often, if any), then
   // significant ones within 1.1×; none, unknown and other classes are left to the full figure
@@ -2326,10 +2358,11 @@
       : head;
   };
   K.sameWhy = sameWhy;
-  // what a row's popover says: the name, the fold, each test in full, the counts, and what its actions open
+  // what a row's popover says: the name, the number shown, each test in full, the counts, and what its actions open
   const popOf = (a, r) => ({
     name: r.glabel || FR.row_labels?.[a.id]?.[r.category] || r.label,
-    fold: fx(valOf(r)),
+    value: fx(valOf(r)),
+    measure: !SETS(a.id) && valOf(r) === r.eff ? 'odds ratio' : 'fold',
     tests: [
       ...(SETS(a.id) ? [`Test: ${testName(a.id, 'enricher')}`, testLine(r), estLine(r)] : [testLine(r)]),
       sameWhy(r),
@@ -2348,7 +2381,7 @@
     tag: r.tag || '',
     v: r.absent ? null : valOf(r),
     lo: ciOf(r),
-    sub: r.absent ? '' : testLine(r).replace(/^OR [^·]*· /, ''), // the fold is the value shown; the odds ratio is in the hover
+    sub: r.absent ? '' : testLine(r).replace(/^(OR|95% CI) [^·]*· /, ''), // the interval is in the hover
     tip: r.absent ? '' : [countLine(r), testLine(r), sameWhy(r)].filter(Boolean).join('. '),
     pop: r.absent ? null : popOf(a, r),
     q: r.q,
@@ -2447,7 +2480,7 @@
     const btn = (k, t) => `<button type="button" class="btn small" data-rp="${k}">${t}</button>`;
     el.innerHTML =
       `<button type="button" class="rp-x" data-rp="close" aria-label="Close">×</button><h4>${esc(d.name)}</h4>` +
-      `<div><span class="rp-fold">${esc(d.fold)}</span>${
+      `<div><span class="rp-fold">${esc(d.value)}</span><span class="rp-n">${esc(d.measure)}</span>${
         d.n ? `<span class="rp-n">n = ${esc(d.n)} ${esc(d.noun)}</span>` : ''
       }</div>` +
       (d.counts ? `<p>${esc(d.counts)}</p>` : '') +
@@ -2550,7 +2583,7 @@
     const keyP =
       `<p class="key"><span><i class="kd more"></i>more often</span><span><i class="kd less"></i>less ` +
       `often</span><span><i class="kd same"></i>about the same (within 1.1×)</span><span><i class="kd ns"></i>` +
-      `<span>no difference (${gloss('q')} > ${PADJ})</span></span>${
+      `<span>not significant (${gloss('q')} > ${PADJ})</span></span>${
         vsOn()
           ? `<span><i class="kd more"></i> your ` +
             `selection’s share, <i class="kd ns"></i> that of ${esc(vsName())}</span>`
@@ -2558,7 +2591,7 @@
       }` +
       `<button class="chip-btn" type="button" id="how" aria-expanded="${S.how}">${S.how ? 'Hide details' : 'Show details'}</button></p>`;
     const howP = S.how
-      ? `<p class="how-text">Each row is a class, drawn as a fold on a log scale (the solid line is 1×, no difference). The line under it is the test: odds ratio, 95% interval and q. A row differs when q ≤ ${PADJ} and the fold or odds ratio is at least 1.1× the same way. ` +
+      ? `<p class="how-text">Each row is a class, drawn on a log scale (the solid line is 1×, no difference): the odds ratio within each protein, or the fold across all proteins. The line under it has the other number, the 95% interval and q. A row differs when q ≤ ${PADJ} and the fold or odds ratio is at least 1.1× the same way. ` +
         `Within each protein compares each ${esc(W.mark)} only with the other ${esc(W.residues)} of its own protein (Mantel–Haenszel odds ratio). ` +
         `Across all proteins pools the ${esc(W.residues)} of the ${esc(W.marked)} proteins (Fisher’s exact test). ${
           D.analyses.some((a) => a.kind === 'protein_sets')
@@ -2596,9 +2629,7 @@
       return `<div class="page-head"><h2>Your selection</h2></div><p class="sel-lead">${esc(K.sel.describe())} · ${esc(K.sel.loadingText())}</p>`;
     if (K.sel.data() && n === 0)
       return (
-        `<div class="page-head"><h2>Your selection</h2></div><p class="note">No ${esc(W.mark)} matches ` +
-        `this selection. Change the search or the filters, or <button class="linkish" type="button" ` +
-        `data-sel-clear-all>clear the selection</button>.</p>` +
+        `<div class="page-head"><h2>Your selection</h2></div>${K.tables.emptyState()}` +
         // an empty result says what the search takes, with the site's examples to try, and where the help is
         `<p class="note empty-help">The search takes a gene, an accession, a list of genes${
           (D.site.examples || []).some((e) => e.includes(':')) ? ' or a term such as key:value' : ''
@@ -2619,7 +2650,7 @@
         const p = D.proteins[pi];
         return (
           `<a class="ppill" ` +
-          `href="${esc(link('protein', p[0]))}" title="${esc(p[2])}: ${int(k)} of its ${int(p[4])} ${esc(W.marks)} selected">${esc(p[1] || p[0])} <span>${int(k)}</span></a>`
+          `href="${esc(link('protein', p[0]))}" title="${esc(p[2])}: ${int(k)} of its ${int(p[4])} ${esc(W.marks)} selected">${esc(K.protName(pi))} <span>${int(k)}</span></a>`
         );
       })
       .join('');
@@ -2770,13 +2801,10 @@
     if (!K.sel.testable()) {
       const c = K.sel.compute();
       return (
-        who +
-        (`<p class="vs-say"><b>Too few to test.</b> A ` +
-          `comparison with the other ${esc(W.marks)} needs a selection of at least ${K.sel.MIN.proteins} proteins and ${K.sel.MIN.marks} ${esc(W.marks)}; this one has ${int(c.marks.length)} ${esc(
-            c.marks.length === 1 ? W.mark : W.marks
-          )} on ${int(c.proteins ? c.proteins.size : 0)} protein${c.proteins?.size === 1 ? '' : 's'}. The shares ` +
-          `below are counts, shown without a p, a q or a reading: a few proteins cannot say what is typical of the ` +
-          `selection.</p>`)
+        `<p class="vs-say"><b>Too few to test.</b> A ` +
+        `comparison with the other ${esc(W.marks)} needs a selection of at least ${K.sel.MIN.proteins} proteins and ${K.sel.MIN.marks} ${esc(W.marks)}; this one has ${int(c.marks.length)} ${esc(
+          c.marks.length === 1 ? W.mark : W.marks
+        )} on ${int(c.proteins ? c.proteins.size : 0)} protein${c.proteins?.size === 1 ? '' : 's'}.</p>`
       );
     }
     const meths = [...(noWithin() ? [] : ['mantel_haenszel']), 'fisher', ...(K.sel.STUDY ? ['study'] : [])].filter(
@@ -2954,7 +2982,7 @@
         f = `${fxn(v)}×`;
       return SETS(a.id)
         ? `<b>${esc(label)}</b>: ${f} vs all proteins tested`
-        : `<b>${esc(cap(label))}</b>: ${f} vs other ${esc(W.residues)}`;
+        : `<b>${esc(cap(label))}</b>: ${r.shown == null ? 'odds ratio ' : ''}${f} vs other ${esc(W.residues)}`;
     };
     return `<section class="keyfind" aria-labelledby="kf-h"><h3 id="kf-h">Strongest results${
       D.variant
@@ -2995,6 +3023,8 @@
     const selBlocks = (list) => (list || []).map((f) => f()).join('');
     // a selection too small to test keeps the Overview, on the whole dataset, with a line that says so; one with no mark leaves it out
     if (selOn() && !vsOn() && !selTestable() && K.sel.data() && !K.sel.nMarks()) return lead() + selBlocks(K.selSmall);
+    // a comparison with the other marks of a selection too small to test is the one line of lead(), not a card per question
+    if (selOn() && vsOn() && K.sel.data() && !K.sel.testable()) return lead();
     const small = smallSel();
     const banner = small
       ? `<p class="note small-sel" role="status"><b>Too few to test</b> (minimum ${K.sel.MIN.proteins} proteins, ${K.sel.MIN.marks} ${esc(W.marks)}); whole dataset shown.</p>`
@@ -3191,11 +3221,10 @@
   const tooFewText = (x) =>
     `Too few ${x.control_label || 'sites'} to test (n = ${x.control_too_few.toLocaleString('en-US')}).`;
   const ctlMethod = (a) => (a.kind === 'protein_sets' ? 'enricher' : vsMethod(S.m));
-  // a control is read on the measure its tiles show: the fold (valOf), with the test's odds ratio and q (the adjusted test
-  // where there is one). Verdicts, as the Controls table's key says them:
+  // a control is read on the number its tiles show (valOf), with the test's q. Verdicts, as the Controls table's key says them:
   //   holds     the same reading as the question (at least 1.1x the same way, q <= 0.05)
   //   weaker    at least 1.1x the same way, without q <= 0.05
-  //   reversed  on the other side of 1x, at q <= 0.05 (the fold and the test pointing the same way)
+  //   reversed  on the other side of 1x, at q <= 0.05 (the number shown and the test pointing the same way)
   //   lost      otherwise: under 1.1x the same way, or the other side without q <= 0.05
   //   new       a reading the question itself does not have
   const ctlTest = (r) => r;
@@ -3248,13 +3277,14 @@
     }
     return FAILS[key][category] || [];
   }
-  // the test behind a fold, in words: "OR 0.78 (0.74–0.82), q 8.2e-7" (a fold of a protein-set test is its own measure)
+  // the test behind a number, in words: "OR 0.78 (0.74–0.82), q 8.2e-7", with the pooled fold beside a test within each
+  // protein (a fold of a protein-set test is its own measure)
   const ctlDetail = (r) => {
     if (!r) return 'not tested';
     const t = ctlTest(r),
       ci = t.lo != null && t.hi != null ? ` (${fxn(t.lo)}–${fxn(t.hi)})` : '',
       or = r.method !== 'enricher' && t.eff != null ? `OR ${fxn(t.eff)}${ci}, ` : '';
-    return `${or}q ${fq(t.q)}`;
+    return `${or}${r.pooled != null ? `fold ${fx(r.pooled)}, ` : ''}q ${fq(t.q)}`;
   };
   // "Not robust with high-confidence sites (n = 83)", "Not robust in detectable peptides": the control, and how many
   // marks it counted
@@ -3266,7 +3296,7 @@
       (n != null ? ` (n = ${int(n)})` : '')
     );
   };
-  // one plain sentence: what happens to the result under the control, fold to fold; the numbers are in the Controls table
+  // one plain sentence: what happens to the result under the control, number to number; the numbers are in the Controls table
   const failTip = (f) =>
     `This result ${f.verdict === 'reversed' ? 'reverses' : 'disappears'} when ` +
     `${f.when || 'the test is repeated with ' + f.label} (${fx(valOf(f.main))} → ${f.ctl ? fx(valOf(f.ctl)) : 'not tested'}).`;
@@ -3366,8 +3396,8 @@
         whole ? ' <span class="muted">(whole dataset)</span>' : ''
       }</h3>${pageFails(a)}</summary><details class="page-note"><summary>How to read this</summary>${
         whole ? 'These describe the whole dataset; your selection is not tested again here. ' : ''
-      }The same test again with one change each (${esc(METHOD[m] || 'proteins, hypergeometric')}), read on the fold the ` +
-      `tiles show; each cell's odds ratio, interval and q are in its tooltip. ${CTL_KEY}</details>` +
+      }The same test again with one change each (${esc(METHOD[m] || 'proteins, hypergeometric')}), read on the number the ` +
+      `tiles show; each cell's odds ratio, interval, fold and q are in its tooltip. ${CTL_KEY}</details>` +
       `<div class="tbl-card"><table class="tbl">` +
       `<thead><tr><th>Class</th><th>This question</th>${ctl
         .map((x) => `<th><a href="${esc(link('overview', x.id))}">${esc(A[x.id].control_label)}</a></th>`)
@@ -3464,7 +3494,7 @@
     if (!up.length && !dn.length) return '';
     const one = (r, d) =>
       `<article class="tile qtile ${d}"><h4>${d === 'more' ? 'More often' : 'Less often'}: <b>${esc(afterIn(r.label))}</b></h4>` +
-      `<p class="qt-line"><span class="qt-fold">${esc(fx(valOf(r)))}</span> <span class="muted small">q ${esc(fq(r.q))} · n = ${int(r.a)}</span></p></article>`;
+      `<p class="qt-line"><span class="qt-fold">${esc(fx(valOf(r)))}</span> <span class="muted small">${r.pooled != null ? `odds ratio · fold ${esc(fx(r.pooled))} · ` : ''}q ${esc(fq(r.q))} · n = ${int(r.a)}</span></p></article>`;
     return `<div class="tiles q-tiles">${up.map((r) => one(r, 'more')).join('')}${dn.map((r) => one(r, 'less')).join('')}</div>`;
   }
   function focus(aid) {
@@ -3533,19 +3563,17 @@
             }`
           : esc(a.kind === 'protein_sets' && a.sub ? '' : a.question || a.describe || '') // a set's own sub line under the card title leads
       }${
-        selOn() && !vsOn()
-          ? mod
-            ? ` <b>Your selection</b> is not tested here. The model is fitted once on every ${esc(W.mark)}.`
-            : small
-              ? ` <b>Your selection</b> is too small to test.`
-              : ` <b>Your ` +
-                `selection</b>${
-                  rows.some((r) => r.descriptive)
-                    ? ': ' + whyShown(a, rows).replace(/^Your selection /, '')
-                    : vsOn()
-                      ? ''
-                      : ', tested in this browser (exploratory).'
-                }`
+        selOn() && !vsOn() && !mod // a module's page says itself what it tests
+          ? small
+            ? ` <b>Your selection</b> is too small to test.`
+            : ` <b>Your ` +
+              `selection</b>${
+                rows.some((r) => r.descriptive)
+                  ? ': ' + whyShown(a, rows).replace(/^Your selection /, '')
+                  : vsOn()
+                    ? ''
+                    : ', tested in this browser (exploratory).'
+              }`
           : ''
       }</p>` +
       // the site file's note on this question (analysis.note), and one-click filters (analysis.note_filters: label, query)
@@ -3723,7 +3751,6 @@
     return M_PARTS.some(([k]) => k === a) ? a : partOf('m-' + a);
   };
   K.methodPart = () => partOfArg(S.arg);
-  K.methodPartOf = partOf;
   const methodMenu = () =>
     `<nav class="msub" aria-label="Methods">` +
     M_PARTS.map(
@@ -3834,7 +3861,7 @@
     const ranked = rs.filter((r) => rankable(r) && !EXCL.test(r.label)),
       top = best(ranked.length ? ranked : rs);
     const nSig = rs.filter((r) => r.q != null && r.q <= PADJ && r.eff > 1).length,
-      what = String(a.describe || 'proteins of the universe').replace(/^other /, '');
+      what = String(a.describe || 'proteins of the universe').replace(/^(other|all) /, '');
     return (
       `<p class="note ix-ceiling">Maximum possible fold <b>${fxn(cap)}×</b> (${pcS(marked / total)} of ${esc(what)} are ${esc(W.marked)}). ` +
       `Highest: ${esc(top.label)}, ${fxn(top.eff)}×; ${int(nSig)} of ${int(rs.length)} sets > 1× (q ≤ ${PADJ}).</p>`
@@ -4069,12 +4096,12 @@
         `Fisher’s exact test, Haldane–Anscombe odds ratio.</li></ul>`) +
       (`<p>Both count ${esc(W.marks)} on a protein with at least one other ${esc(W.residue)}. q: Benjamini–Hochberg ` +
         `across the classes of a question, for each test. A class counts as more or less often at q ≤ 0.05 and ` +
-        `≥ 1.1×.</p>`) +
+        `≥ 1.1×. The number shown is the odds ratio for the test within each protein and the fold for the test across all proteins.</p>`) +
       (D.analyses.some((a) => a.kind === 'protein_sets')
         ? `<p>Questions about protein classes count proteins, not ` +
           `residues. The ${esc(W.marked)} proteins in each set are compared with the other proteins of the ` +
           `question’s universe: one-sided hypergeometric test as in clusterProfiler’s enricher, ` +
-          `fold enrichment, Benjamini–Hochberg q across the sets.${
+          `fold enrichment, Benjamini–Hochberg q across the sets with at least one ${esc(W.marked)} protein.${
             D.analyses.some((a) => a.stratified)
               ? ` ${
                   D.analyses.every((a) => a.kind !== 'protein_sets' || a.stratified)
@@ -4085,7 +4112,7 @@
                 `finds abundant proteins most often. Their results are not adjusted for it; the decile estimate ` +
                 `is in each row's hover.`
               : ''
-          }</p>`
+          } With a selection, a set with fewer than ${K.sel.MIN_SHARED} of its proteins shows its counts and is not tested.</p>`
         : '') +
       `</section>` +
       everyTest() +
@@ -4231,18 +4258,18 @@
         : `Within each protein: its ${W.marks} are compared only with its own ${W.residues} (Mantel–Haenszel ` +
           `odds ratio with 95% confidence interval, continuity-corrected Cochran–Mantel–Haenszel test).`) +
       (` Only ${W.marks} on proteins with another ${W.residue} are counted. q is Benjamini–Hochberg across the ` +
-        `classes. Red: more often (q ≤ 0.05 and at least 1.1×). Slate: less often. Gray: about the same (q ≤ 0.05 but within 1.1×). Hollow: no difference (q above 0.05).`)
+        `classes. Red: more often (q ≤ 0.05 and at least 1.1×). Slate: less often. Gray: about the same (q ≤ 0.05 but within 1.1×). Hollow: ${DIR_WORDS.ns}.`)
     );
   }
   function setWords(a) {
     return (
       `One-sided hypergeometric test, as clusterProfiler’s enricher, of the ${markedUnits(a.id)} in each set ` +
-      `against the ${
+      `against ${/^all\b/.test(a.describe || '') ? '' : 'the '}${
         a.describe || 'other proteins of the universe'
       }. Fold enrichment is the share of ${markedUnits(a.id)} in the set ` +
       `over the share of all ${setUnit(a.id)} in it; fold and q are not adjusted for protein abundance. q is ` +
-      `Benjamini–Hochberg across the sets. Within abundance deciles (an estimate, where shown): a Mantel–Haenszel odds ` +
-      `ratio across deciles, asking whether an enrichment holds among proteins of similar abundance.`
+      `Benjamini–Hochberg across the sets with at least one of them. Within abundance deciles (an estimate, where shown): a Mantel–Haenszel odds ` +
+      `ratio across deciles (proteins with no PaxDb value are one more group), asking whether an enrichment holds among proteins of similar abundance.`
     );
   }
   function provenance(extra = {}) {
@@ -4298,12 +4325,27 @@
   // a label read inside a sentence: lower case, except one that names something ('PubMed IDs')
   const lcLabel = (t) => (/[A-Z]/.test(String(t).slice(1)) ? t : String(t).toLowerCase());
   const PAGE_LABEL = 'Page:';
-  function creditLines() {
+  // `dois`: a set of lower-case DOIs, to list only the data sources a figure rests on (and the site's own datasets); else all
+  // the references a figure rests on, declared in website.figure_cites by the figure's file-name key (a key also names the figures
+  // whose key starts with it and an underscore: changes_at for changes_at_more); null: not declared
+  function figDois(key) {
+    const c = D.figure_cites;
+    if (!c || !key) return null;
+    const k = c[key]
+      ? key
+      : Object.keys(c)
+          .filter((x) => key.startsWith(x + '_'))
+          .sort((a, b) => b.length - a.length)[0];
+    return k ? c[k] : null;
+  }
+  function creditLines(dois) {
+    if (Array.isArray(dois)) dois = new Set(dois.map((d) => String(d).toLowerCase()));
     const sn = D.run.snapshot || {};
     const lines = [];
+    const refs =
+      dois == null ? CIT.references || [] : (CIT.references || []).filter((r) => dois.has(String(r.doi).toLowerCase())); // the release is on the Data line
     if (CIT.preferred) lines.push(`Cite: ${CIT.preferred.text}${doiTxt(CIT.preferred.doi)}`);
-    if ((CIT.references || []).length)
-      lines.push('Data sources: ' + CIT.references.map((r) => r.short + doiTxt(r.doi)).join('; '));
+    if (refs.length) lines.push('Data sources: ' + refs.map((r) => r.short + doiTxt(r.doi)).join('; '));
     if (releaseText()) lines.push(`Data: ${releaseText()}`);
     lines.push(
       `${appText()}${CIT.version && CIT.date ? ' (' + hdate(CIT.date) + ')' : ''} · ${D.site.name}${
@@ -4314,7 +4356,11 @@
       lines.push(`Selection: ${K.sel.describe()} (${K.sel.nMarks()} ${K.sel.nMarks() === 1 ? W.mark : W.marks})`);
     // the commit and the FASTA MD5 are not in the strip: they are in the file's metadata (provenance()); the page's full
     // address (view, filters, protein, section) is, so the figure can be traced back to it
-    if (typeof location !== 'undefined' && /^https?:/.test(location.href)) lines.push(`${PAGE_LABEL} ${location.href}`);
+    // (the folds the reader had open are not part of what the figure shows: `open=` is left out of the address)
+    if (typeof location !== 'undefined' && /^https?:/.test(location.href))
+      lines.push(
+        `${PAGE_LABEL} ${location.href.replace(/([?&])open=[^&#]*(&|$)/, (m, a, b) => (b ? a : '')).replace(/[?&]$/, '')}`
+      );
     lines.push(`Exported ${hdate(stamp())}${CIT.licence ? ' · license ' + hlicence(CIT.licence) : ''}`);
     return lines;
   }
@@ -4394,7 +4440,10 @@
   const SET_TEST = 'one-sided hypergeometric test (fold enrichment), q Benjamini-Hochberg';
   const selText = () => (selOn() && K.sel.data() && !smallSel() ? K.sel.describe() || 'selection' : 'whole dataset');
   const TAIL_HEAD = ['data_version', 'selection'];
-  const tail = () => [CIT.version || '', selText()];
+  // the version of the data (the release the explorer reads), not of the app
+  // tsvCell: a value as one cell of a TSV (a tab or line break in it becomes a space; none is empty)
+  const tsvCell = (v) => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
+  const tail = () => [(D.dataset && D.dataset.version) || CIT.version || '', selText()];
   function cardTsv(aid, m) {
     const a = A[aid];
     // the rows the figure shows: the selection's, or, for one too small to test, the whole dataset's (the preamble says so)
@@ -4493,7 +4542,7 @@
             r.category,
             r.help,
             METHOD[r.method] || r.method,
-            g6(r.shown),
+            g6(foldOf(r)),
             g6(r.or),
             g6(r.lo),
             g6(r.hi),
@@ -4514,14 +4563,14 @@
       '\n'
     );
   }
-  // the fold a tile and a question's page show, in every download: for a residue row, the class's share among the marks
+  // the fold, in every download: for a residue row, the class's share among the marks
   // over its share among the comparison residues (pooled counts); for a protein set, its fold enrichment
   const FOLD_WORDS =
-    `fold: the number the page shows, the share of the class among the ${W.marks} over its share among the ` +
-    `comparison (pooled counts); the odds ratio is the test's effect.`;
+    `fold: the share of the class among the ${W.marks} over its share among the comparison (pooled counts); the odds ` +
+    `ratio is the test's effect, and the number the page shows for a test within each protein.`;
   // a protein set's fold, also on its row tested within abundance deciles (the tile shows the fold with that test)
   const foldOfRow = (r) => {
-    if (r.shown != null) return r.shown;
+    if (foldOf(r) != null) return foldOf(r);
     if (SETS(r.analysis) && r.method === 'mantel_haenszel') {
       const e = D.rows.find((x) => x.analysis === r.analysis && x.category === r.category && x.method === 'enricher');
       return e?.fold ?? null;
@@ -4555,7 +4604,7 @@
         `the ${rows.length} tests shown${S.sq ? ' for "' + S.sq + '"' : ''}${
           S.m !== 'both' ? ' (' + METHOD[S.m] + ')' : ''
         }, in the ` +
-          `columns of the release’s statistics table, and the fold the page shows. ${countWords(rows)} ` +
+          `columns of the release’s statistics table, and the fold. ${countWords(rows)} ` +
           `${rows.some((r) => !SETS(r.analysis)) ? testWords('mantel_haenszel') + ' ' + testWords('fisher').split(' Only ')[0] : ''} ` +
           FOLD_WORDS
       ) +
@@ -4582,6 +4631,17 @@
     ns: '#ffffff',
     bg: '#ffffff',
   };
+  // a protein's gene, with its accession where another protein here has the same gene (H3)
+  let GENES = null;
+  const protName = (i) => {
+    if (!GENES) {
+      GENES = new Map();
+      D.proteins.forEach((p) => GENES.set(p[1], (GENES.get(p[1]) || 0) + 1));
+    }
+    const [acc, gene] = D.proteins[i] || [];
+    return gene ? (GENES.get(gene) > 1 ? `${gene} (${acc})` : gene) : acc || '';
+  };
+  const NUC = { rna: '#7B4FBF', dna: '#B7791F' }; // RNA and DNA in every figure and viewer
   // the site's accent for exports (which sit on white: the light theme's) and a pale tint of it, from the site file's
   // website.accent; a neutral grey where the page has none
   const accent = () => {
@@ -4696,17 +4756,37 @@
     }
     return t.slice(0, lo).trimEnd() + '…';
   }
+  // shared small helpers (K.foldLab, K.clip, K.plain, K.isDark), for every module
+  // foldLab: the axis label of a fold change 2 ** k, "4×" or "1/4×"
+  const foldLab = (k) => `${k >= 0 ? 2 ** k : '1/' + 2 ** -k}×`;
+  // clip: a string cut to at most n characters, the last an ellipsis (a fixed count; K.fit cuts to a measured width)
+  const clip = (s, n) => (String(s).length > n ? String(s).slice(0, n - 1) + '…' : String(s));
+  // plain: the text of some markup, the tags dropped (each as a space) and the white space collapsed
+  const plain = (h) =>
+    String(h ?? '')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  // isDark: whether the page shows the dark theme (the reader's choice, else the system's)
+  const isDark = () => {
+    const t = document.documentElement.dataset.theme;
+    return t === 'dark' || (t !== 'light' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+  };
   // a figure's lines are wrapped to this much less than the width: its text is measured in the export's Arial-like face, and a
   // wider one a reader's system falls back to (Verdana, DejaVu Sans) must still end inside the figure
   const WSL = 1.18;
   // the credit as a strip of its own at the foot of an exported figure: a gap, a thin rule, then the lines in <g id="credit">,
   // so it can be cropped off (the PNG also keeps the citation in its metadata). Returns the SVG and the y below the strip.
-  function creditStrip(P, y, Wd, size = 10.2, lh = 14.5) {
+  function creditStrip(P, y, Wd, size = 10.2, lh = 14.5, dois, floor = 0) {
+    // the credit is set small, so it does not take the figure (the whole list of the site's sources, when the figure's own are not
+    // known, most of all)
+    size = Math.max(Math.min(size, dois == null ? 8.2 : 8.8), floor);
+    lh = size * 1.28;
     const ry = y + 14,
       out = [`<line x1="${P}" x2="${Wd - P}" y1="${ry}" y2="${ry}" stroke="${PAL.line}" stroke-width="0.75"/>`];
     let ty = ry + 7 + size;
-    creditLines().forEach((line) =>
-      wrap(line, (Wd - 2 * P) / WSL, size).forEach((t) => {
+    creditLines(dois).forEach((line) =>
+      wrap(line, (Wd - 2 * P) / (dois == null ? 1.06 : WSL), size).forEach((t) => {
         out.push(`<text x="${P}" y="${ty.toFixed(1)}" font-size="${size}" fill="${PAL.muted}">${esc(t)}</text>`);
         ty += lh;
       })
@@ -4949,9 +5029,9 @@
       P = 20,
       LW = 230,
       X0 = 262,
-      X1 = 470,
       VX = Wd - P,
       parts = [];
+    let X1 = 470;
     const T = (x, y, t, o = {}) =>
       parts.push(
         `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${o.size || 11}"${
@@ -4959,11 +5039,19 @@
         }${o.anchor ? ` text-anchor="${o.anchor}"` : ''} fill="${o.fill || PAL.ink}"${o.halo ? ' stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke"' : ''}>${esc(t)}</text>`
       );
     const vs = shown.some((r) => r.vs),
-      sc = vs ? shareAxis(shown) : tileScale(shown),
-      X = (v) => X0 + sc.X(v) * (X1 - X0);
+      sc = vs ? shareAxis(shown) : tileScale(shown);
+    // the points and lines end left of the widest value and test text, so the text never prints over them
+    if (!vs) {
+      const wmax = Math.max(
+        0,
+        ...shown.filter((r) => !r.absent).map((r) => Math.max(tw(testLine(r), 9.5), tw(fx(valOf(r)), 11, 700)))
+      );
+      X1 = Math.max(X0 + 80, Math.min(470, VX - wmax - 16));
+    }
+    const X = (v) => X0 + sc.X(v) * (X1 - X0);
     let y = 0;
     shown.forEach((r) => {
-      const lab = wrap(r.label, LW, 11).slice(0, 2),
+      const lab = wrap(r.glabel || FR.row_labels?.[a.id]?.[r.category] || r.label, LW, 11).slice(0, 2), // as the page names the row (a group tile: the question's name)
         h = Math.max(!vs ? 32 : 22, lab.length * 15 + 8),
         yc = y + h / 2;
       lab.forEach((t, k) => T(P, yc + 4 - (lab.length - 1) * 7.5 + k * 15, t));
@@ -5016,11 +5104,16 @@
     });
     if (shown.length) {
       parts.push(`<line x1="${X0}" x2="${X1}" y1="${y + 1}" y2="${y + 1}" stroke="${PAL.line}"/>`);
-      T(vs ? X1 : X(1), y + 14, vs ? sc.ticks[sc.ticks.length - 1].lab : '1×', {
-        size: 10,
-        anchor: 'middle',
-        fill: PAL.muted,
-      });
+      const ticks = vs
+        ? [[X1, sc.ticks[sc.ticks.length - 1].lab]]
+        : thinTicks(
+            sc.grid.map((k) => ({
+              x: (X(2 ** k) - X0) / (X1 - X0),
+              lab: k === 0 ? '1×' : `${+(2 ** k).toPrecision(2)}×`,
+            })),
+            X1 - X0
+          ).map((t) => [X0 + t.x * (X1 - X0), t.lab]);
+      ticks.forEach(([x, lab]) => T(x, y + 14, lab, { size: 10, anchor: 'middle', fill: PAL.muted }));
       y += 18;
     }
     const plain = (t) =>
@@ -5468,6 +5561,7 @@
       : '';
   function download(name, data, type) {
     if (K.stem) name = K.stem(name); // one scheme for every file's name (kit-tabfig.js)
+    if (/\.tsv$/.test(name) && K.namedTsv) data = K.namedTsv(data); // the protein and position columns of every file (kit-tsv.js)
     if (vSlug() && !name.includes(vSlug())) name = name.replace(/(\.[A-Za-z0-9]+)?$/, (m) => '_' + vSlug() + m);
     const blob = data instanceof Blob ? data : new Blob([data], { type: type || 'application/octet-stream' });
     const url = URL.createObjectURL(blob),
@@ -5590,6 +5684,7 @@
   }
 
   // ---- a figure frame for modules: title, subtitle, legend, the module's drawing, a note and the credit, as figure() ---
+  // dois: a set of lower-case DOIs, to credit only the sources the figure draws (and the site's own datasets)
   // type: sizes of the frame's own text in units (title, sub, key, note, credit) and the margin P, where a figure lays itself out
   // at a preset's width (the network); keySvg and keyH: a key drawn by the figure (marks, not circles) in place of `legend`.
   // At a print size (K.exp.preset().mm) no frame text is below 6 pt, whatever the figure's width in units.
@@ -5607,6 +5702,8 @@
     W: Wd = 760,
     type = {},
     extra = {},
+    dois = null,
+    credit = true,
   }) {
     const P = type.P ?? 20,
       parts = [];
@@ -5685,19 +5782,21 @@
       });
       y += 6;
     }
-    {
-      const cs = creditStrip(P, y, Wd, zC, zC * 1.42);
+    const bodyEnd = Math.ceil(y);
+    // dois: the references the figure rests on, where they are declared or its rows name them (else the site's whole list)
+    if (credit) {
+      const cs = creditStrip(P, y, Wd, zC, zC * 1.42, dois, floor);
       parts.push(cs.svg);
       y = cs.y + 6;
     }
     const H = Math.ceil(y + P - 6),
-      desc = `${title}. ${sub}. ${note} ${creditLines().join(' ')}`;
+      desc = `${title}. ${sub}. ${note} ${credit ? creditLines(dois).join(' ') : ''}`;
     const meta = JSON.stringify(provenance({ figure: title, ...(pr.id ? { size: pr.id } : {}), ...extra }));
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" width="${Wd}" height="${H}" viewBox="0 0 ${Wd} ${H}" font-family="${FF}">` +
       `<title>${esc(title)}</title><desc>${esc(desc)}</desc><metadata id="ptmcontext-provenance">${esc(meta)}</metadata>` +
       `<rect width="${Wd}" height="${H}" fill="${PAL.bg}"/>${parts.join('')}</svg>`;
-    return { svg, W: Wd, H, title, desc, meta };
+    return { svg, W: Wd, H, title, desc, meta, bodyEnd };
   }
   // one path for every download: the figure made now (at the size K.exp has), then written as SVG, PNG or PDF; or the rows
   // as TSV or CSV. The busy mark goes on the menu's toggle, which is what the reader sees while the menu is closed.
@@ -5711,8 +5810,8 @@
       await new Promise((r) => setTimeout(r, 40)); // let the cue paint before a long synchronous build
     }
     try {
-      if (kind === 'tsv') download(name + '.tsv', tsv(), 'text/tab-separated-values');
-      else if (kind === 'csv') download(name + '.csv', K.exp.csv(tsv()), 'text/csv');
+      if (kind === 'tsv') download(name + '.tsv', await tsv(), 'text/tab-separated-values');
+      else if (kind === 'csv') download(name + '.csv', K.exp.csv(await tsv()), 'text/csv');
       else {
         const f = K.exp.finish(K.exp.apply(make()));
         if (kind === 'svg') download(name + '.svg', f.svg, 'image/svg+xml');
@@ -5743,9 +5842,12 @@
     selText,
     TAIL_HEAD,
     tsvTail: tail,
+    tsvCell,
     variantSwitch,
     CIT,
     PAL,
+    NUC,
+    protName,
     accent,
     accentSoft,
     FF,
@@ -5755,6 +5857,10 @@
     thinAxesDom,
     wrap,
     fit,
+    foldLab,
+    clip,
+    plain,
+    isDark,
     DIR_WORDS,
     dirLegend,
     figureFrame,
@@ -5763,6 +5869,7 @@
     preamble,
     creditLines,
     creditStrip,
+    figDois,
     provenance,
     download,
     hdate,
@@ -5860,7 +5967,27 @@
     el.hidden = false;
     document.body.setAttribute('aria-busy', 'true');
   }
+  // Data that arrives asks for a draw: the asks of one frame are one draw (a draw that happens first answers them all).
+  // The timer is the frame's stand-in where the page is hidden and frames do not come.
+  let soon = 0,
+    soonT = 0;
+  function renderSoon() {
+    if (soon) return;
+    const go = () => {
+      if (!soon) return;
+      soon = 0;
+      clearTimeout(soonT);
+      render();
+    };
+    soon = requestAnimationFrame(go);
+    soonT = setTimeout(go, 100);
+  }
   function render() {
+    if (soon) {
+      cancelAnimationFrame(soon);
+      clearTimeout(soonT);
+      soon = 0;
+    }
     const sk = K.sel?.key?.() || null;
     if (holding) return; // the update under way draws the page when it is done
     if (sk && sk !== drawnSel && K.sel.active() && K.sel.prewarm) {
@@ -5889,7 +6016,21 @@
     $('#q-clear').hidden = !S.q;
     scope();
     const mod = K.views[S.view];
-    const page = mod ? mod.render(S.arg) : S.view === 'method' ? method() : overview();
+    // a selection of no site: the pages of its sites say so once ("No sites match"), not their charts and the dataset's numbers
+    const none =
+      selOn() &&
+      K.sel.data() &&
+      !K.sel.loading?.() &&
+      !K.sel.nMarks() &&
+      ['proteins', 'sites', 'interactions', 'network', 'mutations'].includes(S.view) &&
+      K.tables?.emptyState;
+    const page = none
+      ? `<div class="page-head"><h2>${esc(tabName(S.view, cap(S.view)))}</h2></div>${K.tables.emptyState()}`
+      : mod
+        ? mod.render(S.arg)
+        : S.view === 'method'
+          ? method()
+          : overview();
     $('#view').innerHTML = selLine() + page;
     document.title =
       S.view === 'overview'
@@ -6184,9 +6325,7 @@
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
       e.preventDefault();
     } // a modified click is the browser's: a new tab
-    if ('whole' in t.dataset) {
-      location.hash = t.getAttribute('href'); // the whole dataset: the address names no selection, so none is kept
-    } else if (t.dataset.go) {
+    if (t.dataset.go) {
       const [v, ...rest] = t.dataset.go.split('/');
       go(v, { arg: rest.join('/') });
     } else if (t.dataset.try) {
@@ -6308,21 +6447,39 @@
     }
   });
   let timer;
-  let typing = false;
+  let typing = false,
+    nWords = 0;
   $('#q').addEventListener('input', (e) => {
     clearTimeout(timer);
     qPending = true;
+    // two or more words arriving at once are a paste: a list of names opens the list page, as Enter on it does
+    const n = (e.target.value.match(/\S+/g) || []).length,
+      pasted = n - nWords >= 2;
+    nWords = n;
     timer = setTimeout(() => {
       qPending = false;
       S.q = e.target.value.trim();
-      writeHash(!typing);
+      if (pasted && K.openList?.()) {
+        committed = S.q;
+        typing = false;
+        return;
+      }
+      if (pasted && openFew()) {
+        committed = S.q;
+        typing = false;
+        return;
+      }
+      const was = location.hash,
+        first = !typing;
+      writeHash(first);
+      if (first) draft = location.hash !== was;
       typing = true;
       render();
       $('#q').focus();
     }, 150);
   });
   $('#q').addEventListener('blur', () => {
-    typing = false;
+    typing = draft = false;
   });
   // the search as last committed (on focus, Enter, a chosen suggestion or the ×): Escape returns the box to it, so a
   // half-typed edit is cancelled, and never clears the selection (the × and Clear all do, with an Undo)
@@ -6330,7 +6487,8 @@
   K.commitQ = () => {
     committed = S.q;
   };
-  $('#q').addEventListener('focus', () => {
+  $('#q').addEventListener('focus', (e) => {
+    nWords = (e.target.value.match(/\S+/g) || []).length;
     if (!qPending) committed = S.q;
   });
   $('#q').addEventListener('keydown', (e) => {
@@ -6374,23 +6532,59 @@
       el.hidden = true;
     }, 8000);
   }
-  // the selection as it is now, and a toast that puts it back
+  // the selection as it is now (the whole address), and a toast that puts it back. When the entry before the current one is
+  // that address, Undo goes back to it; otherwise it writes the address as a new entry.
   K.undoable = (text) => {
-    const was = { q: S.q, f: JSON.parse(JSON.stringify(S.f)), view: S.view, arg: S.arg };
-    return () =>
+    const was = hashNow();
+    return () => {
+      const now = location.hash,
+        mine = history.state;
       toast(text, () => {
-        Object.assign(S, was);
+        if (location.hash === now && mine?.ptmcFrom === was && history.state?.ptmcSeq === mine.ptmcSeq) {
+          addEventListener(
+            'popstate',
+            () => {
+              committed = S.q;
+            },
+            { once: true }
+          );
+          history.back();
+          return;
+        }
+        if (location.hash !== was) history.pushState(null, '', was);
+        onNav();
         committed = S.q;
-        writeHash(true);
-        render();
       });
+    };
   };
   K.toast = toast;
+  // two or more sites named (AKT1 S473 T308, AKT1 S473, AKT1 T308) and nothing else: the Sites view, the selected-sites
+  // layout with exactly those sites; the ones the data has no mark for are said once the marks are in
+  let fewNote = S.view === 'sites' ? S.q : ''; // also a link that arrives at the Sites view with the search
+  (K.afterRender ||= []).push(() => {
+    if (!fewNote || !K.sel?.peek?.()) return;
+    const q = K.sel.parse(fewNote),
+      miss = q.missing;
+    fewNote = '';
+    if (miss.length && new Set(q.sites.map((x) => `${x[0]}:${x[1]}`)).size > 1)
+      toast(`Not available, left out: ${miss.join(', ')}`);
+  });
+  function openFew() {
+    const q = K.sel?.parse(S.q);
+    if (!q || !K.views.sites || q.terms.length || q.words.length || q.unmatched.length) return false;
+    // a protein named again beside its own sites (AKT1 S473 vs AKT1 T308) adds nothing; another one is a list
+    if (q.absent.length || q.ignored.length || new Set(q.sites.map((x) => `${x[0]}:${x[1]}`)).size < 2) return false;
+    if (q.genes.some((g) => !q.sites.some((x) => x[0] === g))) return false;
+    fewNote = S.q;
+    go('sites');
+    return true;
+  }
   // a search that names one protein (and nothing else) opens it; "GENE <site>" opens the site's card
   function openIfOne() {
     const q = K.sel?.parse(S.q);
     if (!q || q.terms.length || q.words.length || q.unmatched.length || q.absent.length || q.ignored.length)
       return false;
+    if (openFew()) return true;
     const prots = [...new Set([...q.genes, ...q.sites.map((x) => x[0])])];
     if (prots.length !== 1 || !K.views.protein) return false;
     const acc = D.proteins[prots[0]][0],
@@ -6415,6 +6609,7 @@
         writeHash(true);
         render();
       }
+      draft = false;
     }
   });
   $('#q-clear').addEventListener('click', () => {
@@ -6435,6 +6630,13 @@
   }; // before a click changes the address in place: Back returns to this scroll
   const onNav = () => {
     if (location.hash === shown) return;
+    // a step back or forward over an opened section, not a link that lands on one
+    const stepped = shownFrom === location.hash || (history.state?.ptmcFrom ?? null) === shown;
+    shownFrom = history.state?.ptmcFrom ?? null;
+    if (stepped && K.onlySections?.(shown, location.hash)) {
+      shown = location.hash;
+      return;
+    }
     if (shown != null) scrolled[shown] = scrollY;
     const was = pageOf(),
       wasProt = S.view === 'protein' ? S.arg.split('/')[0] : null;

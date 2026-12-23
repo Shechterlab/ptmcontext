@@ -2289,7 +2289,7 @@
   const questionTitle = (res) => {
     const uw = unitWord(res.unit);
     return res.unit === 'sites'
-      ? `Do the ${uw} in each region stand out?`
+      ? `Do the ${uw} in each region differ from the other residues?`
       : `Are the ${uw} in each region ${W.marked} more often?`;
   };
   function controls() {
@@ -2365,7 +2365,7 @@
       lead = regionPhrase(res, pick.m, noun);
     if (fd.sitesU) {
       const or = pick.or ?? pick.fold;
-      return `${pre}${lead} ${d === 'ns' ? 'do not clearly differ from the other residues' : `stand out from the other residues: ${d === 'more' ? 'higher' : 'lower'} odds`} (OR ${or >= 10 ? Math.round(or) : or.toFixed(1)}, q ${fq1(pick.q)}).`;
+      return `${pre}${lead} ${d === 'ns' ? 'do not clearly differ from the other residues' : `have ${d === 'more' ? 'higher' : 'lower'} odds than the other residues`} (OR ${or >= 10 ? Math.round(or) : or.toFixed(1)}, q ${fq1(pick.q)}).`;
     }
     const sh = (v) => `${Math.round(v * 100)}%`;
     return `${pre}${lead} are ${W.marked} ${d === 'more' ? 'more often than' : d === 'less' ? 'less often than' : 'about as often as'} proteins in general (${sh(pick.k / pick.n)} vs ${sh(fd.base)}${d === 'ns' ? `; not a clear difference, q ${fq1(pick.q)}` : `; q ${fq1(pick.q)}`}).`;

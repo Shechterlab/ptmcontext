@@ -17,6 +17,10 @@
   const { D, W, A, S, esc, int, cap } = K;
   const ST = window.PTMC_STATS;
   const SEL_MIN = { proteins: D.compare?.min_proteins ?? 10, marks: D.compare?.min_marks ?? 30 }; // website.compare.min_proteins / min_marks; the defaults are the original explorer's
+  // the fewest proteins (or genes) of a selection or a list a protein set must hold to be tested (website.compare.min_shared).
+  // A set with fewer is shown with its counts and no p or q (r.few; ST.familyQ keeps it in the family)
+  const MIN_SHARED = D.compare?.min_shared ?? 3;
+  const setP = (few, p) => (few ? { few: true, p: null } : { p: p() });
   const SPECS = D.attribute_specs || {};
   const P = (D.proteins || []).map(([acc, gene, name, len, marks, cand, entry], i) => ({
     i,
@@ -85,12 +89,17 @@
       (aliasesOf[p.i] ||= []).push(n);
     }
   });
+  // the current gene symbols of the reviewed proteins with no mark here (D.absent_genes): such a word names that protein, so
+  // no other protein's old or alternative symbol answers to it, and no near symbol is suggested for it
+  const ABSENT = new Set((D.absent_genes || []).map((g) => String(g).toUpperCase()));
   // a name: the protein(s) it names, and whether by another name than the gene, accession or entry name
+  const LINK_WORD = /^(a|an|and|as|at|by|for|in|is|of|on|or|the|to|with)$/; // in lower case, never another name of a gene (OF is BRIP1's)
   const lookup = (t) => {
     const ex = protOf(t);
     if (ex) return { ps: ex, via: false };
-    const u = String(t).toUpperCase(),
-      al = byAlias[u] || (norm(u).length >= 3 ? byNorm[norm(u)] : null);
+    const u = String(t).toUpperCase();
+    if (ABSENT.has(u) || LINK_WORD.test(t)) return null;
+    const al = byAlias[u] || (norm(u).length >= 3 ? byNorm[norm(u)] : null);
     return al ? { ps: al, via: true } : null;
   };
   const nameOf = (p) => (p.gene ? String(p.gene).split(/[\s;]+/)[0] : p.acc);
@@ -505,7 +514,9 @@
       nWords: 0,
       nNamed: 0,
     };
-    const raw = String(q || '').trim();
+    // residues written out, link words and a site written before its protein, read as the notations below (kit-names.js tidy)
+    const typed = String(q || '').trim(),
+      raw = window.PTMNames?.tidy?.(typed, lookup) ?? typed;
     // words are split at spaces, commas and semicolons; a key:value term keeps its commas (go:a,b) and a quoted value its spaces
     const toks = [],
       apart = new Set(); // tokens a comma or semicolon followed (a name in two words does not span them)
@@ -596,14 +607,17 @@
             (VAR_RE.test(toks[j]) && RESIDUES.has(toks[j][0].toUpperCase())))
         ) {
           const tok = toks[j],
-            pos = (window.PTMNames.pos(tok) || { pos: +tok.replace(/\D/g, '') }).pos,
+            pp = window.PTMNames.pos(tok),
+            pos = (pp || { pos: +tok.replace(/\D/g, '') }).pos,
+            // the residue as written: S of pS15, the first letter of R216C
+            typedRes = pp ? pp.letter : /^[A-Z]/i.test(tok) ? tok[0].toUpperCase() : '',
             other = lookup(tok),
             vm = VAR_RE.exec(tok);
           if (vm) out.variants.push([nameOf(l.ps[0]), vm[1].toUpperCase(), pos, vm[3].toUpperCase()]);
           if (other) {
             // the site when the position is a mark, or when the protein's residue there is the one typed (or one either
             // side, as the numbering may differ by one); otherwise the name (ERBB2 P53 is TP53)
-            const want = /^[A-Z]/i.test(tok) ? tok[0].toUpperCase() : '';
+            const want = typedRes;
             if (want && SD) l.ps.forEach(seqWant); // read again when the sequence arrives
             // before the marks are in nothing can be checked: a gene followed by a residue and a position is read as its site
             // (it is read again, and the name kept if it does not fit, when they arrive)
@@ -617,7 +631,7 @@
             if (!fits) break;
             out.ambiguous.push([tok, nameOf(l.ps[0])]);
           }
-          addSite(l.ps, pos, /^[A-Z]/i.test(tok) ? tok[0].toUpperCase() : '');
+          addSite(l.ps, pos, typedRes);
           any = true;
           j++;
           out.nWords++;
@@ -633,7 +647,11 @@
         continue;
       }
       const so = window.PTMNames.siteOf(t, lookup); // GENE_216, GENE-R216, GENE/216, H4R3
-      if (so) {
+      // one word with no separator (DPP6 as DP P6) is a name, not a site, when its residue is not one of this explorer's
+      // and the protein does not have it there (its sequence is asked for, and the search read again when it arrives)
+      const glued = so && so.letter && !RESIDUES.has(so.letter) && /[A-Z0-9]/i.test(t[so.name.length]);
+      if (glued && SD) so.hit.ps.forEach(seqWant);
+      if (so && !(glued && so.hit.ps.every((p) => siteProblem(p, so.pos, so.letter)))) {
         named(so.name, so.hit);
         addSite(so.hit.ps, so.pos, so.letter);
         continue;
@@ -644,7 +662,7 @@
         continue;
       }
       const w = t.toLowerCase();
-      if (P.some((p) => wordHits(p, w))) out.words.push(w);
+      if (!ABSENT.has(t.toUpperCase()) && P.some((p) => wordHits(p, w))) out.words.push(w);
       else out.unmatched.push(t);
     }
     // a list that names proteins: its other plain words are names with no marked protein, not filters on the names
@@ -660,6 +678,7 @@
       out.unmatched = [];
     }
     [...out.unmatched, ...out.absent].forEach((w) => {
+      if (ABSENT.has(w.toUpperCase())) return;
       const n = nearSymbols(w);
       if (n.length) out.typos[w] = n.map((p) => [p.i, nameOf(p)]);
     });
@@ -1196,7 +1215,7 @@
           c: M - k,
           d: N - M - n + k,
           fold: k / n / (M / N),
-          p: ST.hyperSF(k, N, M, n),
+          ...setP(k < MIN_SHARED, () => ST.hyperSF(k, N, M, n)),
           method: 'enricher',
           selection: true,
         };
@@ -1207,12 +1226,10 @@
     const named = compute().q.genes.length || compute().q.sites.length;
     const held = ownSets(aid),
       isOwn = (r) => held.sets.has(r.category),
-      tested = rows.filter((r) => !isOwn(r)),
-      q = ST.bh(tested.map((r) => r.p));
+      tested = new Set(ST.familyQ(rows.filter((r) => !isOwn(r))));
     rows.forEach((r) => {
-      const k = tested.indexOf(r),
-        why = held.all ? 'made' : k < 0 ? 'own' : named ? 'named' : r.a === n ? 'defined' : null;
-      r.q = why ? null : q[k];
+      const why = held.all ? 'made' : !tested.has(r) ? 'own' : named ? 'named' : r.a === n ? 'defined' : null;
+      if (why) r.q = null;
       r.descriptive = !!why;
       if (why) Object.assign(r, { why, ...(why === 'defined' ? { definedBy: r.category } : {}) });
     });
@@ -1227,7 +1244,7 @@
   //   study            within studies: Mantel–Haenszel over the marks reported by exactly the same sources (the
   //                    attribute website.compare.stratify names), so a difference is not which studies report them
   // Protein sets: the selection's proteins against the other marked proteins of the background (hypergeometric), or
-  // against the other selection's (Fisher). BH within each question and test.
+  // against the other selection's (Fisher). BH over the tests of all questions together.
   const MIN_SIDE = 10;
   const STUDY = (() => {
     const c = D.compare?.stratify;
@@ -1478,7 +1495,9 @@
           d = n2 - c,
           [lo, hi] = woolf(a, b, c, d);
         // against the other marked proteins: one-sided hypergeometric over the marked background, as the site's own test
-        const p = S.vs === 'cmp' ? ST.fisher(a, b, c, d).p : ST.hyperSF(a, n1 + n2, a + c, n1);
+        // (two selections: too few when neither has enough, as a set can also be rarer in the first)
+        const few = (S.vs === 'cmp' ? Math.max(a, c) : a) < MIN_SHARED,
+          p = () => (S.vs === 'cmp' ? ST.fisher(a, b, c, d).p : ST.hyperSF(a, n1 + n2, a + c, n1));
         return {
           analysis: aid,
           category: s,
@@ -1488,9 +1507,9 @@
           d,
           fold: a / n1 / ((a + c) / (n1 + n2)),
           or: ((a + 0.5) * (d + 0.5)) / ((b + 0.5) * (c + 0.5)),
-          lo,
-          hi,
-          p,
+          lo: few ? null : lo,
+          hi: few ? null : hi,
+          ...setP(few, p),
           method: 'enricher',
           selection: true,
           vs: S.vs,
@@ -1499,9 +1518,8 @@
       .filter(Boolean);
     const named = compute().q.genes.length || compute().q.sites.length;
     const why = circularFor(aid, G.cons) ? 'made' : named ? 'named' : null;
-    const q = ST.bh(rows.map((r) => r.p));
-    rows.forEach((r, k) => {
-      r.q = why ? null : q[k];
+    ST.familyQ(rows).forEach((r) => {
+      if (why) r.q = null;
       r.descriptive = !!why;
       if (why) r.why = why;
     });
@@ -1559,11 +1577,7 @@
       });
       fam[id] = out;
     }
-    const tested = Object.values(fam).flatMap((rs) => rs.filter((r) => !r.descriptive && r.p != null)),
-      q = ST.bh(tested.map((r) => r.p));
-    tested.forEach((r, k) => {
-      r.q = q[k];
-    });
+    ST.familyQ(Object.values(fam).flatMap((rs) => rs.filter((r) => !r.descriptive && (r.p != null || r.few))));
     Object.values(fam).forEach((rs) => K.decorate(rs));
     return (c.retests[key] = fam);
   }
@@ -1644,9 +1658,9 @@
       .filter(([, v]) => v && v.length)
       .map(([k, v]) => k + '~' + v.map(enc).join('|'))
       .join(';');
-  // a hand-edited or stale link: malformed parts and keys this site does not have are dropped
+  // a hand-edited or stale link: malformed parts and keys this site does not have are dropped (named in `gone`)
   // the filters a link's f= holds; unknown keys are dropped
-  function decodeF(s) {
+  function decodeF(s, gone) {
     const f = {};
     String(s || '')
       .split(';')
@@ -1654,7 +1668,10 @@
       .forEach((part) => {
         const [k0, v] = part.split('~'),
           k = k0 && dec(k0);
-        if (!k || !v || !validKey(k)) return;
+        if (!k || !v || !validKey(k)) {
+          if (k && gone) gone.push(k);
+          return;
+        }
         const vals = v
           .split('|')
           .map(dec)
@@ -1663,9 +1680,52 @@
       });
     return f;
   }
+  // what a link's f= left out, and whether its values are still to be checked against the marks' data
+  let dropped = [],
+    vetting = false;
   function decode(s) {
-    S.f = decodeF(s);
+    S.f = decodeF(s, (dropped = []));
+    vetting = dropped.length > 0 || Object.keys(S.f).length > 0;
   }
+  // a filter's value that this site's data has (any value is taken where the data does not say: a pattern, a module's kind)
+  const valueSets = {};
+  function valueKnown(key, v) {
+    const [kind, id] = key.split(':');
+    if (kind === 'a') return !SD.classes[id] || SD.classes[id].includes(v);
+    if (kind === 't') return !SD.attributes[id] || SD.attributes[id].includes(v);
+    if (kind === 'p') return v === '*' || !setMembers[id] || v in setMembers[id];
+    if (kind === 's') return !A[id]?.scores?.levels || A[id].scores.levels.map(String).includes(String(v));
+    if (kind === 'n') return v !== '' && !isNaN(+v);
+    if (kind === 'r') {
+      const sp = RSPEC(id) || {};
+      if (sp.kind === 'number') return v !== '' && !isNaN(+v);
+      const vals = D.protein_attributes?.values?.[id];
+      if (!vals) return true;
+      valueSets[key] ||= new Set(vals.flatMap((x) => String(x || '').split(sp.separator || '; ')));
+      return valueSets[key].has(v) || v in (sp.values || {});
+    }
+    return true;
+  }
+  // after the address is read and the marks are in: the filters the site does not have are left out of it, in place, and said
+  function vet() {
+    if (!vetting) return;
+    if (!SD) return need();
+    vetting = false;
+    Object.entries(S.f).forEach(([k, vals]) => {
+      const ok = vals.filter((v) => valueKnown(k, v));
+      if (ok.length === vals.length) return;
+      vals.filter((v) => !ok.includes(v)).forEach((v) => dropped.push(`${k}~${v}`));
+      if (ok.length) S.f[k] = ok;
+      else delete S.f[k];
+    });
+    if (!dropped.length) return;
+    const shown = dropped.slice(0, 3).join(', ') + (dropped.length > 3 ? ` and ${dropped.length - 3} more` : '');
+    dropped = [];
+    K.writeHash(false);
+    K.render();
+    K.toast?.(`Not available, left out: ${shown}`);
+  }
+  (K.afterRender ||= []).push(vet);
   // a saved selection's (or any link's) search and filters, from its hash
   function stateOfHash(h) {
     const qs = String(h || '').split('?')[1] || '',
@@ -1731,7 +1791,7 @@
     const undo = K.undoable?.('Selection cleared.');
     S.f = {};
     S.q = '';
-    Object.assign(S, { view: 'overview', arg: '' });
+    if (S.view === 'list') Object.assign(S, { view: 'overview', arg: '' }); // the gene list page is the selection; every other page stays
     K.writeHash(true);
     K.render();
     K.commitQ?.();
@@ -1953,6 +2013,7 @@
       prewarm,
       key: () => (SD ? stateKey() : null),
       MIN: SEL_MIN,
+      MIN_SHARED,
       valueLabel,
       classLabel,
       listHtml,

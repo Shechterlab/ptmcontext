@@ -1,7 +1,7 @@
 """The Compare marks page of `ptmc pages`: each explorer's own result for the questions they share, side by side.
 
 Nothing is recomputed. A cell is the row an explorer's own statistics table holds for a class, read the way that
-explorer's page reads it (the fold it shows, the odds ratio and q of its test, the test's name and its comparison
+explorer's page reads it (the number it shows, its fold, the odds ratio and q of its test, the test's name and its comparison
 group, n); a class an explorer does not test is "not tested", never 0. The questions and classes to pair, their labels
 and the page's words come from the landing config's `compare` block (sites/landing.yml); no site is named here.
 Written beside the landing page: compare/index.html (the page, with its data inline) and compare/compare.json.
@@ -15,7 +15,9 @@ import html
 import json
 from pathlib import Path
 
-PADJ, MIN_EFFECT = 0.05, 1.1  # the explorers' reading: q at most 0.05 and a fold of at least 1.1 either way (kit.js)
+from ..statistics import set_background
+
+PADJ, MIN_EFFECT = 0.05, 1.1  # the explorers' reading: q at most 0.05 and an effect of at least 1.1 either way (kit.js)
 FOLD_METHODS = ('fisher', 'mantel_haenszel', 'study')  # a residue row's fold is read from these rows' counts
 BIG = 1e300  # an infinite odds ratio (every set member marked), as the explorers write it
 
@@ -146,13 +148,15 @@ def read_rows(path: Path) -> dict:
                 'hi': _num(r['odds_ratio_ci_high']),
                 'p': _num(r['p']),
                 'q': _num(r['q']),
-                'background': r.get('background', ''),
+                'background': set_background(r.get('background', ''))
+                if r['method'] == 'enricher'
+                else r.get('background', ''),
             }
     return out
 
 
 def _direction(v, t, q) -> str:
-    """The explorers' reading of a row (kit.js dir): q at most 0.05, the fold and the test pointing the same way, a fold of at least 1.1 either way."""
+    """The explorers' reading of a row (kit.js dir): q at most 0.05, the number shown and the test pointing the same way, at least 1.1 either way."""
     if v is None or q is None or q > PADJ:
         return 'ns'
     if t is not None and (v >= 1) != (t >= 1):
@@ -163,10 +167,9 @@ def _direction(v, t, q) -> str:
 def cell(rows: dict, analysis: dict, aid: str, cat: str) -> dict | None:
     """One explorer's result for a class, as its own page shows it, or None when it has no row for it.
 
-    A residue question is read by its default test (within each protein): the fold is the share of the marks in the class
-    over the share of the comparison residues in it, from that row's counts; the odds ratio, its interval and q are the
-    test's. A protein-set question shows the fold enrichment of its hypergeometric row, with the direction and q read from
-    its test within abundance deciles where it has one."""
+    A residue question is read by its default test (within each protein): its odds ratio, interval and q; the fold beside
+    it is the share of the marks in the class over the share of the comparison residues in it, from that row's counts. A protein-set question shows the fold enrichment of its hypergeometric row, with that
+    row's direction and q."""
     by = rows.get((aid, cat))
     if not by:
         return None
@@ -177,12 +180,12 @@ def cell(rows: dict, analysis: dict, aid: str, cat: str) -> dict | None:
     eff = r['or'] if r['or'] is not None else r['fold']
     if eff is None:
         return {'state': 'few', 'analysis': aid, 'title': analysis.get('title', aid)}
-    shown = None
+    fold = None
     if sets:
-        shown = r['fold']
+        fold = r['fold']
     elif None not in (r['a'], r['b'], r['c'], r['d']) and r['a'] + r['b'] > 0 and r['c'] + r['d'] > 0 and r['c'] > 0:
-        shown = (r['a'] / (r['a'] + r['b'])) / (r['c'] / (r['c'] + r['d']))
-    v = shown if shown is not None else eff
+        fold = (r['a'] / (r['a'] + r['b'])) / (r['c'] / (r['c'] + r['d']))
+    v = fold if sets and fold is not None else eff
     # a protein set is read by its own hypergeometric row (fold, q, direction), not adjusted for protein abundance; the test
     # within abundance deciles is an estimate that goes beside it (`est`), never into the reading
     est = by.get('mantel_haenszel') if sets else None
@@ -195,15 +198,16 @@ def cell(rows: dict, analysis: dict, aid: str, cat: str) -> dict | None:
         'state': 'few' if few else 'ok',
         'analysis': aid,
         'title': analysis.get('title', aid),
-        'v': None if v >= BIG else v,  # the explorers print a fold of 1,000 or more as "> 1,000"
+        'v': None if v >= BIG else v,  # the explorers print 1,000 or more as "> 1,000"
         'big': v >= BIG,
-        'measure': 'fold enrichment' if sets else 'fold',
+        'measure': 'fold enrichment' if sets else 'odds ratio',
+        'fold': None if fold is None or fold >= BIG else fold,
         'or': None if sets or t_eff is None or t_eff >= BIG else t_eff,
         'lo': None if sets or t['lo'] is None or t['lo'] >= BIG else t['lo'],
         'hi': None if sets or t['hi'] is None or t['hi'] >= BIG else t['hi'],
         'q': t['q'],
         'dir': _direction(v, t_eff, t['q']),
-        # q at most 0.05 but the fold and the test point different ways: the explorers give no reading (hollow)
+        # q at most 0.05 but the number shown and the test point different ways: the explorers give no reading (hollow)
         'split': bool(t['q'] is not None and t['q'] <= PADJ and t_eff is not None and (v >= 1) != (t_eff >= 1)),
         'n': r['a'],
         'test': SET_TEST_NAMES['enricher'] if sets else TEST_NAMES['mantel_haenszel'],
@@ -279,6 +283,7 @@ def build_data(cfg: dict, built: list[dict], log=print) -> dict | None:
                 sets = a.get('kind') == 'protein_sets'
                 tests[e['id']] = {
                     'test': SET_TEST_NAMES['enricher'] if sets else TEST_NAMES['mantel_haenszel'],
+                    'measure': 'fold enrichment' if sets else 'odds ratio',
                     'note': SET_NOTE if sets else '',
                     'kind': 'sets' if sets else 'residues',
                     'title': a.get('title', aid),

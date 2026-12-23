@@ -83,7 +83,13 @@
     return (
       `<article class="tile" id="tile-${esc(a.id)}" data-tile="${esc(a.id)}" tabindex="0"><header><h3>${esc(card.title || a.title)}</h3>${K.detailsLink(a.id)}</header>` +
       `<div class="vm">${rows.map((r) => meterRow(r[0], r[1], r[2], max, r[3], tipOf(r))).join('')}</div>` +
-      `${loading}<div class="tact">${K.tilekit.dlMenu(card.title || a.title, [], 'vexp', a.id)}</div></article>`
+      `${loading}${
+        v.box
+          ? `<div class="tact">${K.tilekit
+              .dlMenu(card.title || a.title, ['pdf', 'svg', 'png', 'tsv'], 'vm-exp', a.id)
+              .replace(/data-vm-exp="(\w+)"/g, `data-vm-exp="$1" data-vm-aid="${esc(a.id)}"`)}</div>`
+          : ''
+      }</article>`
     );
   }
 
@@ -409,9 +415,19 @@
   });
   K.clicks.push([
     '[data-vm-exp]',
-    (el) => {
-      const v = VIEWS.find((x) => x.analysis === el.dataset.vmAid),
-        F = FIG[el.dataset.vmAid];
+    async (el) => {
+      const v = VIEWS.find((x) => x.analysis === el.dataset.vmAid);
+      // from a tile: the figure of the question's page, made here once its numbers are in
+      if (v?.box && !FIG[el.dataset.vmAid] && !groups(v)) {
+        el.setAttribute('aria-busy', 'true');
+        try {
+          await K.sel.ready;
+        } finally {
+          el.removeAttribute('aria-busy');
+        }
+      }
+      const G = v?.box && !FIG[el.dataset.vmAid] ? groups(v) : null,
+        F = FIG[el.dataset.vmAid] || (G && { make: () => boxSvg(v, G), tsv: () => boxTsv(v, G) });
       if (!v || !F) return;
       K.exportFigure(
         el.dataset.vmExp,

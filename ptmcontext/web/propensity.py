@@ -495,10 +495,10 @@ def germline_payload(changes: list[pd.DataFrame], prop: pd.DataFrame, totals: di
 # ---- the oncoprint -------------------------------------------------------------------------------------------------------
 
 
-def onco_payload(burden: pd.DataFrame, changes: list[pd.DataFrame], marks: dict[str, set[int]]) -> dict:
-    """The oncoprint's file (data/onco.json): samples [[id without 'TCGA-', project index, hypermutated 0/1, coding calls per
+def onco_payload(burden: pd.DataFrame, changes: list[pd.DataFrame], marks: dict[str, set[int]], source: str) -> dict:
+    """The oncoprint's file (data/onco.json), of the samples of `source`: samples [[id without 'TCGA-', project index, hypermutated 0/1, coding calls per
     Mb], ...]; projects; sites {accession: [[position, [sample index * 2 + 1 for a stop change, else * 2, ...]], ...]}."""
-    b = burden[burden['source'] == 'tcga_mc3'].reset_index(drop=True)
+    b = burden[burden['source'] == source].reset_index(drop=True)
     projects = sorted(b['group'].dropna().unique().tolist())
     pi = {p: i for i, p in enumerate(projects)}
     at = {sid: i for i, sid in enumerate(b['sample_id'])}
@@ -710,6 +710,7 @@ def build(site: dict, run: dict, listing: list, records: dict, seqs: dict, out: 
         'group_names': json.loads((Path(__file__).resolve().parents[1] / 'config' / 'tcga_projects.json').read_text())[
             'names'
         ],
+        **({'method': cfg['method']} if cfg.get('method') else {}),
         'summary': summaries(site['id'], run, cfg, log),
     }
     # the waterfall and oncoprint files
@@ -762,7 +763,9 @@ def build(site: dict, run: dict, listing: list, records: dict, seqs: dict, out: 
         ]
         if ch:
             burden = pd.read_csv(bf, sep='\t', dtype={'group': str})
-            op = onco_payload(burden, ch, marks)
+            op = onco_payload(
+                burden, ch, marks, next(s['frequency_source'] for s in sources if s.get('frequency_source'))
+            )
             text = json.dumps(op, separators=(',', ':'))
             (out / 'data' / 'onco.json').write_text(text)
             res['onco'] = {'file': 'data/onco.json'}

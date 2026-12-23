@@ -4,6 +4,7 @@ aside, only the residues of detectable peptides), each a new question that names
 from __future__ import annotations
 
 import json
+import os
 
 import numpy as np
 import pandas as pd
@@ -356,6 +357,14 @@ def test_a_failed_control_keeps_its_row_with_a_badge_in_the_kit():
 
 
 def _playwright():
+    """the global packages' folder when it has playwright, else None; with PTMC_NEEDS_BROWSER (CI) its absence fails the test"""
+    root = _playwright_root()
+    if root is None and os.environ.get('PTMC_NEEDS_BROWSER'):
+        pytest.fail('playwright is not among the global npm packages, and PTMC_NEEDS_BROWSER is set')
+    return root
+
+
+def _playwright_root():
     import shutil
     import subprocess
 

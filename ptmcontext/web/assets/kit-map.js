@@ -33,7 +33,8 @@
     STK_TITLE = STK ? cap(STK.noun.split(' ')[0]) : '';
   const OWN_ROWS = (CFG.rows || []).filter((r) => r && r.id);
   const ROW_INDEX = D.map_rows || []; // the rows' ids, as the items name them
-  const SOURCES = CFG.sources || {};
+  const SOURCES = CFG.sources || {},
+    CITES = CFG.cites || {}; // the DOIs each row rests on, by row id
   const PALETTE = ['#2A78D6', '#EB6834', '#1BAF7A', '#A23B12', '#7C3AED', '#0891B2', '#B45309', '#BE185D'];
   // Kyte & Doolittle (1982), and the EMBOSS charge scale
   const KD = {
@@ -97,8 +98,8 @@
       ptm: '#7C8A93',
       own: '#E07B39',
       rtick: '#B8C2C8',
-      rna: '#7B4FBF',
-      dna: '#B7791F',
+      rna: K.NUC.rna,
+      dna: K.NUC.dna,
       protein: '#0E7490',
       self: '#7FA9B6',
       chargeP: '#2F6FD6',
@@ -140,10 +141,7 @@
       aro: { F: '#3FB5CF', Y: '#A98BE0', W: '#D9A548' },
     },
   };
-  const isDark = () => {
-    const t = document.documentElement.dataset.theme;
-    return t === 'dark' || (t !== 'light' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches);
-  };
+  const isDark = K.isDark;
   function pal(ex) {
     const css = (v) => (ex ? '' : getComputedStyle(document.documentElement).getPropertyValue(v).trim());
     const dark = !ex && isDark();
@@ -423,10 +421,13 @@
   ];
   const DEFAULT_ORDER = ROWS.map((r) => r[0]);
   const known = new Set(store.get('ptmc-map-known', []));
+  // the reader's row choices are saved together (off, order, known) when a row is changed; a browser with `known` but no
+  // saved order holds no choice (an earlier build wrote `known` on the first visit alone), so the defaults apply
+  const chosen = store.get('ptmc-map-order', null) !== null;
   const M = {
     off: new Set([
-      ...store.get('ptmc-map-off', []).filter((id) => ROW_OF[id]),
-      ...DEFAULT_OFF.filter((id) => !known.has(id) || !store.get('ptmc-map-known', null)),
+      ...(chosen ? store.get('ptmc-map-off', []).filter((id) => ROW_OF[id]) : []),
+      ...DEFAULT_OFF.filter((id) => !chosen || !known.has(id) || !store.get('ptmc-map-known', null)),
     ]),
     order: store.get('ptmc-map-order', DEFAULT_ORDER),
     colour: store.get('ptmc-map-colour', null),
@@ -502,12 +503,7 @@
   })();
   const mode = () => MODES.find((x) => x.id === M.colour) || MODES[0];
   // a mark's values of an attribute, as a list (a category is one value; none is an empty list)
-  const valsOf = (m, name) => {
-    const s = SPECS[name];
-    if (!s) return [];
-    const v = String(m[3]?.[attrIdx(name)] ?? '');
-    return v === '' ? [] : s.kind === 'list' ? v.split(s.separator || '; ') : [v];
-  };
+  const valsOf = K.cols.markVals;
   const RX = {};
   const holds = (m, c) => {
     if (!SPECS[c.attribute]) return false; // an attribute these marks lack: the condition never holds
@@ -1038,7 +1034,8 @@
     const parts = [],
       back = [],
       legend = [],
-      drawnRows = [];
+      drawnRows = [],
+      used = new Set(); // the ids of the rows and tracks drawn, for the credit (CFG.cites)
     c.cur = 'Backbone'; // the key groups its entries by the track they belong to
     const key = (draw, label) => {
       if (label && !legend.some((l) => l.label === label)) legend.push({ draw, label, row: c.cur });
@@ -1085,6 +1082,7 @@
       parts,
       back,
       drawnRows,
+      used,
       key,
       insideHtml,
       uni,
@@ -1190,6 +1188,7 @@
   function draw_rowlabel(c) {
     const {
       drawnRows,
+      used,
       ML,
       parts,
       P,
@@ -1214,6 +1213,7 @@
     // a row's label: left, bold, as large as fits its column (and its hover: what it is and where it comes from)
     const rowLabel = (lab, yMid, help, aside) => {
       if (!aside) drawnRows.push(lab);
+      if (c.rowId) used.add(c.rowId);
       c.cur = lab;
       // a row that names another to swap with (map row `swap`): its label is a link that turns this row off and that one on
       const sw =
@@ -1302,7 +1302,10 @@
           const k = it({ tip: tip(false), card: tip(true), a: x[1], b: x[2], src: { own: r, x } });
           back.push(MK.box(XA(x[1]), top + 2, XB(x[2]) - XA(x[1]), yB + 8 - top - 2, c, op, ` rx="3" data-mi="${k}"`));
         });
-      if (its.some((x) => inView(x[1], x[2]))) key(SW.box(c, Math.min(1, op * 3)), r.title);
+      if (its.some((x) => inView(x[1], x[2]))) {
+        used.add(ownId(r));
+        key(SW.box(c, Math.min(1, op * 3)), r.title);
+      }
     });
     Object.assign(c, { rowLabel });
   }
@@ -1310,7 +1313,7 @@
   // is up to this much wider, so a label placed by its measured width keeps that margin
   const SL = 1.15;
   function draw_backbone(c) {
-    const { rec, inView, parts, X0, X1, yB, P, XA, XB, span2, p, it, key, uni, insideHtml } = c;
+    const { rec, inView, parts, X0, X1, yB, P, XA, XB, span2, p, it, key, uni, insideHtml, used } = c;
     // backbone: a bar where ordered, a wave where disordered (the site's disorder), the site's domains as boxes
     const disK = kindsOf('disorder'),
       segK = kindsOf('segments');
@@ -1341,12 +1344,14 @@
     ).forEach(([a, b]) =>
       parts.push(`<line x1="${r1(a)}" x2="${r1(b)}" y1="${yB}" y2="${yB}" stroke="${P.muted}" stroke-width="2"/>`)
     );
+    let waveDrawn = ''; // the key names the wave only when a stretch of it shows (a domain box can cover all of it)
     dis.forEach(([kind, s, e]) => {
       const a = XA(s),
         b = XB(e);
       if (b - a < 2) return;
       let d = '';
       apart(a, b, boxes).forEach(([a2, b2]) => {
+        waveDrawn ||= kind;
         let x = a2,
           up = true;
         d += `M${r1(a2)},${yB}`;
@@ -1381,8 +1386,11 @@
       parts.push(
         `<rect x="${r1(a)}" y="${yB - 7}" width="${r1(b - a)}" height="14" ` + `fill="transparent" data-mi="${k}"/>`
       );
-      key(SW.wave(P.muted), t.title);
     });
+    if (waveDrawn) {
+      used.add('bb:' + waveDrawn);
+      key(SW.wave(P.muted), trackOf(waveDrawn).title);
+    }
     // a short name for a domain: the UniProt domain over most of it, else the site's name before any " · "
     const uniDoms = (uni?.features || []).filter((f) => ['Domain', 'Zinc finger'].includes(f.type));
     const shortName = (s, e, lab) => {
@@ -1434,6 +1442,7 @@
               `font-weight="600" text-anchor="middle" fill="${P.domInk}" pointer-events="none">${esc(short)}</text>`
           );
         } else if (short) below.push([(a + b) / 2, short]);
+        used.add('bb:' + kind);
         key(SW.box(P.dom, 1, P.domEdge), t.title);
       });
     parts.push(...inside);
@@ -1477,7 +1486,7 @@
               `role="button" aria-label="${esc(resName(m[0]))}${c.label ? ', ' + esc(c.label) : ''}"`
         }`;
       parts.push(
-        `<line x1="${r1(x)}" x2="${r1(x)}" y1="${yB - 3}" y2="${r1(y + 5)}" stroke="${P.line}" stroke-width="1"${faded ? ' opacity="0.28"' : ''}/>`
+        `<line x1="${r1(x)}" x2="${r1(x)}" y1="${yB - 3}" y2="${r1(y + 5)}" stroke="${P.line}" stroke-width="1" pointer-events="none"${faded ? ' opacity="0.28"' : ''}/>`
       );
       parts.push(
         c.hatched
@@ -1717,7 +1726,7 @@
         P.boxInk,
         (f) => labOf(f.u),
         (f, full) =>
-          `<b>${esc(f.u.type)}</b> ${esc(f.u.description || '')}<br>${rngOf(p.acc, f.a, f.b)}${insideHtml(f.a, f.b, full)}` +
+          `<b>${esc(f.u.type)}</b> ${esc(K.card.uniText(f.u.description))}<br>${rngOf(p.acc, f.a, f.b)}${insideHtml(f.a, f.b, full)}` +
           featureProv(p.acc, f.u, full)
       );
       rowLabel(row[1], c.y + 6, row[3]);
@@ -1910,6 +1919,10 @@
         hh = 13,
         top = c.y,
         th = hh + lanes.length * lh + 3;
+      // the block's key names each modification the protein has, in view or not: its references are credited
+      order
+        .filter((d) => d.total || d.all)
+        .forEach((d) => CTX_ROWS.filter((r) => r.context_mark === d.id).forEach((r) => c.used.add(ownId(r))));
       rowLabel(
         lab,
         top + 6,
@@ -2178,7 +2191,7 @@
           const names = [...run.names],
             ids = [...run.entries.keys()];
           const tip = (full) =>
-            `<b>${esc(title)}</b> ${span2(run.a, run.b)}<br>${esc(what)} in ${int(ids.length)} PDB entr${ids.length === 1 ? 'y' : 'ies'}${
+            `<b>${esc(title)}</b> ${span2(run.a, run.b)}<br>${esc(what)} in ${int(ids.length)} PDB entr${ids.length === 1 ? 'y' : 'ies'} (PDBe-KB, all partners)${
               k === 'protein'
                 ? '<br>' + esc(names.slice(0, 6).join(', ')) + (names.length > 6 ? ` and ${names.length - 6} more` : '')
                 : ''
@@ -2296,6 +2309,7 @@
       if (!isOn(id) || isBackbone(id)) continue;
       if (COMB_ON && M.fold && OWN[id]?.context_mark) continue; // folded behind the combined row
       const row = ROW_OF[id];
+      c.rowId = id;
       if (OWN[id]) {
         c.rowSwap = OWN[id].swap ? ownId({ id: OWN[id].swap }) : '';
         c.rowFrom = id;
@@ -2404,7 +2418,7 @@
             clipped.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="${P.muted}"/>`).join('')
         );
         parts.push(
-          `<text x="${X1 + 2}" y="${c.y + 5}" font-size="8.5" fill="${P.muted}">+${scale}</text><text x="${X1 + 2}" y="${c.y + h}" font-size="8.5" ` +
+          `<text x="${X1 + 2}" y="${c.y + 8}" font-size="8.5" fill="${P.muted}">+${scale}</text><text x="${X1 + 2}" y="${c.y + h - 2}" font-size="8.5" ` +
             `fill="${P.muted}">−${scale}</text>`
         );
         rowLabel(row[1], mid, row[3]);
@@ -2420,20 +2434,24 @@
           }
         rowLabel(row[1], c.y + 6, row[3]);
         c.y += 20;
-        STK.residues.forEach((aa) => key(SW.tick(P.aro[aa] || P.muted), `${STK_TITLE} ${aa}`));
+        STK.residues
+          .filter((aa) => seq.slice(za - 1, zb).includes(aa))
+          .forEach((aa) => key(SW.tick(P.aro[aa] || P.muted), `${STK_TITLE} ${aa}`));
       } else if (id === 'residues' && seq) {
         const res = new Set(D.residues || []);
+        let plain = false;
         for (let i = za; i <= zb; i++)
           if (res.has(seq[i - 1])) {
             const xx = r1(X(i)),
               m = markAt.get(i);
+            if (!m) plain = true;
             parts.push(
               `<line x1="${xx}" x2="${xx}" y1="${c.y + (m ? 0 : 3)}" y2="${c.y + (m ? 14 : 11)}" stroke="${m ? siteColour(m, ex).c : P.rtick}" stroke-width="${m ? 2 : 0.9}"/>`
             );
           }
         rowLabel(row[1], c.y + 7, row[3]);
         c.y += 20;
-        key(SW.tick(P.rtick), `Other ${W.residue.replace(/^an? /, '')} (not a ${W.mark})`);
+        if (plain) key(SW.tick(P.rtick), `Other ${W.residue.replace(/^an? /, '')} (not a ${W.mark})`);
       } else if (id === 'variants' || id === 'mutagen') {
         if (!uni) {
           msg(row[1], row[3], ctx.uniFailed ? 'UniProt did not answer' : 'Loading from UniProt…');
@@ -2523,7 +2541,7 @@
           const [s] = fpos(f),
             at = atMark.has(s);
           const tip = (full) =>
-            `<b>${esc(f.description || f.type)}</b> ${esc(resName(s))}${
+            `<b>${esc(f.description ? K.card.uniText(f.description) : f.type)}</b> ${esc(resName(s))}${
               at
                 ? ` · also a ${esc(W.mark)} in this explorer`
                 : ` · <b>not</b>` + ` among the ${esc(W.marks)} of this explorer`
@@ -2533,8 +2551,8 @@
         });
         rowLabel(row[1], mid, row[3]);
         c.y += 18;
-        key(SW.tick(P.ink), `In UniProt and this explorer`);
-        key(SW.tick(P.own), `In UniProt only`);
+        if (fs.some((f) => atMark.has(fpos(f)[0]))) key(SW.tick(P.ink), `In UniProt and this explorer`);
+        if (fs.some((f) => !atMark.has(fpos(f)[0]))) key(SW.tick(P.own), `In UniProt only`);
       } else if (id === 'ptm') {
         if (!uni) {
           msg(row[1], row[3], ctx.uniFailed ? 'UniProt did not answer' : 'Loading from UniProt…');
@@ -2647,7 +2665,7 @@
       );
   }
   function draw_finish(c) {
-    const { ex, items, drawnRows, back, parts, X, za, zb, Wd, X0, X1, legend, P } = c;
+    const { ex, items, drawnRows, used, back, parts, X, za, zb, Wd, X0, X1, legend, P } = c;
     if (!ex) {
       M.items = items;
       M.drawn = drawnRows;
@@ -2664,6 +2682,8 @@
       X1,
       legend,
       drawn: drawnRows,
+      used,
+      items,
       P,
     };
   }
@@ -2946,26 +2966,52 @@
       n.setAttribute('role', 'button');
       n.setAttribute('aria-label', plain(M.items[+n.dataset.mi]?.tip));
     });
-    // the sites: one tab stop (the arrow keys move along them), and none smaller than 24 px to hit
+    // the sites: one tab stop (the arrow keys move along them). Each head takes the area nearest to it, up to 24 px across:
+    // its hit circle reaches at most half way to the nearest other head, so no head's area covers another's center.
+    // Heads under 7 px apart cannot be told apart by a click: a click on any of them opens the chooser of the group.
     const sites = [...el.querySelectorAll('svg [data-msite][role=button]')];
     sites.forEach((n, i) => n.setAttribute('tabindex', i === 0 ? '0' : '-1'));
     {
       const sv = el.querySelector('svg'),
         w = sv.getBoundingClientRect().width,
         sc = w / m.Wd;
-      if (sc > 0)
-        sites.forEach((n) => {
-          const b = n.getBBox();
-          if (b.width * sc >= 24 && b.height * sc >= 24) return;
-          const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-          c.setAttribute('cx', b.x + b.width / 2);
-          c.setAttribute('cy', b.y + b.height / 2);
-          c.setAttribute('r', 12 / sc);
-          c.setAttribute('fill', 'transparent');
-          c.setAttribute('data-msite', n.dataset.msite);
-          c.setAttribute('aria-hidden', 'true');
-          n.parentNode.insertBefore(c, n);
+      if (sc > 0) {
+        const pts = sites
+          .map((n) => {
+            const b = n.getBBox();
+            return { n, b, x: b.x + b.width / 2, y: b.y + b.height / 2, d: 24, g: [] };
+          })
+          .sort((a, b) => a.x - b.x);
+        pts.forEach((a, i) => {
+          for (let j = i + 1; j < pts.length && (pts[j].x - a.x) * sc < 24; j++) {
+            const q = pts[j];
+            if (q.n.dataset.msite === a.n.dataset.msite) continue;
+            const d = Math.hypot(q.x - a.x, q.y - a.y) * sc;
+            a.d = Math.min(a.d, d);
+            q.d = Math.min(q.d, d);
+            if (d < 7) {
+              a.g.push(q);
+              q.g.push(a);
+            }
+          }
         });
+        // the head and those under 7 px from it (the ones a click on it could mean), in order
+        const group = (a) => [...new Set([a, ...a.g].map((q) => +q.n.dataset.msite))].sort((x, y) => x - y);
+        pts.forEach((a) => {
+          const grp = a.g.length ? group(a).join(',') : '';
+          if (grp) a.n.setAttribute('data-mgroup', grp);
+          const r = Math.min(12, a.d / 2);
+          if (a.g.length || r <= (Math.max(a.b.width, a.b.height) * sc) / 2) return;
+          const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          c.setAttribute('cx', a.x);
+          c.setAttribute('cy', a.y);
+          c.setAttribute('r', r / sc);
+          c.setAttribute('fill', 'transparent');
+          c.setAttribute('data-msite', a.n.dataset.msite);
+          c.setAttribute('aria-hidden', 'true');
+          a.n.parentNode.insertBefore(c, a.n);
+        });
+      }
     }
     if (M.pin && M.pin.acc === ctx.p.acc) showPin(M.pin);
     M.geom = m;
@@ -3176,6 +3222,25 @@
   // the width in mm the exports print at: the size chosen in the Download menu (K.exp), else the map's own column choice
   const printMm = () => K.exp.mm() || +M.size.mm || 0,
     printDpi = () => (K.exp.mm() ? K.exp.preset().dpi || 300 : +M.size.dpi);
+  // the DOIs of the references the figure rests on, or null (the site's whole list) when a row drawn declares none. A row's are
+  // those the site file gives it (website.protein.map.cites, by row id: a built-in row, 'bb:<kind>' or 'tr:<kind>' for a track,
+  // 'cf:<id>' for a site row) and those of the sources its drawn items name (the item's own, and its class's)
+  const citedDois = (m) => {
+    const dois = new Set(),
+      add = (d) => d && dois.add(String(d).toLowerCase());
+    for (const id of m.used) {
+      if (!Array.isArray(CITES[id])) return null;
+      CITES[id].forEach(add);
+    }
+    m.items.forEach((i) => {
+      const x = i.src?.x;
+      if (!x) return;
+      [...String(x[7] || '').split('; '), ...(i.src.own?.classes?.[x[3]]?.sources || [])].forEach((n) =>
+        add(SOURCES[n]?.doi)
+      );
+    });
+    return dois;
+  };
   function figure(ctx) {
     const mm = printMm(),
       FW = mm ? panelUnits(mm) : 1000,
@@ -3222,10 +3287,9 @@
       `${cap(W.marks)}: ${D.site.name}`,
       ...[
         ...new Set(
-          [
-            ...TRACKS.map(tracksVersion),
-            ...OWN_ROWS.filter((r) => isOn(ownId(r)) && !r.sequence).map(ownVersion),
-          ].filter(Boolean)
+          [...TRACKS.map(tracksVersion), ...OWN_ROWS.filter((r) => isOn(ownId(r)) && !r.sequence).map(ownVersion)]
+            .filter(Boolean)
+            .flatMap((v) => String(v).split('; '))
         ),
       ],
       `UniProt ${p.acc}, retrieved when the page was opened`,
@@ -3234,6 +3298,7 @@
         : []),
       ...(ctx.af ? [`AlphaFold ` + `DB model v${ctx.af.version}`] : []),
     ];
+    const dois = citedDois(m);
     y += 6;
     K.wrap('Sources: ' + src.join('; ') + '.', FW - 2 * Pd, 9.5).forEach((t) => {
       parts.push(`<text x="${Pd}" y="${y}" font-size="9.5" ` + `fill="${P.ink}">${esc(t)}</text>`);
@@ -3241,12 +3306,12 @@
     });
     y += 4;
     {
-      const cs = K.creditStrip(Pd, y, FW, 10.2, 14.5);
+      const cs = K.creditStrip(Pd, y, FW, 10.2, 14.5, dois);
       parts.push(cs.svg);
       y = cs.y + 6;
     }
     const H = Math.ceil(y + Pd - 8);
-    const desc = `${title}. ${sub}. Rows: ${m.drawn.join(', ')}. Sources: ${src.join('; ')}. ${K.creditLines().join(' ')}`;
+    const desc = `${title}. ${sub}. Rows: ${m.drawn.join(', ')}. Sources: ${src.join('; ')}. ${K.creditLines(dois).join(' ')}`;
     const meta = JSON.stringify(
       K.provenance({
         figure: title,
@@ -3796,10 +3861,10 @@
     c.remove();
     if (back && from?.isConnected) from.focus();
   }
-  function openLabel(el) {
+  function openLabel(el, list) {
     hideMapTip();
     closeChooser();
-    const pos = el.dataset.mlabel.split(',').map(Number),
+    const pos = (list || el.dataset.mlabel).split(',').map(Number),
       acc = M.ctx.p.acc;
     if (pos.length === 1) {
       K.site?.focus(acc, pos[0], { from: 'map' });
@@ -3832,7 +3897,7 @@
       const q = +a.dataset.chooserSite;
       closeChooser();
       K.site?.focus(M.ctx.p.acc, q, { from: 'map' });
-    } else if (!e.target.closest?.('#map-chooser,[data-mlabel]')) closeChooser();
+    } else if (!e.target.closest?.('#map-chooser,[data-mlabel],[data-mgroup]')) closeChooser();
     if (e.target.closest?.('#pmap')) hideMapTip();
   });
   document.addEventListener(
@@ -3871,12 +3936,24 @@
       title: (u) => trackOf(u[0]).title,
     };
   };
+  // the stretches a protein's map draws as a box or region (the tracks' units, UniProt domains and regions, the site rows' extents),
+  // [[start, end]]: what a zoomed download widens to when one holds its site
+  const extents = (rec, uni, acc) => [
+    ...rec.units.filter((u) => u[2] > u[1]).map((u) => [u[1], u[2]]),
+    ...(uni?.features || [])
+      .filter((f) => ['Domain', 'Zinc finger', 'Region'].includes(f.type))
+      .map(fpos)
+      .filter(([b, e]) => b > 0 && e > b),
+    ...(itemsOf(acc) || []).filter((x) => x[2] > x[1]).map((x) => [x[1], x[2]]),
+  ];
   K.map = {
+    extents,
     regions: regionsOf,
     render,
     exportOpts,
     optsButton,
     cross: (pos) => M.cross?.(pos),
+    openGroup: (el) => openLabel(el, el.dataset.mgroup), // heads too close to tell apart: the chooser
     nearby,
     nearMarks,
     ctxWindow,
@@ -3888,6 +3965,8 @@
     fileName,
     siteColour,
     attrColour,
+    afColour,
+    sourceName,
     textOn,
     readable,
     modes: () => MODES.map((md) => ({ id: md.id, label: md.label })),

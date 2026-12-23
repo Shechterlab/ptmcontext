@@ -206,6 +206,43 @@ def test_the_browser_twin_shortens_names_the_same_way():
     assert got == [NL.short_name(t) for t in names]
 
 
+def _small_view(n=12):
+    """One cluster of `n` proteins in a ring with a few chords: few enough that every name is drawn, on a phone too."""
+    edges = [[i, (i + 1) % n, 1, 800] for i in range(n)] + [[i, (i + 4) % n, 1, 800] for i in range(0, n, 3)]
+    return {
+        'gene': [f'G{i:02d}' for i in range(n)],
+        'sites': [1 + i % 5 for i in range(n)],
+        'comm': [0] * n,
+        'edges': edges,
+        'labels': [{'term': 'a term', 'n': n}],
+    }
+
+
+def _mean_link(view, pos):
+    return sum(math.dist(pos[a], pos[b]) for a, b, *_ in view['edges']) / len(view['edges'])
+
+
+@pytest.mark.parametrize('variant', ['desktop', 'phone'])
+def test_a_small_network_has_longer_links_than_the_same_one_not_named_in_full(variant, monkeypatch):
+    view = _small_view()
+    longer = _mean_link(view, NL.positions(view, variant)['xy'])
+    monkeypatch.setattr(NL, 'named_up_to', lambda _variant: 0)
+    assert longer > 1.3 * _mean_link(view, NL.positions(view, variant)['xy'])
+
+
+@pytest.mark.skipif(shutil.which('node') is None, reason='needs Node.js')
+@pytest.mark.parametrize('variant', ['desktop', 'phone'])
+def test_the_browser_twin_draws_a_small_network_with_the_same_long_links(variant):
+    view = _small_view()
+    want = NL.layout(view, variant)
+    got = _node(
+        _harness('console.log(JSON.stringify(K.netlayout.layout(IN.view,IN.variant,5,8)));'),
+        {'view': view, 'variant': variant},
+    )
+    assert max(math.dist(a, b) for a, b in zip(got['pos'], want['pos'])) < 0.5
+    assert [lb['i'] for lb in got['glabels']] == [lb['i'] for lb in want['glabels']]
+
+
 # ---- a chosen number of clusters ---------------------------------------------------------------------------------------------
 def _ring_graph(blocks=12, size=8, seed=5):
     """`blocks` dense groups of `size` proteins in a loose ring, so that coarser resolutions merge neighbours."""
@@ -505,3 +542,35 @@ def test_an_exported_link_is_cut_where_it_passes_under_a_name():
         for x0, y0, x1, y1 in pieces:
             for b in boxes:
                 assert not (b[0] < (x0 + x1) / 2 < b[2] and b[1] < (y0 + y1) / 2 < b[3])
+
+
+def _small():
+    """Six linked proteins and two pairs: a selection's network, one shown cluster above a shelf of small ones."""
+    ring = [[i, (i + 1) % 6, 0.9] for i in range(6)] + [[0, 3, 0.8]]
+    return {
+        'gene': ['LMNA', 'EMD', 'SUN1', 'SUN2', 'SYNE1', 'SYNE2', 'FHL1', 'DMD', 'TTN', 'MYH7'],
+        'sites': [15, 6, 5, 4, 3, 2, 1, 1, 4, 1],
+        'comm': [0] * 6 + [1, 1, 2, 2],
+        'edges': ring + [[6, 7, 0.9], [8, 9, 0.9]],
+        'labels': [
+            {'term': None, 'genes': ['LMNA']},
+            {'term': None, 'genes': ['FHL1']},
+            {'term': None, 'genes': ['TTN']},
+        ],
+    }
+
+
+@pytest.mark.skipif(shutil.which('node') is None, reason='needs Node.js')
+@pytest.mark.parametrize('variant', ['desktop', 'phone'])
+def test_a_small_network_names_its_proteins_in_every_cluster(variant):
+    view = _small()
+    want = NL.layout(view, variant)
+    named = {lb['t'] for lb in want['glabels']}
+    # a name with no free place is left out: a phone's drawing is half the size, so more of them are
+    assert 'TTN' in named and len(named) >= (6 if variant == 'phone' else 8)
+    got = _node(
+        _harness('console.log(JSON.stringify(K.netlayout.layout(IN.view,IN.variant,5,8)));'),
+        {'view': view, 'variant': variant},
+    )
+    assert [lb['i'] for lb in got['glabels']] == [lb['i'] for lb in want['glabels']]
+    _check_invariants(view, got, variant)

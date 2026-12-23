@@ -63,6 +63,14 @@
   // the search to carry: not a site on a residue the other explorer does not hold (it keeps the protein), nor one on another protein
   const qTo = (site, segs) =>
     S.q && K.sel?.qFor ? K.sel.qFor(S.q, { segs, residues: marksOn[site]?.length ? marksOn[site] : null }) : S.q;
+  // the same genes: a search with a term (disease:als) names a filter the other explorer may not have, so the genes of the
+  // selection are carried instead (up to GENES_MAX; a longer list carries the search as it is)
+  const GENES_MAX = 600;
+  const genesTo = (site) => {
+    if (!S.q || !K.sel?.parse?.(S.q)?.terms?.length) return qTo(site, null);
+    const g = [...(K.sel.proteinIds?.() || [])].map((i) => D.proteins[i]?.[1] || D.proteins[i]?.[0]).filter(Boolean);
+    return g.length && g.length <= GENES_MAX ? g.join(' ') : qTo(site, null);
+  };
   const target = (site, name, withProtein) => {
     const p = [],
       q = qTo(site, acc() && withProtein ? [acc()] : null);
@@ -92,12 +100,12 @@
   const mount = (list, parent, bar, word, pages) => {
     const me = list.find((s) => s.id === here),
       uid = bar ? 'site-switch-list-bar' : 'site-switch-list';
-    // the bar is short of room: it drops the words every site's name ends with ("Site Explorer"); the full name stays in the label and the menu
+    // the button drops the words every site's name ends with ("Site Explorer"); the full name stays in its label and the menu
     const words = list.map((s) => (s.label || '').split(' '));
     let cut = 0;
     while (words.every((w) => w.length > cut + 1 && w[w.length - 1 - cut] === words[0][words[0].length - 1 - cut]))
       cut++;
-    const shown = bar && cut && me?.label ? me.label.split(' ').slice(0, -cut).join(' ') : me?.label || '';
+    const shown = cut && me?.label ? me.label.split(' ').slice(0, -cut).join(' ') : me?.label || '';
     const wrap = document.createElement('div');
     wrap.className = bar ? 'site-switch in-bar' : 'site-switch';
     wrap.innerHTML =
@@ -212,7 +220,7 @@
       ? others
           .map(
             (s) =>
-              `<a class="btn small" href="../${encodeURIComponent(s.id)}/#overview?q=${encodeURIComponent(qTo(s.id, null))}" ` +
+              `<a class="btn small" href="../${encodeURIComponent(s.id)}/#overview?q=${encodeURIComponent(genesTo(s.id))}" ` +
               `data-same-genes="${esc(s.id)}">Same genes in ${esc(s.label)}</a>`
           )
           .join('')

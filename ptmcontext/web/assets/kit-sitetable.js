@@ -510,6 +510,7 @@
                 ? `${esc(x.label)}: none observed`
                 : `${esc(x.label)} ${K.prop.kOE(x.id, { k: c.k, o: c.o, all: c.all, nh: c.nh })}${c.q != null && c.k > 0 ? ` · ${c.more || c.fewer ? `<b>q ${fq(c.q)}</b>` : `q ${fq(c.q)}`}` : ''}`,
             to: 'changes',
+            ...(c.k == null ? {} : { key: `src-${x.id}`, label: x.label, n: c.k }),
           })
         );
       // the order everywhere: TCGA, DepMap, then ClinVar's variants, then gnomAD (its observed/expected, which carries its variants)
@@ -519,7 +520,8 @@
           at = tested ? src.findIndex(({ x }) => x.kind !== 'somatic') : -1;
         facts.splice(at < 0 ? facts.length : at, 0, { text: K.card.vc.line(vtb, acc, pos, false, own) });
       }
-      if (mode !== 'variants' && hot.length) facts.push({ text: 'hotspot', to: 'changes' });
+      if (mode !== 'variants' && hot.length)
+        facts.push({ text: 'hotspot', to: 'changes', key: 'hotspot', label: 'hotspot' });
       // the site card's own mutations rows (changes, inherited variants, observed/expected), from the card's function
       const mut =
         mode === 'variants' && vtb && loaded
@@ -623,7 +625,14 @@
     // the table drawn as a figure (PDF, SVG, PNG), or its rows with the citation header
     return b.dataset.stexp === 'tsv' || b.dataset.stexp === 'csv'
       ? K.exportFigure(b.dataset.stexp, null, name, b, () => tsv)
-      : K.tableExport(b.dataset.stexp, b, b.closest('.pfold-body'), { title: TITLE }, name, () => tsv);
+      : K.tableExport(
+          b.dataset.stexp,
+          b,
+          b.closest('.pfold-body') || b.closest('.st-card, .tbl-card, section') || document.body, // a panel outside a fold is the table's own card
+          { title: TITLE },
+          name,
+          () => tsv
+        );
   }
   document.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('th[data-stsort]')) {

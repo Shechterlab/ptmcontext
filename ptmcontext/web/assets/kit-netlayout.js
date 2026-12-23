@@ -66,6 +66,7 @@
         sb = slots[b];
       return sa === sb || CONFUSABLE.has(Math.min(sa, sb) + 1 + ',' + (Math.max(sa, sb) + 1));
     };
+    const namedUpTo = (variant) => (variant === 'phone' ? 15 : 30); // proteins of a network that names them all
     const settings = (variant) => {
       const d = variant !== 'phone';
       return {
@@ -282,8 +283,8 @@
     function positions(view, variant = 'desktop', minCluster = 5, maxShown = 8) {
       const S = settings(variant),
         k = S.k,
-        L = S.L,
         n = view.gene.length,
+        L = S.L * (n <= namedUpTo(variant) ? 2 : 1), // a small network has room for every name
         { comm, sites } = view,
         size = sizes(view),
         shown = [...Array(view.labels.length).keys()].filter((c) => size[c] >= minCluster).slice(0, maxShown),
@@ -617,14 +618,17 @@
       }
       const per = phone ? 0 : 3;
       let want = [];
-      for (const c of shown)
-        want = want.concat(
-          members
-            .get(c)
-            .slice()
-            .sort((a, b) => sites[b] - sites[a] || (gene[a] < gene[b] ? -1 : gene[a] > gene[b] ? 1 : 0))
-            .slice(0, per)
-        );
+      if (gene.length <= namedUpTo(variant))
+        want = [...gene.keys()]; // a small network names every protein
+      else
+        for (const c of shown)
+          want = want.concat(
+            members
+              .get(c)
+              .slice()
+              .sort((a, b) => sites[b] - sites[a] || (gene[a] < gene[b] ? -1 : gene[a] > gene[b] ? 1 : 0))
+              .slice(0, per)
+          );
       want.sort((a, b) => sites[b] - sites[a] || (gene[a] < gene[b] ? -1 : gene[a] > gene[b] ? 1 : 0));
       const glabels = [];
       for (const i of want) {

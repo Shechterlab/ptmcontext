@@ -115,7 +115,7 @@
       ghost +
       (x2 == null ? '' : `<circle class="dot ${dir}${x.desc ? ' desc' : ''}" cx="${x2}%" cy="50%" r="4.5"/>`) +
       '</svg>';
-    const val = x.absent ? '–' : K.fxn(v) + '×';
+    const val = x.absent || v == null || !Number.isFinite(+v) ? '–' : K.fxn(v) + '×';
     // the counts behind the value and the row's test (the odds ratio, its interval, q) join the row's hover and its spoken name
     const tipped = x.tip
       ? / title="/.test(attrs)
@@ -167,7 +167,7 @@
     if (!more.length && !less.length) {
       // the same rule as the colors: a row significant by its test but under 1.1x is said, not hidden (its hover says why)
       const near = ok.filter((r) => r.q != null && r.q <= K.PADJ && r.dir === 'same').length;
-      return `None ≥ 1.1×${near ? `; ${near} with q ≤ 0.05 below 1.1×` : ''}.`;
+      return near ? `None ≥ 1.1×; ${near} with q ≤ 0.05 below 1.1×.` : 'No row reaches q ≤ 0.05.';
     }
     return rest ? '' : `${[...more, ...less].map(nm).join('; ')}.`;
   }

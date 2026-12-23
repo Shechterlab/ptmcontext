@@ -97,7 +97,7 @@
       // the label, then the question it is from: each cut to the width the left column has, in the width of its text
       const main = r.label + (r.related ? ` +${r.related}` : '') + (r.circular ? ' (restates the list)' : ''),
         q = qTitle(r),
-        qs = ` · ${q.length > 26 ? q.slice(0, 25) + '…' : q}`,
+        qs = ` · ${K.clip(q, 26)}`,
         room = L - 6,
         qw = Math.min(K.tw(qs, 12) * 1.12, room * 0.4),
         mainFit = K.fit(main, room - qw, 12),
@@ -135,7 +135,7 @@
       `What sets the selection apart`,
       `the selection's ${W.marks} against the other ${W.marks}: each class ` +
         `of each question and each attribute of the ${W.marks}, Fisher's exact test (across all proteins), Haldane ` +
-        `odds ratio with Woolf's 95% CI, Benjamini-Hochberg q within each question`
+        `odds ratio with Woolf's 95% CI, Benjamini-Hochberg q over the tests of all questions together`
     ) +
     'question\tclass\tlabel\tselected_in\tselected_total\tothers_in\tothers_total\todds_ratio\tci_low\tci_high\tp\tq\treading\n' +
     m.rows
@@ -159,7 +159,7 @@
       W: 760,
       note:
         `Odds ratio across all ` +
-        `proteins and 95% CI (Woolf), Fisher's exact test, Benjamini-Hochberg q within each question. Shares are ` +
+        `proteins and 95% CI (Woolf), Fisher's exact test, Benjamini-Hochberg q over the tests of all questions together. Shares are ` +
         `of your selection and of the other ${W.marks}. Exploratory: not adjusted for other selections tried.`,
     });
   };
@@ -172,7 +172,6 @@
       `Comparing…</span></summary><div id="apart-body"></div></details>`
     );
   });
-  K.apartLine = () => (memo.key === selKey() && memo.rows ? (memo.rows.length ? summaryText(memo) : '') : '');
   // the comparison with every other mark is long on a large site: it is made when the reader opens it, not on every draw
   K.apartOpen = () => !!memo.open;
   function fillApart() {
@@ -448,7 +447,7 @@
       `<section id="m-apart"><h3>How a selection differs</h3><p>A selection’s ${esc(W.marks)} are compared ` +
       `with the other ${esc(W.marks)}, class by class, for every question about where ${esc(W.marks)} are and ` +
       `every attribute of the ${esc(W.marks)} except how they were found. Test: Fisher’s exact test on the 2×2 ` +
-      `table of all proteins, Haldane odds ratio with Woolf’s 95% CI, Benjamini–Hochberg q within each question. A ` +
+      `table of all proteins, Haldane odds ratio with Woolf’s 95% CI, Benjamini–Hochberg q over the tests of all questions together. A ` +
       `class differs at q ≤ ${PADJ()} and at least 1.1×, with at least 10 ${esc(W.marks)} in it across both sides. ` +
       `The summary names the three that differ most (by the CI bound nearest 1). The full comparison (Compared ` +
       `with: other ${esc(W.marks)}) adds tests within proteins and within studies. It is exploratory, since the ` +

@@ -159,6 +159,31 @@
   const TD = {},
     TERR = {};
   let INL = null;
+  // the site card's own mapping (website.protein.card.records.components): a record whose modified residue is a chemical component
+  // PDB names (KCR, PRK ...) takes that state and the group of the modified residue, not "variant"
+  const RCARD = D.protein_view?.card?.records || {};
+  function byComponent(name, d) {
+    const st = (RCARD.state_groups || [])[0];
+    if (!d || d.byComponent || name !== RCARD.table || !st || !RCARD.components) return d;
+    const k = d.key === 'residue' ? 2 : d.key === 'protein' ? 1 : 0,
+      at = (c) => {
+        const j = d.columns.findIndex((x) => x.name === c);
+        return j < 0 ? -1 : j + k;
+      },
+      si = at('state'),
+      di = at('state_detail'),
+      gi = at('group');
+    if (si < 0 || di < 0 || gi < 0) return d;
+    d.rows.forEach((r) => {
+      const to = r[si] === 'other_residue' ? RCARD.components[String(r[di] || '').split(/\s+/)[0]] : '';
+      if (to) {
+        r[si] = to;
+        r[gi] = st;
+      }
+    });
+    d.byComponent = true;
+    return d;
+  }
   function table(name) {
     if (TD[name] || TERR[name]) return TD[name] || null;
     if (INL == null) {
@@ -169,7 +194,7 @@
       }
     }
     if (INL[name]) {
-      TD[name] = INL[name];
+      TD[name] = byComponent(name, INL[name]);
       return TD[name];
     }
     if (!TD['_' + name]) {
@@ -177,20 +202,21 @@
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
         .then(
           (d) => {
-            TD[name] = d;
-            K.render();
+            TD[name] = byComponent(name, d);
+            K.renderSoon();
           },
           () => {
             TERR[name] =
               location.protocol === 'file:'
                 ? 'This copy of the website cannot read its data files from disk: open the hosted website.'
                 : `The table ${name} could not be read.`;
-            K.render();
+            K.renderSoon();
           }
         );
     }
     return null;
   }
+  K.pageTable = { read: table, error: (name) => TERR[name] || '' }; // a page table for the other modules (null while it loads)
   const colIdx = (t, name) => {
     const k = t.key === 'residue' ? 2 : t.key === 'protein' ? 1 : 0,
       j = t.columns.findIndex((c) => c.name === name);
@@ -490,9 +516,7 @@
       parts.unshift(
         `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${top}" y2="${y}" stroke="${k === 0 ? P.ink : P.line}" stroke-width="${k === 0 ? 1 : 0.8}"${k === 0 ? '' : ' stroke-dasharray="2 3"'}/>`
       );
-      parts.push(
-        txt(P, x, y + 13, `${2 ** k >= 1 ? 2 ** k : '1/' + 2 ** -k}×`, { size: 9.5, anchor: 'middle', fill: P.muted })
-      );
+      parts.push(txt(P, x, y + 13, K.foldLab(k), { size: 9.5, anchor: 'middle', fill: P.muted }));
     }
     return { body: parts.join(''), H: y + 20 };
   }
@@ -540,10 +564,7 @@
         { length: sc.hi - sc.lo + 1 },
         (_, k) => sc.lo + k
       )
-        .map(
-          (k) =>
-            `<text x="${X(2 ** k)}" y="11" ` + `text-anchor="middle">${2 ** k >= 1 ? 2 ** k : '1/' + 2 ** -k}×</text>`
-        )
+        .map((k) => `<text x="${X(2 ** k)}" y="11" ` + `text-anchor="middle">${K.foldLab(k)}</text>`)
         .join('')}</svg><span></span><span>` + `</span><span></span><span></span><span></span></div>`;
     const head =
       `<div class="ixf-row ixf-head"><span>${esc(cap(W.residue))} is…</span><span title="${esc(K.GLOSS['odds ratio'])}">Odds ratio ` +
@@ -699,7 +720,7 @@
     for (let k = sc.lo; k <= sc.hi; k++)
       parts.push(
         `<line x1="${ML}" x2="${ML + PW}" y1="${Y(2 ** k).toFixed(1)}" y2="${Y(2 ** k).toFixed(1)}" stroke="${k === 0 ? P.ink : P.line}" stroke-width="${k === 0 ? 1 : 0.8}"${k ? ' stroke-dasharray="2 3"' : ''}/>`,
-        txt(P, ML - 6, Y(2 ** k) + 3.5, `${2 ** k >= 1 ? 2 ** k : '1/' + 2 ** -k}×`, {
+        txt(P, ML - 6, Y(2 ** k) + 3.5, K.foldLab(k), {
           size: 9.5,
           anchor: 'end',
           fill: P.muted,
@@ -1322,11 +1343,15 @@
       CW = (Wd - LW) / Math.max(1, md.cols.length),
       RH = 22,
       parts = [],
-      top = 110;
+      // whole names, slanted up and to the left; the header is as tall as the longest name needs
+      top = Math.max(
+        110,
+        Math.ceil(Math.max(0, ...md.cols.map((v) => vlabel(b.attribute, v).length)) * 5.4 * 0.77) + 16
+      );
     md.cols.forEach((v, j) =>
       parts.push(
-        `<text transform="translate(${(LW + j * CW + CW / 2).toFixed(1)},${top - 6}) rotate(-50)" ` +
-          `font-size="9.5" fill="${P.ink}">${esc(vlabel(b.attribute, v).slice(0, 26))}</text>`
+        `<text transform="translate(${(LW + j * CW + CW / 2 + 4).toFixed(1)},${top - 6}) rotate(50)" text-anchor="end" ` +
+          `font-size="9.5" fill="${P.ink}">${esc(vlabel(b.attribute, v))}</text>`
       )
     );
     md.feats.forEach((f, i) => {
@@ -1343,7 +1368,20 @@
           );
         });
     });
-    return { body: parts.join(''), H: top + md.feats.length * RH + 8 };
+    // the key: the colors of the cells
+    const ky = top + md.feats.length * RH + 16;
+    [
+      [P.more, 0.85, 'more often'],
+      [P.less, 0.85, 'less often'],
+      [P.more, 0.18, 'not significant'],
+    ].reduce((x, [c, o, t]) => {
+      parts.push(
+        `<rect x="${x}" y="${ky - 9}" width="12" height="12" fill="${c}" opacity="${o}"/>`,
+        txt(P, x + 17, ky + 1, t, { size: 10, fill: P.muted })
+      );
+      return x + 17 + t.length * 5.6 + 18;
+    }, LW);
+    return { body: parts.join(''), H: ky + 14 };
   }
 
   // ---- checker: is a mark in an interaction? -----------------------------------------------------------------------
@@ -1624,8 +1662,8 @@
           );
         })()
       : null;
-    const tbl = (rs) =>
-      `<div class="tbl-card"><table class="tbl ix-tbl"><thead><tr>${cols
+    const tbl = (rs, group) =>
+      `<div class="tbl-card"><table class="tbl ix-tbl" data-tsv="questionTable"${group == null ? '' : ` data-ix-group="${esc(group)}"`}><thead><tr>${cols
         .map(
           (c) =>
             `<th data-ix-sort="${esc(bkey(pg, sec, bi))}" data-v="${esc(c)}" tabindex="0"${
@@ -1686,7 +1724,7 @@
                 )}</b> <span ` +
                 `class="muted">${int(rs.length)} row${rs.length === 1 ? '' : 's'}${
                   t.key === 'residue' ? `, ${int(new Set(rs.map((r) => r[0] + ':' + r[1])).size)} ${esc(W.marks)}` : ''
-                }</span></summary>${tbl(rs)}</details>`
+                }</span></summary>${tbl(rs, g)}</details>`
             )
             .join('') || `<p class="muted">` + `No rows${selOn() ? ' for your selection' : ''}.</p>`
       : chips +
@@ -1768,7 +1806,7 @@
         'dataset_url',
         'n_records',
       ],
-      plain = (x) => String(x ?? '').replace(/[\t\r\n]+/g, ' ');
+      plain = K.tsvCell;
     const lines = [];
     blockRows(t, b).forEach((r) => {
       const x = pepOf(t, r),
@@ -1840,7 +1878,7 @@
     if (byClass && K.partnerClass) {
       const st = K.partnerClass.status();
       if (st === 'wait') {
-        K.partnerClass.load().then(() => K.render());
+        K.partnerClass.load().then(() => K.renderSoon());
         return null;
       }
     }
@@ -1908,10 +1946,11 @@
     );
   }
   const barsTsv = (b) =>
-    ['group', 'label', `${W.marked}_proteins`.replace(/\W+/g, '_'), 'genes'].join('\t') +
+    // one row a partner and protein, so each protein has its accession
+    ['group', 'label', `${W.marked}_proteins_with_the_label`.replace(/\W+/g, '_'), 'gene', 'accession'].join('\t') +
     '\n' +
     barsData(b)
-      .flatMap((g) => g.list.map((x) => [g.title, x.l, x.n, x.ps.map(gene).join(';')].join('\t')))
+      .flatMap((g) => g.list.flatMap((x) => x.ps.map((i) => [g.title, x.l, x.n, gene(i), prot(i)[0]].join('\t'))))
       .join('\n') +
     '\n';
   function barsBody(b, ex, Wd = 760) {
@@ -1999,7 +2038,9 @@
               .join('')}</tr>`
         )
         .join('') +
-      `</tbody></table></div>`
+      `</tbody></table></div><p class="tfoot">Number: ${esc(W.marked)} proteins that pair with both${b.note ? ` (${esc(b.note)})` : ''}. ` +
+      `Small number: all of that protein’s ${esc(W.marked)} partners. Outlined: 3 or more, and over 1.5× the number expected if independent. ` +
+      `Click a number for its proteins.</p>`
     );
   }
   const pairsTsv = (b) => {
@@ -2102,7 +2143,7 @@
     );
   };
 
-  // ---- tiles: one test's reading as a card (the fold, its q, the marks counted), each from a row of the statistics --------
+  // ---- tiles: one test's reading as a card (the odds ratio, its q, the marks counted), each from a row of the statistics --------
   function statTile(t) {
     const x = rowsFor([t.row], 'mantel_haenszel')[0],
       r = shown(x),
@@ -2126,13 +2167,22 @@
       mh = rowOf(t.analysis, t.category, 'mantel_haenszel');
     if (!fi || !mh || effOf(fi) == null || effOf(mh) == null) return '';
     return (
-      `<p class="muted small">Counting all the ${esc(W.residues)} together, the fold is ${esc(fx2(effOf(fi)))} (q ${esc(fq(fi.q))}); ` +
+      `<p class="muted small">Counting all the ${esc(W.residues)} together, the odds ratio is ${esc(fx2(effOf(fi)))} (q ${esc(fq(fi.q))}); ` +
       `within each protein it is ${esc(fx2(effOf(mh)))} (q ${esc(fq(mh.q))}).</p>`
     );
   }
+  // a tile that reads the same as an earlier one (its tag aside) is left out: one row, not two with the same numbers
+  function distinctTiles(b) {
+    const seen = new Set();
+    return b.tiles.filter((t) => {
+      const k = statTile({ ...t, tag: '' });
+      return !seen.has(k) && !!seen.add(k);
+    });
+  }
   function tilesHtml(b) {
+    const tiles = distinctTiles(b);
     return (
-      `${b.sub ? `<p class="muted small">${esc(b.sub)}</p>` : ''}<div class="ix-hls">${b.tiles.map(statTile).join('')}</div>` +
+      `${b.sub ? `<p class="muted small">${esc(b.sub)}</p>` : ''}<div class="ix-hls">${tiles.map(statTile).join('')}</div>` +
       (b.pooled && !selOn() ? pooledLine(b) : '')
     );
   }
@@ -2240,7 +2290,7 @@
           );
         })
         .join('') +
-      `</tbody></table></div><p class="muted small">${int(list.length)} ${esc(W.marks)} in contact with RNA or DNA in at least one structure, closest first${
+      `</tbody></table></div><p class="muted small">${esc(K.plural(list.length, W.mark, W.marks))} in contact with RNA or DNA in at least one structure, closest first${
         s.all || list.length <= limit ? '' : `; the first ${int(limit)} are shown`
       }. ${esc(b.note || '')}</p>` +
       (list.length > limit
@@ -2256,7 +2306,7 @@
       t = table(b.table);
     return (
       [
-        'protein',
+        'accession',
         'gene',
         'site',
         'nucleic_acid',
@@ -2436,6 +2486,67 @@
       z = fxn(v[v.length - 1]);
     return a === z ? a + '×' : `${a}–${z}×`;
   };
+  // the rows a forest tile quotes: the page's answer rows among the block's, else its first six
+  function tileRows(pg, b) {
+    const inAnswer = (b.rows || []).filter((r) =>
+      (pg.answer?.rows || []).some((x) => x.analysis === r.analysis && x.category === r.category)
+    );
+    return inAnswer.length ? inAnswer : b.rows.slice(0, 6);
+  }
+  // a tile that quotes the same tests as an earlier tile of the page is left out (one tile, not two with the same rows)
+  function tileSig(pg, sec) {
+    const b = sec.blocks[Math.min(sec.tile ?? 0, sec.blocks.length - 1)];
+    if (b.kind !== 'forest' || !ready()) return null;
+    return tileRows(pg, b)
+      .map((r) => `${r.analysis}:${r.category}`)
+      .sort()
+      .join('|');
+  }
+  // the sets a tile names: of a selection, the ones with most of its proteins, else the question's first
+  const tileSets = (b) => {
+    const rs = setRows(b);
+    return selOn() && testable()
+      ? rs.filter((x) => x.mine?.a > 0).sort((x, y) => y.mine.a - x.mine.a || (x.mine.q ?? 1) - (y.mine.q ?? 1))
+      : rs;
+  };
+  // what a section's tile has of the selection: 'untested' (none of its tests could be run) and 'nothing' (no row in any of its
+  // tables) are named under the group's tiles with their links, not drawn as empty tiles; '' is drawn
+  const noRows = (b) => {
+    const t = b.kind === 'table' && table(b.table);
+    return !!t && t.key !== 'none' && !blockRows(t, b).length;
+  };
+  function tileLacks(pg, sec) {
+    if (!selOn() || !ready()) return '';
+    const b = sec.blocks[Math.min(sec.tile ?? 0, sec.blocks.length - 1)];
+    const untested = (refs, m) => (rowsFor(refs, m).every((x) => shown(x)?.q == null) ? 'untested' : '');
+    if (b.kind === 'forest') return untested(tileRows(pg, b), b.method || 'mantel_haenszel');
+    if (b.kind === 'tiles')
+      return untested(
+        distinctTiles(b).map((t) => t.row),
+        'mantel_haenszel'
+      );
+    if (b.kind === 'sets') return testable() && !tileSets(b).length ? 'nothing' : '';
+    if (b.kind === 'table') return sec.blocks.every(noRows) ? 'nothing' : '';
+    if (b.kind === 'pairs') {
+      const d = pairsData(b);
+      return d && !d.cells.flat().some((x) => x.n > 0) ? 'nothing' : '';
+    }
+    return '';
+  }
+  // a section of several tables whose tile's table has no row of the selection: its tile counts the first table that has one
+  function tileOf(sec) {
+    const i = Math.min(sec.tile ?? 0, sec.blocks.length - 1);
+    if (!selOn() || !ready() || !noRows(sec.blocks[i])) return sec;
+    const j = sec.blocks.findIndex((b) => b.kind === 'table' && table(b.table) && !noRows(b));
+    if (j < 0) return sec;
+    const b = sec.blocks[j],
+      key = table(b.table).key;
+    return {
+      ...sec,
+      tile: j,
+      sub: `${key === 'residue' ? W.marks : key === 'protein' ? 'proteins' : 'rows'}${b.title ? ` · ${b.title}` : ''}`,
+    };
+  }
   function tileBody(pg, sec) {
     const b = sec.blocks[Math.min(sec.tile ?? 0, sec.blocks.length - 1)];
     if (!ready() && !['text', 'example', 'pointer'].includes(b.kind)) return loading();
@@ -2443,10 +2554,7 @@
       case 'forest': {
         // the rows the page's answer line and its highlights use (the rest of the block's rows are behind the tile), so a
         // tile quotes the same rows and counts as they do; a page with no answer line shows the block's first six
-        const inAnswer = (b.rows || []).filter((r) =>
-            (pg.answer?.rows || []).some((x) => x.analysis === r.analysis && x.category === r.category)
-          ),
-          pickR = inAnswer.length ? inAnswer : b.rows.slice(0, 6),
+        const pickR = tileRows(pg, b),
           rs = rowsFor(pickR, b.method || 'mantel_haenszel')
             .map(shown)
             .filter(Boolean),
@@ -2481,7 +2589,7 @@
         );
       }
       case 'sets': {
-        const rs = setRows(b).slice(0, 2);
+        const rs = tileSets(b).slice(0, 2);
         return (
           rs
             .map((x) => {
@@ -2497,7 +2605,9 @@
               );
             })
             .join('') +
-          (`<p class="tfoot">${esc(cap(W.marked))} proteins ` + `against all proteins</p>`)
+          (selOn() && testable()
+            ? '<p class="tfoot">Selected proteins against all proteins</p>'
+            : `<p class="tfoot">${esc(cap(W.marked))} proteins against all proteins</p>`)
         );
       }
       case 'shares': {
@@ -2576,8 +2686,14 @@
               return [...rolled].map(([k, v]) => `${esc(k)} <b>${int(v.size)}</b>`).join(' · ');
             })()
           : '';
+        const unit = sec.sub || (t.key === 'residue' ? W.marks : t.key === 'protein' ? 'proteins' : 'rows');
         return `<p class="ix-big"><b>${int(n)}</b> <span>${esc(
-          sec.sub || (t.key === 'residue' ? W.marks : t.key === 'protein' ? 'proteins' : 'rows')
+          n === 1
+            ? unit
+                .replace(W.marks, W.mark)
+                .replace(/^(protein|complex)(e?s)\b/, '$1')
+                .replace(/^rows\b/, 'row')
+            : unit
         )}</span></p>${groups ? `<p class="small">${groups}</p>` : ''}`;
       }
       case 'bars': {
@@ -2589,7 +2705,7 @@
             .map(
               (g) =>
                 `<p class="small">` +
-                `<b>${esc(g.title)}</b>: ${g.list
+                `${g.title ? `<b>${esc(g.title)}</b>: ` : ''}${g.list
                   .slice(0, 4)
                   .map((x) => `${esc(x.l)} ${int(x.n)}`)
                   .join(' · ')}</p>`
@@ -2617,7 +2733,7 @@
         );
       }
       case 'tiles':
-        return `<div class="trows ix-stiles">${b.tiles
+        return `<div class="trows ix-stiles">${distinctTiles(b)
           .slice(0, 2)
           .map((t) => {
             const r = shown(rowsFor([t.row], 'mantel_haenszel')[0]);
@@ -2645,8 +2761,8 @@
   // ---- the page's head: its question, the answer, highlights ---------------------------------------------------------
   function answerHtml(pg) {
     if (!pg.answer || !pg.answer.rows.length) return '';
-    if (selOn() && !ready()) return ''; // the selection's data are still coming: no counts to state yet
-    if (selOn() && !testable())
+    if (selOn() && (!ready() || testable())) return ''; // still loading, or the tiles state the tests of the selection
+    if (selOn())
       return `<p class="ix-answer">Too few to compare: the tests need at least ${K.sel.MIN.proteins} proteins and ${K.sel.MIN.marks} ${esc(W.marks)}.</p>`;
     const rs = rowsFor(pg.answer.rows, 'mantel_haenszel').filter((x) => dirOf(shown(x)) === 'more');
     const phrases = [...new Set(rs.map((x) => x.ref.phrase || x.label))];
@@ -2673,11 +2789,11 @@
       titles.length < 2 ? titles.join('') : titles.slice(0, -1).join(', ') + ' and ' + titles[titles.length - 1];
     return `<p class="ix-answer" title="${tested ? '' : 'No test is run on this page for this explorer.'}">Evidence: ${esc(list)}.</p>`;
   }
+  // {marked_share} in a label: the share of the reviewed entries that have a mark
+  const words = (t) => String(t).replace('{marked_share}', () => pcS(D.counts.proteins, D.run.snapshot?.entries));
   function highlightValue(h) {
     if (h.rows && h.rows.length) {
-      // a selection under the test minimums ran no test: say so, not "n.s." with no q
-      if (selOn() && ready() && !testable())
-        return ['Not tested', 'ns', `needs ${K.sel.MIN.proteins}+ proteins and ${K.sel.MIN.marks}+ ${W.marks}`];
+      if (selOn() && !ready()) return ['…', '', '…']; // the selection's tests are not in yet: no reading
       const rs = rowsFor(h.rows, 'mantel_haenszel').map(shown).filter(Boolean),
         d = rs.filter((r) => dirOf(r) === 'more' || dirOf(r) === 'less');
       // a tile of several tests quotes the significant ones only, and says how many of them that is
@@ -2686,7 +2802,7 @@
         d.length ? range(d) : 'n.s.',
         d.length && d.every((r) => dirOf(r) === 'more') ? 'more' : d.length ? 'less' : 'ns',
         d.length
-          ? `${rs.length > 1 ? `${int(d.length)} of ${int(rs.length)} tests differ · ` : ''}q ${d.length > 1 && !fq(qmax).startsWith('<') ? '≤ ' : ''}${fq(qmax)}`
+          ? `q ${d.length > 1 && !fq(qmax).startsWith('<') ? '≤ ' : ''}${fq(qmax)}`
           : `${rs.length > 1 ? `none of ${int(rs.length)} tests differ` : 'q'}${rs.length > 1 ? '' : ' ' + fq(rs[0]?.q)}`,
       ];
     }
@@ -2698,7 +2814,8 @@
         h.counts
           .map((c) => {
             const codes = new Set(c.values.map((v) => sd.attributes[c.attribute].indexOf(v)).filter((x) => x >= 0));
-            return int(idx.filter((i) => attrCodes(sd.marks[i], c.attribute).some((x) => codes.has(x))).length);
+            const n = int(idx.filter((i) => attrCodes(sd.marks[i], c.attribute).some((x) => codes.has(x))).length);
+            return c.label ? `${c.label} ${n}` : n;
           })
           .join(' · '),
         'count',
@@ -2731,8 +2848,21 @@
     return ms.length && ms.every((m) => m && m[1] === ms[0][1]) ? `among ${ms[0][1]} measured` : '';
   }
   function highlightsHtml(pg) {
-    if (!pg.highlights.length) return '';
-    return `<div class="ix-hls">${pg.highlights
+    // a selection under the test minimums ran no test: its tests' tiles are left out (the answer line says why)
+    const hls = pg.highlights
+      .filter((h) => !(h.rows?.length && selOn() && ready() && !testable()))
+      // and so is a tile none of whose tests could be run on the selection
+      .filter(
+        (h) =>
+          !(
+            h.rows?.length &&
+            selOn() &&
+            ready() &&
+            rowsFor(h.rows, 'mantel_haenszel').every((x) => shown(x)?.q == null)
+          )
+      );
+    if (!hls.length) return '';
+    return `<div class="ix-hls">${hls
       .map((h) => {
         const [v, d, note] = highlightValue(h);
         return (
@@ -2755,30 +2885,36 @@
           (h.glyph
             ? `<svg class="ix-glyph" viewBox="0 0 28 20" aria-hidden="true">${GLYPH[h.glyph] || ''}</svg>`
             : '') +
-          `<b>${esc(v)}</b><span>${esc(h.label)}${compareOf(h) ? `, ${esc(compareOf(h))}` : ''}</span>${note ? `<em class="ix-hq">${esc(note)}</em>` : ''}${h.tag ? `<small>${esc(h.tag)}</small>` : ''}</a>`
+          `<b>${esc(v)}</b><span>${esc(words(h.label))}${compareOf(h) ? `, ${esc(compareOf(h))}` : ''}</span>${note ? `<em class="ix-hq">${esc(note)}</em>` : ''}${h.tag ? `<small>${esc(h.tag)}</small>` : ''}</a>`
         );
       })
       .join('')}</div>`;
   }
-  function selLine() {
+  // the selection under the title: how much of the data it is (the bar above names it); its proteins, unless the page lists them
+  function selLine(listed) {
     if (!selOn() || !SD()) return '';
-    const byP = K.sel.selectedCountByProtein(),
-      pills = Object.entries(byP)
-        .sort((x, y) => y[1] - x[1])
-        .slice(0, 12)
+    const byP = Object.entries(K.sel.selectedCountByProtein()).sort((x, y) => y[1] - x[1]),
+      cut = byP.length > PILLS + 3 ? PILLS : byP.length, // "+1 more" is never shorter than the names it hides
+      pills = byP
+        .slice(0, cut)
         .map(
           ([pi, k]) =>
             `<a class="ppill" ` +
-            `href="${esc(K.link('protein', prot(+pi)[0]))}">${esc(gene(+pi))} <span>${int(k)}</span></a>`
+            `href="${esc(K.link('protein', prot(+pi)[0]))}">${esc(K.protName(+pi))} <span>${int(k)}</span></a>`
         )
         .join('');
-    if (K.sel.loading?.())
-      return `<p class="sel-lead">Your selection: ${esc(K.sel.describe())} · ${esc(K.sel.loadingText())}</p>`;
     return (
-      `<p class="sel-lead">Your selection: ${esc(K.sel.describe())} · <b>${int(K.sel.nMarks())}</b> ${esc(marksWord(K.sel.nMarks()))} on <b>${int(K.sel.nProteins())}</b> protein${K.sel.nProteins() === 1 ? '' : 's'}</p><div ` +
-      `class="ppills">${pills}</div>`
+      `<p class="cx">${K.byprot.countLine()}</p>` +
+      (listed
+        ? ''
+        : `<div class="ppills">${pills}${
+            byP.length > cut
+              ? `<a class="ppill" href="${esc(K.link('proteins'))}">+${int(byP.length - cut)} more</a>`
+              : ''
+          }</div>`)
     );
   }
+  const PILLS = 12;
   // ---- a small selection: each selected site's own interaction evidence (the site card's block) ---------------------
   const OWN_TB = {},
     OWN_WAIT = new Set();
@@ -2845,11 +2981,7 @@
     const k = t.lastIndexOf(' · ', max);
     return (k > 0 ? t.slice(0, k) : t.slice(0, max)) + ' …';
   };
-  const plain = (h) =>
-    h
-      .replace(/<[^>]*>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+  const plain = K.plain;
   // one site's sections, from the site card's own blocks, and the key facts that open them
   function ownSite(m, tb) {
     const c = ownCtx(m, tb),
@@ -2874,25 +3006,54 @@
       nPart = lists ? K2.partnerCount(c) : 0,
       nWin = K2.windowsOf(c).length,
       nNear = K2.aroundRows(c).length,
+      gf = Object.fromEntries(K2.gridFacts(c).map((f) => [f.key, f])),
       n = (k, w) => `${int(k)} ${w}${k === 1 ? '' : 's'}`;
     const badge = K2.badge(c);
     return {
       key: `${m[0]}-${m[1]}`,
       head: `${siteLink(m[0], m[1])} <span class="muted">${esc(prot(m[0])[2] || '')}</span>`,
       facts: [
-        badge ? { text: badge } : null,
+        badge ? { text: badge, ...gf.badge } : null,
         who ? { text: who } : null, // the site card's own line: who writes, erases and reads it, from its records
         lists
           ? nPart
-            ? { text: n(nPart, 'partner'), to: 'partners' }
+            ? {
+                text: n(nPart, 'partner'),
+                to: 'partners',
+                key: 'partners',
+                label: 'partners',
+                n: nPart,
+                src: gf.partners?.src,
+              }
             : null
           : nTags
-            ? { text: n(nTags, 'evidence type'), to: 'partners' }
+            ? { text: n(nTags, 'evidence type'), to: 'partners', key: 'tags', label: 'evidence types', n: nTags }
             : null,
-        nStruct ? { text: n(nStruct, 'solved structure'), to: 'partners' } : null,
-        nWin ? { text: n(nWin, 'bound window'), to: 'contacts' } : null,
-        nPep ? { text: n(nPep, 'bound peptide'), to: 'peptides' } : null,
-        nNear ? { text: n(nNear, 'feature') + ' nearby', to: 'near' } : null,
+        nStruct
+          ? {
+              text: n(nStruct, 'solved structure'),
+              to: 'partners',
+              key: 'structures',
+              label: 'solved structures',
+              n: nStruct,
+            }
+          : null,
+        nWin
+          ? { text: n(nWin, 'bound window'), to: 'contacts', key: 'windows', label: 'bound windows', n: nWin }
+          : null,
+        nPep
+          ? {
+              text: n(nPep, 'bound peptide'),
+              to: 'peptides',
+              key: 'peptides',
+              label: 'bound peptides',
+              n: nPep,
+              src: gf.peptides?.src,
+            }
+          : null,
+        nNear
+          ? { text: n(nNear, 'feature') + ' nearby', to: 'near', key: 'near', label: 'features nearby', n: nNear }
+          : null,
         whole ? { text: 'whole protein', to: 'protein' } : null,
       ].filter(Boolean),
       sections: [
@@ -2907,12 +3068,16 @@
             .join(', '),
           body: lists || tags + entries,
         },
+        ...(K.nuc?.on()
+          ? [{ id: 'nuc', title: 'RNA and DNA contact', sum: K.nuc.summary(c), body: K.nuc.body([c]) }]
+          : []),
         { id: 'contacts', title: 'RNA and DNA contacts', sum: n(nWin, 'bound window'), body: cont },
         { id: 'peptides', title: 'RNA- and DNA-bound peptides', sum: n(nPep, 'peptide'), body: pep },
         { id: 'near', title: 'Around the site', sum: lead(plain(near)), body: near },
         {
           id: 'protein',
           title: 'Whole protein',
+          once: c.acc,
           sum: lead(plain(whole.replace(/<span class="flabel">.*?<\/span>/, ''))),
           body: whole,
         },
@@ -2921,12 +3086,9 @@
   }
   function ownHtml(pg) {
     if (!ownOn(pg)) return '';
-    const sd = SD(),
-      all = [...(K.sel.compute().marks || [])]
-        .map((i) => sd.marks[i])
-        .filter(Boolean)
-        .sort((a, b) => a[0] - b[0] || a[1] - b[1]),
-      ms = all.slice(0, K.few.MAX),
+    const P = K.few.picked(K.few.isAll());
+    if (!P) return '';
+    const ms = P.list,
       sites = ms.map((m) => {
         const acc = prot(m[0])[0];
         ownNeed(acc);
@@ -2939,24 +3101,33 @@
             };
       });
     return K.few.html({
-      title: `Your selected ${marksWord(all.length)}: interaction evidence`,
+      title: `Your selected ${marksWord(P.all)}: interaction evidence`,
       note: `Partners, solved structures and contacts of each ${W.mark}, as on its site card. The whole-protein line does not describe the ${W.mark}.`,
       sites,
-      more: all.length - ms.length,
+      more: P.all - ms.length,
+      expand: true,
     });
   }
   const keyLine = () =>
     `<p class="key"><span><i class="kd more"></i>more often</span><span><i class="kd less"></i>` +
     `less often</span><span><i class="kd same"></i>about the same (within 1.1×)</span><span><i class="kd ns"></i>` +
-    `<span>no difference (${K.gloss('q')} &gt; ${K.PADJ})</span></span></p>`;
+    `<span>not significant (${K.gloss('q')} &gt; ${K.PADJ})</span></span></p>`;
 
   // ---- the page, a section alone, and the Overview's question --------------------------------------------------------
   function hub(pg) {
+    const seenTiles = new Map();
+    pg.groups.forEach((g) =>
+      g.sections.forEach((s) => {
+        const sig = !s.place || s.place === 'tile' ? tileSig(pg, s) : null;
+        if (sig && !seenTiles.has(sig)) seenTiles.set(sig, s.id);
+      })
+    );
     const top = pg.sections.filter((s) => s.place === 'top'),
       links = pg.sections.filter((s) => s.place === 'link');
     return (
       `<div class="page-head"><h2>${esc(pg.title)}</h2><span class="tools">${K.exp.pageMenu()}</span></div>` +
-      selLine() +
+      selLine(K.byprot.on(pg.id) || ownOn(pg)) +
+      K.byprot.html(pg.id) +
       ownHtml(pg) +
       answerHtml(pg) +
       evidenceLine(pg) +
@@ -2969,13 +3140,31 @@
         : '') +
       pg.groups
         .map((g) => {
-          const ts = g.sections.filter((s) => !s.place || s.place === 'tile');
+          const ts = g.sections.filter((s) => {
+            if (s.place && s.place !== 'tile') return false;
+            const sig = tileSig(pg, s);
+            return !sig || seenTiles.get(sig) === s.id;
+          });
+          const lacks = new Map(ts.map((s) => [s, tileLacks(pg, s)])),
+            full = ts.filter((s) => !lacks.get(s)),
+            named = (why, words) => {
+              const xs = ts.filter((s) => lacks.get(s) === why);
+              return xs.length
+                ? `<p class="small muted ix-none">${words}: ${xs
+                    .map((s) => `<a href="${esc(K.link(pg.id, s.id))}">${esc(s.title)}</a>`)
+                    .join(' · ')}</p>`
+                : '';
+            };
           return ts.length
             ? K.fold(
                 `ixg-${esc(g.name.replace(/\W+/g, '-').toLowerCase())}`,
                 esc(g.name),
                 '',
-                keyLine() + `<div class="tiles">${ts.map((s) => sectionTile(pg, s)).join('')}</div>`,
+                (full.length
+                  ? keyLine() + `<div class="tiles">${full.map((s) => sectionTile(pg, tileOf(s))).join('')}</div>`
+                  : '') +
+                  named('untested', 'Not tested on this selection') +
+                  named('nothing', 'No records for this selection'),
                 g.open === true
               )
             : '';
@@ -3030,7 +3219,7 @@
       .map((f) => {
         if (f.share) {
           const [v] = highlightValue({ share: f.share });
-          return v && v !== '…' ? { head: `<b>${esc(v)}</b> ${esc(f.label)}`, section: f.section } : null;
+          return v && v !== '…' ? { head: `<b>${esc(v)}</b> ${esc(words(f.label))}`, section: f.section } : null;
         }
         const xs = rowsFor(f.rows, 'mantel_haenszel').filter((x) => shown(x));
         if (!xs.length) return null;
@@ -3215,6 +3404,8 @@
         title: b.title || sec.title,
         sub: `${pg.tab}: ${sec.question || sec.title}`,
         extra: { page: pg.id, section: sec.id },
+        // the rows of the whole table, so the figure says how many it draws (the TSV has every row)
+        ...(b.kind === 'table' && table(b.table) && !b.peptides ? { total: blockRows(table(b.table), b).length } : {}),
       });
     const what = `${sec.question || ''} ${
       selOn()
@@ -3271,8 +3462,25 @@
       ) + body
     );
   }
+  // <site>_<page>_<the block's own title>, as its heading reads
   const fileName = (x) =>
-    `${D.site.id}_${x.pg.id}_${x.sec.id}${x.bi && x.bi !== '0' ? '_' + x.bi : ''}${selOn() ? '_selection' : ''}`;
+    `${D.site.id}_${x.pg.id}_${String(x.b.title || x.sec.title)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '')
+      .slice(0, 60)}${selOn() ? '_selection' : ''}`;
+  // a table of a question's rows shows a page of them: its TSV is the block's own, every row and every name; one group's table
+  // has that group's rows, under its heading
+  (K.tableData ||= {}).questionTable = (t) => {
+    const key = t.closest('[data-ix-open]')?.dataset.ixOpen,
+      x = key && findBlock(key);
+    if (x?.b?.kind !== 'table') return null;
+    const g = t.dataset.ixGroup,
+      { b } = x;
+    if (g == null) return tsvOf(x);
+    const title = (colMeta(table(b.table), b.group_by).values || {})[g] ?? (g || 'none');
+    return tsvOf({ ...x, b: { ...b, title, where: [...(b.where || []), { column: b.group_by, in: [g || null, g] }] } });
+  };
 
   // ---- the Method page: the page's own section ---------------------------------------------------------------------
   PAGES.forEach((pg) =>

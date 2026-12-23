@@ -5,12 +5,16 @@
   'use strict';
   if (typeof MutationObserver === 'undefined' || typeof requestAnimationFrame === 'undefined') return; // not in a page
   let queued = false;
-  const hintOf = (el) =>
-    el.previousElementSibling?.classList.contains('scroll-hint') ? el.previousElementSibling : null;
+  // each table's hint, kept right above it: a Download bar put between the two later moves the hint, never makes a second
+  const HINT = new WeakMap();
+  const hintOf = (el) => HINT.get(el) || null;
   function scan() {
     queued = false;
     document.querySelectorAll('.tbl-card, .tbl-wrap').forEach((el) => {
-      if (el.classList.contains('tbl-card') && el.querySelector('.tbl-wrap')) return; // the inner wrapper scrolls
+      if (el.querySelector('.tbl-card, .tbl-wrap')) {
+        hintOf(el)?.remove(); // the inner one scrolls and has the hint
+        return;
+      }
       const x = el.scrollWidth > el.clientWidth + 2;
       el.classList.toggle('has-x', x);
       let h = hintOf(el);
@@ -19,8 +23,9 @@
         h.className = 'scroll-hint';
         h.setAttribute('aria-hidden', 'true');
         h.textContent = 'Scroll sideways for more columns →';
-        el.before(h);
+        HINT.set(el, h);
       }
+      if (h && el.previousElementSibling !== h) el.before(h);
       if (h) h.hidden = !x || el.scrollLeft > 8;
       if (!el.dataset.fit) {
         el.dataset.fit = '1';

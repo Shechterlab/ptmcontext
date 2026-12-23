@@ -164,3 +164,44 @@ def test_published_pages_keep_the_statistics_and_labels_in_files(tmp_path):
     )
     web.lazy_site_data(index.parent)  # again: nothing more to move
     assert index.read_text() == page
+
+
+@pytest.mark.skipif(not shutil.which('node'), reason='needs Node')
+def test_the_whole_asks_for_every_file_at_once_and_comes_out_the_same(tmp_path):
+    """K.seld.full() starts every part together (the marks do not wait for the other parts) and puts the parts back
+    together as the whole: each mark with its index and its window (`w`) from the `wide` part, wherever it arrived."""
+    from test_search import _build as build_search
+    from test_search import _toy
+
+    index = build_search(_toy(tmp_path))
+    d = index.parent / 'data' / 'sel'
+    whole = selection_of(index.parent)
+    assert whole['wide']['w'] and json.loads((d / 'core.json').read_text())['parts']['extra']
+    script = f"""
+const fs = require('fs');
+global.window = global;
+const SEL = {json.dumps(str(d))};
+let started = 0, startedAtFirst = -1;
+global.fetch = u => {{ started++; const f = String(u).split('data/sel/')[1];
+  return new Promise(r => setTimeout(() => r({{ ok: true, json: () => Promise.resolve(JSON.parse(fs.readFileSync(SEL + '/' + f, 'utf8'))) }}), f.startsWith('x.') ? 20 : 1)); }};
+global.Worker = class {{ postMessage({{ base, files }}) {{
+  files.forEach(f => fetch(base + f).then(r => r.json()).then(data => {{ if (startedAtFirst < 0) startedAtFirst = started; this.onmessage({{ data: {{ f, data }} }}); }}));
+}} terminate() {{}} }};
+eval(fs.readFileSync({json.dumps(str(ASSETS / 'kit-seldata.js'))}, 'utf8'));
+const K = {{ render: () => {{}}, renderSoon: () => {{}} }};
+window.PTMC_MODULES.forEach(m => m(K));
+(async () => {{
+  const SD = await K.seld.full();
+  const core = JSON.parse(fs.readFileSync(SEL + '/core.json', 'utf8')).parts;
+  const files = Object.keys(core.extra).length + core.marks.length + Object.keys(core.vocab || {{}}).length;
+  console.log(JSON.stringify({{ marks: SD.marks.map(r => r.slice()), ix: SD.marks.map(r => r.ix), w: SD.marks.map(r => r.w), wide: SD.wide.w, done: SD.ixDone, files, startedAtFirst, attributes: SD.attributes }}));
+}})();
+"""
+    run = subprocess.run(['node', '-e', script], capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr[-1200:]
+    out = json.loads(run.stdout)
+    assert out['startedAtFirst'] - 1 == out['files']  # the core was asked for before, then every part at once
+    assert (
+        out['ix'] == list(range(len(whole['marks']))) and out['w'] == whole['wide']['w'] == out['wide'] and out['done']
+    )
+    assert out['marks'] == whole['marks'] and out['attributes'] == whole['attributes']

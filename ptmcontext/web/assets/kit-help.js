@@ -215,12 +215,12 @@
     [
       'RNA-contact',
       /RNA-contact/,
-      'a residue or peptide whose signal drops after UV crosslinking to RNA in cells (RBR-ID; Oksuz et al. 2023).',
+      'a peptide whose signal drops after UV crosslinking to RNA in cells (RBR-ID; Oksuz et al. 2023).',
     ],
     [
       'CAPRI',
       /\bCAPRI\b/,
-      'an RNA crosslinking method (Panhale et al. 2019): peptides crosslinked to RNA in living cells.',
+      'an RNA crosslinking method (Panhale et al. 2019): peptides crosslinked to RNA (XL) and peptides next to a crosslink (ADJ).',
     ],
     ['FCR', /\bFCR\b/, 'fraction of charged residues: positive plus negative.'],
     ['NCPR', /\bNCPR\b/, 'net charge per residue: positive minus negative.'],
@@ -304,12 +304,12 @@
       sec(
         'h-read',
         `<p>Tile: a question. Row: a class.</p>` +
-          `<p>Dot and number: fold, on a log scale.</p>` +
-          `<p>Line under a row: odds ratio, 95% interval, q.</p>` +
+          `<p>Dot and number, on a log scale: the odds ratio within each protein, or the fold across all proteins and for protein sets.</p>` +
+          `<p>Line under a row: the other number, 95% interval, q.</p>` +
           `<p>Hover or tap a row for the counts.</p>` +
           (`<ul class="key-list"><li><i class="kd more"></i> more often: q ≤ 0.05, odds ratio or fold ≥ 1.1×</li><li><i ` +
             `class="kd less"></i> less often</li><li><i class="kd same"></i> about the same: q ≤ 0.05, but ` +
-            `within 1.1×</li><li><i class="kd ns"></i> no difference (q > 0.05), or too few to test</li></ul>`) +
+            `within 1.1×</li><li><i class="kd ns"></i> not significant (q > 0.05), or too few to test</li></ul>`) +
           `<p>The Test switch applies to residue questions only. ${mlink('tests', 'Methods › Tests')} describes each test.</p>`
       ) +
       sec(
@@ -449,6 +449,7 @@
     if (e.key === '/') {
       e.preventDefault();
       const q = $('#q');
+      K.showToolbar?.(); // slid away on the way down, it takes no focus
       q.focus();
       q.select();
       q.scrollIntoView({ block: 'nearest' });

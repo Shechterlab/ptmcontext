@@ -266,6 +266,11 @@ def circle_box(cx, cy, r, b):
     return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r
 
 
+def named_up_to(variant):
+    """The most proteins of a network that names them all."""
+    return 15 if variant == 'phone' else 30
+
+
 def settings(variant):
     d = variant != 'phone'
     return {
@@ -292,8 +297,8 @@ def positions(view, variant='desktop', min_cluster=5, max_shown=8):
     """Positions of the proteins (before the figure is fitted to its box): the layout of each cluster, their packing and
     turning, and the shelf of the smaller ones."""
     S = settings(variant)
-    k, L = S['k'], S['L']
     n = len(view['gene'])
+    k, L = S['k'], S['L'] * (2 if n <= named_up_to(variant) else 1)  # a small network has room for every name
     comm, sites = view['comm'], view['sites']
     shown, size = shown_of(view, min_cluster, max_shown)
     pos_c = {c: i for i, c in enumerate(shown)}
@@ -585,11 +590,14 @@ def finish(view, pos, variant='desktop', fs=None, gfs=None):
                 xy[i][1] += shift
             obstacles = [(xy[i][0], xy[i][1], r[i] + 2) for i in range(n)]
             y_top += shift
-    # gene labels: the proteins with most sites of each cluster (none on a phone), with no collisions
+    # gene labels: the proteins with most sites of each cluster (none on a phone), or every protein of a small network; no collisions
     per = 0 if phone else 3
     want = []
-    for c in shown:
-        want += sorted(members[c], key=lambda i: (-sites[i], gene[i]))[:per]
+    if n <= named_up_to(variant):
+        want = list(range(n))
+    else:
+        for c in shown:
+            want += sorted(members[c], key=lambda i: (-sites[i], gene[i]))[:per]
     want.sort(key=lambda i: (-sites[i], gene[i]))
     glabels = []
     for i in want:

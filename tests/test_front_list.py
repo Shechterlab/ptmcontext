@@ -35,6 +35,7 @@ def _build(tmp_path):
             }
         ]
     }
+    site['website'].setdefault('compare', {})['min_shared'] = 1  # the toy's list holds two proteins: test them all
     p.write_text(yaml.safe_dump(site, sort_keys=False))
     S.run(p, root=root / 'data', log=lambda *_: None)
     return root, web.build(p, log=lambda *_: None)
@@ -97,7 +98,10 @@ def test_list_page_rows_equal_the_python_reference(tmp_path):
             p['M'],
             p['N'],
         )
-        assert j['p'] == pytest.approx(p['p'], rel=1e-9) and j['q'] == pytest.approx(p['q'], rel=1e-9)
+        if p['k']:
+            assert j['p'] == pytest.approx(p['p'], rel=1e-9) and j['q'] == pytest.approx(p['q'], rel=1e-9)
+        else:  # none of the list: in the family at p = 1, with no p or q shown
+            assert p['p'] == 1 and j['p'] is None and j['q'] is None
     h = out['html']
     assert (
         'One-sided hypergeometric test of your proteins' not in h

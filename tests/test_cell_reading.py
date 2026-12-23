@@ -55,7 +55,7 @@ const K = {{ D, W: D.words, A, S: {{ q: '', f: {{}} }}, esc: s => String(s ?? ''
   selOn: () => true, vsOn: () => false, questions: {{}}, methods: [], clicks: [], tips: [], afterRender: [], expBar: () => '', figureFrame: noop, preamble: () => '', exportFigure: noop, tw: s => 6 * s.length, wrap: s => [s], fit: s => s, detailsLink: () => '',
   sel: {{ data: () => ({{ protein_sets: sets }}), testable: () => true, setHas: () => false, compute: () => ({{ proteins: new Set(P(1, 60)) }}), namesProteins: () => {json.dumps(named)},
     ownSets: () => ({{ all: false, sets: new Set() }}), MIN: {{ proteins: 10, marks: 30 }} }} }};
-global.PTMC_STATS = {{ mh: () => ({{}}), bh: ps => ps, hyperSF: () => 0.001 }};
+global.PTMC_STATS = {{ mh: () => ({{}}), bh: ps => ps, familyQ: rs => {{ rs.forEach(r => {{ r.q = r.few ? null : r.p; }}); return rs; }}, hyperSF: () => 0.001 }};
 eval(require('fs').readFileSync({json.dumps(str(ASSETS / 'kit-cell.js'))}, 'utf8'));
 window.PTMC_MODULES.forEach(m => m(K));
 const parts = Object.fromEntries(K.cell.parts().map(p => [p.part, p]));

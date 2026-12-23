@@ -41,7 +41,7 @@ FORMATS: dict[str, dict] = {
             'distances',
         ],
     },
-    'residue_evidence': {'key': 'accession', 'required': ['start', 'end', 'kind'], 'optional': ['source']},
+    'residue_evidence': {'key': 'accession', 'required': ['start', 'end', 'kind'], 'optional': ['source', 'place']},
     'site_records': {
         'key': 'site',
         'required': ['group'],
@@ -166,6 +166,63 @@ def _keep(frame, conds, keep: bool):
     return frame[hold] if keep else frame[~hold]
 
 
+PLACED: dict[str, set] = {}  # a site role -> the (accession, position) its units place on one residue (set_placed)
+
+
+def set_placed(site: dict, run: dict, sequences: dict) -> None:
+    """The residues each role of a table's `placed` places a crosslink on alone, from the role's own inputs (the
+    manifest's columns, with their unique_within rule): read once per build, here, for `read`."""
+    from .. import units as U
+    from ..inputs import load as load_manifest
+    from ..inputs import role_inputs
+    from ..site import manifest_of
+    from ..snapshot import Snapshot
+
+    PLACED.clear()
+    roles = {t['placed']['role'] for t in ((site.get('website') or {}).get('tables') or {}).values() if t.get('placed')}
+    if not roles or not sequences:
+        return
+    entries = load_manifest(manifest_of(site))
+    snap = Snapshot(sequences)
+    for role in roles:
+        rule, names = role_inputs((site.get('inputs') or {}).get(role))
+        frames = []
+        for n in names:
+            rec = (run.get('inputs') or {}).get(n) or {}
+            f = Path(rec.get('file', ''))
+            cols = (entries.get(n) or {}).get('columns')
+            if not cols or not f.exists():
+                break
+            frames.append(U.from_columns(f, 'residue', cols, snapshot=snap))
+        else:
+            both = U.combine(frames, rule) if len(frames) > 1 else frames[0]
+            PLACED[role] = set(zip(both['accession'], both['start'].astype(int)))
+
+
+def _place(spec: dict, frame):
+    """A table's `placed`: its crosslinks (rows of one type at `was`) that the role's units do not place on one residue
+    read `becomes`, one of several candidate residues. Unchanged when the role was not read."""
+    pl = spec.get('placed')
+    cols = spec.get('columns') or {}
+    if not pl or pl['role'] not in PLACED or 'accession' not in cols or 'start' not in cols:
+        return frame
+    one = PLACED[pl['role']]
+    hit = (frame[pl['type_column']] == pl['kind']) & (frame[pl['column']] == pl['was'])
+    alone = [
+        (a, int(p)) in one if str(p).isdigit() else False
+        for a, p in zip(frame[cols['accession']], frame[cols['start']])
+    ]
+    frame = frame.copy()
+    frame.loc[hit & ~pd_series(alone, frame.index), pl['column']] = pl['becomes']
+    return frame
+
+
+def pd_series(values, index):
+    import pandas as pd
+
+    return pd.Series(values, index=index)
+
+
 def read(spec: dict, path: Path):
     """A table in its format: the contract columns (a list-mapped column joined with '; '), then its value columns; with
     'accession' and 'position' (int) for a site-keyed table. Rows the spec's include and exclude conditions drop are gone."""
@@ -185,6 +242,7 @@ def read(spec: dict, path: Path):
         frame = _keep(frame, [c], True)
     for c in spec.get('exclude', []):  # a row any exclude condition holds for is dropped
         frame = _keep(frame, [c], False)
+    frame = _place(spec, frame)
     if spec.get('include_any'):  # a row any of these conditions holds for stays
         stay: set = set()
         for c in spec['include_any']:

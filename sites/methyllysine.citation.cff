@@ -3,8 +3,8 @@
 cff-version: 1.2.0
 message: "Please cite the data sources: there is no paper for this site yet."
 title: "Methyllysine Site Explorer"
-version: "0.6.0"
-date-released: "2026-12-08"
+version: "0.7.0"
+date-released: "2026-12-23"
 url: "https://github.com/Shechterlab/PTM_Pipeline/tree/v1.7.0/releases/v1.7.0"
 license: "CC-BY-NC-SA-4.0"
 authors:
@@ -128,6 +128,15 @@ references:   # the data sources: cited with every export
     start: D845
     year: 2020
     doi: "10.1093/nar/gkz1021"
+  - type: article
+    authors: [{family-names: Buniello, given-names: A}, {family-names: Suveges, given-names: D}, {family-names: Cruz-Castillo, given-names: C}, {name: "et al."}]
+    title: "Open Targets Platform: facilitating therapeutic hypotheses building in drug discovery"
+    journal: "Nucleic Acids Res"
+    volume: 53
+    start: D1467
+    end: D1475
+    year: 2025
+    doi: "10.1093/nar/gkae1128"
   - type: software   # the Bioconductor DOI, checked on DataCite (1 Nov 2026)
     authors: [{family-names: Carlson, given-names: M}]
     title: "org.Hs.eg.db: Genome wide annotation for Human, R package version 3.22.0"
@@ -334,6 +343,24 @@ references:   # the data sources: cited with every export
     end: D489
     year: 2019
     doi: "10.1093/nar/gky1114"
+  - type: article   # predicted interfaces
+    authors: [{family-names: Stephenson, given-names: J}, {family-names: Totoo, given-names: P}, {family-names: Burke, given-names: DF}, {name: "et al."}]
+    title: "ProtVar: mapping and contextualizing human missense variation"
+    journal: "Nucleic Acids Res"
+    volume: 52
+    start: W140
+    end: W147
+    year: 2024
+    doi: "10.1093/nar/gkae413"
+  - type: article   # AlphaFold-Multimer models served by ProtVar
+    authors: [{family-names: Burke, given-names: DF}, {family-names: Bryant, given-names: P}, {family-names: Barrio-Hernandez, given-names: I}, {name: "et al."}]
+    title: "Towards a structurally resolved human protein interaction network"
+    journal: "Nat Struct Mol Biol"
+    volume: 30
+    start: 216
+    end: 225
+    year: 2023
+    doi: "10.1038/s41594-022-00910-8"
   - type: preprint   # bioRxiv; the pepR-MS compendium (RNA-crosslinked residues); CC BY-NC
     authors: [{family-names: Sha, given-names: S}, {family-names: Kuster, given-names: B}, {family-names: Trendel, given-names: J}]
     title: "Peptide-RNA photocrosslinks with tunable RNA chain map RNA interfaces proteome-wide"
@@ -410,3 +437,20 @@ references:   # the data sources: cited with every export
     end: 4440
     year: 2025
     doi: "10.1016/j.cell.2025.04.037"
+  - type: article   # Gene Ontology terms; credited as the Gene Ontology Consortium
+    authors: [{family-names: Aleksander, given-names: SA}, {family-names: Balhoff, given-names: J}, {name: "et al."}]
+    title: "The Gene Ontology knowledgebase in 2023"
+    journal: "Genetics"
+    volume: 224
+    start: iyad031
+    year: 2023
+    doi: "10.1093/genetics/iyad031"
+  - type: article   # Gene Ontology terms
+    authors: [{family-names: Ashburner, given-names: M}, {family-names: Ball, given-names: CA}, {family-names: Blake, given-names: JA}, {name: "et al."}]
+    title: "Gene Ontology: tool for the unification of biology"
+    journal: "Nat Genet"
+    volume: 25
+    start: 25
+    end: 29
+    year: 2000
+    doi: "10.1038/75556"
