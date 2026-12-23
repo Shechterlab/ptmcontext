@@ -45,7 +45,7 @@
   const catOf = (k) => {
     const id = k.split(':')[1],
       card = (D.front?.cards || []).find((c) => (c.questions || []).includes(id));
-    return card?.chip || keyName(k);
+    return card?.chip || keyName(k).replace(/ \([^()]*\)$/, ''); // the source in brackets is in the hover
   };
   const valsOf = (k, v) => v.map((x) => valueName(k, x)).join(' or ');
   // a yes/no attribute is its label alone ("Not ..." for the no value): [category, value] of a chip, value '' for none

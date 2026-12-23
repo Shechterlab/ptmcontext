@@ -33,7 +33,10 @@ def test_the_site_table_legend_is_one_line_of_sources_and_marks():
 
 
 def test_a_tile_with_no_row_at_the_threshold_says_so_briefly():
-    assert 'None ≥ 1.1×' in src('kit-tile.js')
+    js = src('kit-tile.js')
+    assert (
+        'None ≥ 1.1×' in js and "'No row reaches q ≤ 0.05.'" in js
+    )  # a fold above 1.1× that is not significant is not "none"
 
 
 def test_a_class_tag_wraps_under_its_name():

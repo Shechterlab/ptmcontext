@@ -1829,6 +1829,25 @@ website:                  # the look and words of the website (ptmc web); layout
     drawings:              # the kit's drawings (CONTRACTS.md names their parts), in order
       - {drawing: cell, title: "The cell"}
       - {drawing: nucleus, title: "The nucleus"}
+  by_protein:              # a selection of several proteins, by protein: the number of its selected sites with each kind of evidence
+    interactions:
+      title: Interaction evidence by protein
+      columns:
+        - {label: RNA crosslink, table: interactions, column: kind, values: [rna_crosslink, capri_xl_peptide]}
+        - {label: RNA-bound peptide or region, table: interactions, column: kind, values: [rbdmap_fragment, pclap_peptide, pclap_lysc_region, capri_adj_peptide, rbrid_residue]}
+        - {label: DNA crosslink, table: interactions, column: kind, values: [dna_crosslink]}
+        - {label: DNA-binding region, table: interactions, column: kind, values: [dna_binding_region]}
+        - {label: Protein interface (PDB), table: interactions, column: kind, values: [pdb_protein, pdb_self]}
+        - {label: RNA or DNA interface (PDB), table: interactions, column: kind, values: [pdb_rna, pdb_dna]}
+        - {label: Predicted interface, table: interactions, column: kind, values: [predicted_interface, predicted_contact]}
+        - {label: IntAct mutation or binding region, table: interactions, column: kind, values: [intact_mutation, intact_binding_region]}
+    mutations:
+      title: Mutations by protein
+      columns:
+        - {label: TCGA tumors, analysis: cancer_change, classes: [tcga_tumours]}
+        - {label: DepMap cell lines, analysis: cancer_change, classes: [depmap_cell_lines]}
+        - {label: ClinVar pathogenic or likely pathogenic, analysis: clinvar_plp, classes: [clinvar_plp]}
+        - {label: gnomAD, analysis: gnomad_variant, classes: [gnomad_variant]}
   figure_cites:            # the references a figure rests on, for its credit strip (the figure's file-name key: DOIs of the citation file); a figure not listed credits them all
     clinvar: ["10.1093/nar/gkae1090", "10.1093/nar/gkae1010"]                       # ClinVar; UniProt (the residues)
     gnomad: ["10.1038/s41586-023-06045-0", "10.1093/nar/gkae1010"]                  # gnomAD; UniProt

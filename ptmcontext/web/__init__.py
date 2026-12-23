@@ -88,6 +88,7 @@ MODULES = (
     'kit-few.js',
     'kit-fewmap.js',
     'kit-fewfig.js',
+    'kit-byprot.js',
     'kit-nucev.js',
     'kit-sitefig.js',
     'kit-openlink.js',
@@ -725,6 +726,7 @@ def site_data(site: dict, folder: Path, profile) -> dict:
         **({'cell_proteome': cell_proteome(run)} if web.get('cell') and cell_proteome(run) else {}),
         **({'set_views': web['set_views']} if web.get('set_views') else {}),
         **({'figure_cites': web['figure_cites']} if web.get('figure_cites') else {}),
+        **({'by_protein': web['by_protein']} if web.get('by_protein') else {}),
         **({'models': models} if models else {}),
         # the profile's sticker residues, for the IDRs' patterning line (kit-idrs.js)
         **({'stickers': profile.stickers} if profile.stickers else {}),

@@ -292,6 +292,12 @@ figure's plain name as in its file name (`clinvar`, `gnomad`, `tcga_changes`, `p
 references, the site's datasets and the citation; a figure not listed names every reference of the site. `ptmc check` says when a DOI is
 not a reference of the citation file.
 
+**`website.by_protein`** (kit-byprot.js): `{<page>: {title, columns: [...]}}`, the table by protein that Interactions and Mutations show
+for a selection of two or more proteins: one row per protein, one column per kind of evidence, each cell the number of the protein's
+selected sites that have it. A column is `{label, help?, table, column, values}` (sites with a row of the page table whose column has
+one of the values) or `{label, help?, analysis, classes}` (sites in those classes of a question; a protein none of whose selected sites
+the question covers is empty). `ptmc check` says when a table or question is not in the site file.
+
 **`website.set_views`** (kit-values.js): a protein-set question drawn with its proteins' numbers. Each `{analysis,
 meter?, meter_words?, population?, intro?, box?: {value, title?, sub?, axis?}, caveat?, chips?: [{title, note?, value? |
 share?: [column, column], sets?, order?, max?}], residue?, credit?}`: the set whose share the tile shows, a column drawn

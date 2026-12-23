@@ -6140,6 +6140,35 @@
             }
           }
         },
+        "by_protein": {
+          "type": "object",
+          "description": "a selection of several proteins, by protein (kit-byprot.js): for a page (interactions, mutations), the title and the columns, each the number of a protein's selected sites with rows of a page table (table, column, values) or in classes of a question (analysis, classes)",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["title", "columns"],
+            "additionalProperties": false,
+            "properties": {
+              "title": {"type": "string"},
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["label"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "label": {"type": "string"},
+                    "help": {"type": "string"},
+                    "table": {"type": "string"},
+                    "column": {"type": "string"},
+                    "values": {"type": "array", "items": {"type": "string"}},
+                    "analysis": {"type": "string"},
+                    "classes": {"type": "array", "items": {"type": "string"}}
+                  }
+                }
+              }
+            }
+          }
+        },
         "figure_cites": {
           "type": "object",
           "description": "the references a figure rests on, for its credit strip: the figure's file-name key (the page's table or chart, as in the file name: clinvar, gnomad, tcga_changes) to the DOIs of citation-file references; a figure not listed here credits every reference of the site",

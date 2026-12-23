@@ -17,6 +17,7 @@
 (window.PTMC_MODULES ||= []).push((K) => {
   'use strict';
   const { D, W, S, esc, int } = K;
+  const EXSITE = (K.D.site.examples || []).find((e) => /^\S+ [A-Z]\d+$/.test(e)) || 'GENE 123'; // the example in the boxes that take a site
   const PR = D.propensity;
   if (!PR || !PR.wf || !K.prop) return;
   // the sources with a waterfall: those with samples by group, and the germline source whose variants are summed (data/gn.json)
@@ -656,7 +657,7 @@
   // the reader's labels: a point labeled with Space or a site typed (wl in the address, apart from mt, the sites chosen for a test)
   function labelForm() {
     return (
-      `<form class="mu-add" data-mu-lform><input id="mu-lab-site" type="text" autocomplete="off" placeholder="H4 R3" data-mu-lsite aria-label="Label a site, as a gene and a position"> ` +
+      `<form class="mu-add" data-mu-lform><input id="mu-lab-site" type="text" autocomplete="off" placeholder="${esc(EXSITE)}" data-mu-lsite aria-label="Label a site, as a gene and a position"> ` +
       `<button type="submit" class="btn small"${M.labels.length >= MAX_LABELS ? ' disabled' : ''}>Label</button> <span class="small muted" data-mu-lmsg role="status"></span></form>` +
       (M.labels.length
         ? `<p class="mu-chips">${M.labels
@@ -751,7 +752,7 @@
       q = K.sel.parse(e.target.querySelector('[data-mu-lsite]').value),
       hit = (q.sites || [])[0];
     if (!hit) {
-      msg.textContent = q.rejected?.[0] || 'Not found. Type a gene and a residue, as in H4 R3.';
+      msg.textContent = q.rejected?.[0] || `Not found. Type a gene and a residue, as in ${EXSITE}.`;
       return;
     }
     // the sequence settles the residue typed, as for the sites chosen for a test
@@ -1437,7 +1438,7 @@
       `<section class="mu-chosen" id="mu-chosen"><h3>Test the sites you chose</h3>` +
       `<p class="small muted">Up to ${MAX_CHOSEN} one at a time, or paste a list below.</p>` +
       `<form class="mu-add" data-mu-form>` +
-      `<input id="mu-site" type="text" autocomplete="off" placeholder="H4 R3" data-mu-site aria-label="Add a site, as a gene and a position"> ` +
+      `<input id="mu-site" type="text" autocomplete="off" placeholder="${esc(EXSITE)}" data-mu-site aria-label="Add a site, as a gene and a position"> ` +
       `<button type="submit" class="btn small"${M.chosen.length >= MAX_CHOSEN ? ' disabled' : ''}>Add</button> <span class="small muted" data-mu-msg role="status">${esc(M.note)}</span></form>` +
       (M.chosen.length
         ? `<p class="mu-chips">${M.chosen
@@ -1483,7 +1484,7 @@
       '\n'
     );
   };
-  // adding a site: a name and a position as the page numbers them (H4 R3), or a site card's button
+  // adding a site: a name and a position as the page numbers them, or a site card's button
   function addSite(key) {
     if (M.chosen.includes(key) || M.chosen.length >= MAX_CHOSEN) return false;
     M.chosen.push(key);
@@ -1498,7 +1499,7 @@
     const q = K.sel.parse(input.value);
     const hit = (q.sites || [])[0];
     if (!hit) {
-      msg.textContent = q.rejected[0] || 'Not found. Type a gene and a residue, as in H4 R3.';
+      msg.textContent = q.rejected[0] || `Not found. Type a gene and a residue, as in ${EXSITE}.`;
       return;
     }
     // the sequence settles the residue typed (and the end of the protein); a position with no residue typed takes the sequence's
@@ -1594,7 +1595,7 @@
     if (!rows.length) return '';
     const hasP = m.germ || m.lowerOk;
     return (
-      `<section class="mu-zero"><h3>Sites with no ${m.germ ? 'variant' : 'change'}</h3>` +
+      `<section class="mu-zero"><div class="few-top"><h3>Sites with no ${m.germ ? 'variant' : 'change'}</h3>${K.expBar(['pdf', 'svg', 'png', 'tsv'], 'muzero', 'sites with no change', 'propensity')}</div>` +
       `<p class="small muted">Most expected first${hasP ? '; p is the raw lower-tail p' : ''}.</p>` +
       `<div class="mu-top"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Site</th><th>Expected</th>${hasP ? '<th>p (fewer)</th>' : ''}</tr></thead><tbody>` +
       rows
@@ -1604,7 +1605,7 @@
             `<tr><td><a href="${esc(K.link('protein', `${r.acc}/${r.pos}`))}">${esc(siteNameU(r.acc, r.pos, r.res))}</a></td><td>${K.prop.fe(r.e)}</td>${hasP ? `<td>${fpv(r.p)}</td>` : ''}</tr>`
         )
         .join('') +
-      `</tbody></table></div>${K.expBar(['pdf', 'svg', 'png', 'tsv'], 'muzero', 'sites with no change', 'propensity')}</div>` +
+      `</tbody></table></div></div>` +
       (rows.length > ZERO_SHOWN
         ? `<p class="small muted">${int(ZERO_SHOWN)} of ${int(rows.length)} shown; the download has all.</p>`
         : '') +
@@ -2131,7 +2132,7 @@
       nQ = m.rows.filter((r) => r.q != null || r.ql != null).length;
     const line = `${esc(K.plural(m.n, W.mark, W.marks))}, ${int(nScored)} with a score (${int(nQ)} of them with a q, the sites of the ranked tables): ${int(nUp)} above 0 (${int(ringUp)} with q &lt; 0.05), ${int(nDn)} below${m.germ ? ` (${int(m.nFewer)} with q &lt; 0.05)` : ''}, ${int(nZero)} at 0. The other ${int(nNone)} have no stored test and are drawn at 0.`;
     const body =
-      `<section class="mu-card"><h3>All sites as a chart</h3><div class="mu-top mu-end">${K.expBar(['pdf', 'svg', 'png', 'tsv'], 'muwf', 'all sites as a chart', 'propensity')}</div>` +
+      `<section class="mu-card"><div class="few-top mu-chead"><h3>${K.sel?.active() ? 'Selected sites' : 'All sites'} as a chart</h3><div class="mu-top mu-end">${K.expBar(['pdf', 'svg', 'png', 'tsv'], 'muwf', 'all sites as a chart', 'propensity')}</div></div>` +
       `<div class="mu-bar">${zoom}</div>` +
       `<svg id="mu-svg" class="mu-svg" viewBox="0 0 ${w0} ${wfHeight(w0)}" tabindex="0" role="img" aria-label="Chart of the signed score of each site, ranked from most to least enriched. Use the arrow keys to step through the sites.">${wfInner(m, w0)}</svg>` +
       `<p id="mu-read" class="small mu-read" aria-live="polite">Hover, tap or focus the chart to read a ${esc(W.mark)}.</p>` +
@@ -2150,8 +2151,11 @@
   }
   const CHART_LINK = `<p class="small muted mu-more">Every site in one chart: <button type="button" class="mu-linkbtn" data-mu-view="waterfall">All sites as a chart</button></p>`;
   function view() {
+    const count = () => K.byprot?.countLine() || '';
     const page = (line, inner) =>
-      `<div class="page-head results-head"><div><h2>Mutations</h2>${line ? `<p class="cx">${line}</p>` : ''}</div></div>${inner}`;
+      `<div class="page-head results-head"><div><h2>Mutations</h2>${count() ? `<p class="cx">${count()}</p>` : ''}${line ? `<p class="cx">${line}</p>` : ''}</div></div>${
+        K.byprot?.html('mutations') || ''
+      }${inner}`;
     // while a file is read: the view buttons stay, and a block as tall as the page will be keeps the layout from jumping
     const viewBar = () =>
       `<div class="mu-bar">${seg(

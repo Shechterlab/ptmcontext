@@ -730,6 +730,7 @@ def website_problems(site: dict) -> list[str]:
         cell_problems(site)
         + set_view_problems(site)
         + figure_cites_problems(site)
+        + by_protein_problems(site)
         + table_view_problems(site)
         + network_problems(site)
         + propensity_problems(site)
@@ -1103,6 +1104,24 @@ def cell_problems(site: dict) -> list[str]:
             )
     if cell.get('regions') and not any(m.get('regions') for m in cell['maps']):
         out.append('website.cell.regions: no map names its regions question (maps: regions:)')
+    return out
+
+
+def by_protein_problems(site: dict) -> list[str]:
+    """website.by_protein: a column counts the rows of a page table or the classes of a question, and both must exist."""
+    web = site.get('website') or {}
+    tables = web.get('tables') or {}
+    analyses = {a['id'] for a in site.get('analyses') or []}
+    out = []
+    for page, cfg in (web.get('by_protein') or {}).items():
+        for c in cfg['columns']:
+            here = f'website.by_protein.{page}, {c["label"]!r}'
+            if bool(c.get('table')) == bool(c.get('analysis')):
+                out.append(f'{here}: a column has table: or analysis:, one of them')
+            elif c.get('table') and (c['table'] not in tables or not c.get('column') or not c.get('values')):
+                out.append(f'{here}: needs a table of website.tables, its column and values')
+            elif c.get('analysis') and (c['analysis'] not in analyses or not c.get('classes')):
+                out.append(f'{here}: needs a question of the site and its classes')
     return out
 
 

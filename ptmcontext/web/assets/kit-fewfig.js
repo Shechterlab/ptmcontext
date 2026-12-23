@@ -244,5 +244,5 @@
       () => tsv(sites)
     );
   }
-  K.fewfig = { grid, bar, figure, tsv, menuItems, exportSites };
+  K.fewfig = { shade, grid, bar, figure, tsv, menuItems, exportSites };
 });

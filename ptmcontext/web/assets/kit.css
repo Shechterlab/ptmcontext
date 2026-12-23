@@ -12017,3 +12017,68 @@ details.controls[open] > summary::before {
     inset: -7px -2px;
   }
 }
+/* ---- a selection by protein (kit-byprot.js) and the network's cluster table ---- */
+.byp > .small {
+  margin: 0.2rem 0 0.5rem;
+}
+.byp .exp,
+.nw-btns .exp,
+.mu-chead .exp,
+.mu-zero .few-top .exp {
+  border-top: 0;
+  margin: 0;
+  padding: 0;
+}
+.tbl.byp-tbl th.num,
+.tbl.byp-tbl td.num {
+  text-align: center;
+}
+.tbl.byp-tbl thead th.num {
+  white-space: normal;
+  vertical-align: bottom;
+  min-width: 4rem;
+  max-width: 7.5rem;
+  padding-inline: 5px;
+  line-height: 1.25;
+}
+.tbl.byp-tbl thead th {
+  vertical-align: bottom;
+}
+.tbl.byp-tbl th[scope='row'] {
+  font-weight: 400;
+  white-space: nowrap;
+}
+.byp-n {
+  display: inline-block;
+  min-width: 2.4em;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.byp-nm {
+  display: inline-block;
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  font-size: 0.85em;
+}
+@media (max-width: 40rem) {
+  .byp-nm {
+    display: none;
+  }
+}
+.nw-table th,
+.nw-table td {
+  padding: 4px 18px 4px 0;
+}
+.nw-row .nw-f :is(select, input, textarea) {
+  box-sizing: border-box;
+  min-height: 32px;
+  padding-block: 5px;
+}
+.nw-row .nw-f select {
+  max-width: 12rem;
+}
+.nw-btns {
+  align-items: center;
+}

@@ -2501,6 +2501,51 @@
       .sort()
       .join('|');
   }
+  // the sets a tile names: of a selection, the ones with most of its proteins, else the question's first
+  const tileSets = (b) => {
+    const rs = setRows(b);
+    return selOn() && testable()
+      ? rs.filter((x) => x.mine?.a > 0).sort((x, y) => y.mine.a - x.mine.a || (x.mine.q ?? 1) - (y.mine.q ?? 1))
+      : rs;
+  };
+  // what a section's tile has of the selection: 'untested' (none of its tests could be run) and 'nothing' (no row in any of its
+  // tables) are named under the group's tiles with their links, not drawn as empty tiles; '' is drawn
+  const noRows = (b) => {
+    const t = b.kind === 'table' && table(b.table);
+    return !!t && t.key !== 'none' && !blockRows(t, b).length;
+  };
+  function tileLacks(pg, sec) {
+    if (!selOn() || !ready()) return '';
+    const b = sec.blocks[Math.min(sec.tile ?? 0, sec.blocks.length - 1)];
+    const untested = (refs, m) => (rowsFor(refs, m).every((x) => shown(x)?.q == null) ? 'untested' : '');
+    if (b.kind === 'forest') return untested(tileRows(pg, b), b.method || 'mantel_haenszel');
+    if (b.kind === 'tiles')
+      return untested(
+        distinctTiles(b).map((t) => t.row),
+        'mantel_haenszel'
+      );
+    if (b.kind === 'sets') return testable() && !tileSets(b).length ? 'nothing' : '';
+    if (b.kind === 'table') return sec.blocks.every(noRows) ? 'nothing' : '';
+    if (b.kind === 'pairs') {
+      const d = pairsData(b);
+      return d && !d.cells.flat().some((x) => x.n > 0) ? 'nothing' : '';
+    }
+    return '';
+  }
+  // a section of several tables whose tile's table has no row of the selection: its tile counts the first table that has one
+  function tileOf(sec) {
+    const i = Math.min(sec.tile ?? 0, sec.blocks.length - 1);
+    if (!selOn() || !ready() || !noRows(sec.blocks[i])) return sec;
+    const j = sec.blocks.findIndex((b) => b.kind === 'table' && table(b.table) && !noRows(b));
+    if (j < 0) return sec;
+    const b = sec.blocks[j],
+      key = table(b.table).key;
+    return {
+      ...sec,
+      tile: j,
+      sub: `${key === 'residue' ? W.marks : key === 'protein' ? 'proteins' : 'rows'}${b.title ? ` · ${b.title}` : ''}`,
+    };
+  }
   function tileBody(pg, sec) {
     const b = sec.blocks[Math.min(sec.tile ?? 0, sec.blocks.length - 1)];
     if (!ready() && !['text', 'example', 'pointer'].includes(b.kind)) return loading();
@@ -2521,7 +2566,9 @@
               ? `<b>${range(more)}</b> more often`
               : less.length
                 ? `<b>${range(less)}</b>: less often`
-                : 'No difference (q > 0.05)'
+                : rs.some((r) => r.q != null)
+                  ? 'No difference (q > 0.05)'
+                  : 'Not tested'
           }${
             rs.length > 1 && (more.length || less.length)
               ? ` <span class="muted">· ` +
@@ -2543,7 +2590,7 @@
         );
       }
       case 'sets': {
-        const rs = setRows(b).slice(0, 2);
+        const rs = tileSets(b).slice(0, 2);
         return (
           rs
             .map((x) => {
@@ -2559,7 +2606,9 @@
               );
             })
             .join('') +
-          (`<p class="tfoot">${esc(cap(W.marked))} proteins ` + `against all proteins</p>`)
+          (selOn() && testable()
+            ? '<p class="tfoot">Selected proteins against all proteins</p>'
+            : `<p class="tfoot">${esc(cap(W.marked))} proteins against all proteins</p>`)
         );
       }
       case 'shares': {
@@ -2657,7 +2706,7 @@
             .map(
               (g) =>
                 `<p class="small">` +
-                `<b>${esc(g.title)}</b>: ${g.list
+                `${g.title ? `<b>${esc(g.title)}</b>: ` : ''}${g.list
                   .slice(0, 4)
                   .map((x) => `${esc(x.l)} ${int(x.n)}`)
                   .join(' · ')}</p>`
@@ -2714,6 +2763,7 @@
   function answerHtml(pg) {
     if (!pg.answer || !pg.answer.rows.length) return '';
     if (selOn() && !ready()) return ''; // the selection's data are still coming: no counts to state yet
+    if (selOn() && testable()) return ''; // the tiles state the tests of a selection
     if (selOn() && !testable())
       return `<p class="ix-answer">Too few to compare: the tests need at least ${K.sel.MIN.proteins} proteins and ${K.sel.MIN.marks} ${esc(W.marks)}.</p>`;
     const rs = rowsFor(pg.answer.rows, 'mantel_haenszel').filter((x) => dirOf(shown(x)) === 'more');
@@ -2798,7 +2848,16 @@
   }
   function highlightsHtml(pg) {
     // a selection under the test minimums ran no test: its tests' tiles are left out (the answer line says why)
-    const hls = pg.highlights.filter((h) => !(h.rows?.length && selOn() && ready() && !testable()));
+    // and so is a tile none of whose tests could be run on the selection
+    const hls = pg.highlights.filter(
+      (h) =>
+        !(
+          h.rows?.length &&
+          selOn() &&
+          ready() &&
+          (!testable() || rowsFor(h.rows, 'mantel_haenszel').every((x) => shown(x)?.q == null))
+        )
+    );
     if (!hls.length) return '';
     return `<div class="ix-hls">${hls
       .map((h) => {
@@ -2842,25 +2901,33 @@
       .trim();
     return (kept + d.slice(S.q.length)).replace(/^;\s*/, '');
   }
-  function selLine() {
+  // the selection under the title: how much of the data it is (the bar above names it); its proteins, unless the page lists them
+  function selLine(listed) {
     if (!selOn() || !SD()) return '';
-    const byP = K.sel.selectedCountByProtein(),
-      pills = Object.entries(byP)
-        .sort((x, y) => y[1] - x[1])
-        .slice(0, 12)
+    if (K.sel.loading?.())
+      return `<p class="sel-lead">Your selection: ${esc(selName())} · ${esc(K.sel.loadingText())}</p>`;
+    const byP = Object.entries(K.sel.selectedCountByProtein()).sort((x, y) => y[1] - x[1]),
+      cut = byP.length > PILLS + 3 ? PILLS : byP.length, // "+1 more" is never shorter than the names it hides
+      pills = byP
+        .slice(0, cut)
         .map(
           ([pi, k]) =>
             `<a class="ppill" ` +
             `href="${esc(K.link('protein', prot(+pi)[0]))}">${esc(gene(+pi))} <span>${int(k)}</span></a>`
         )
         .join('');
-    if (K.sel.loading?.())
-      return `<p class="sel-lead">Your selection: ${esc(selName())} · ${esc(K.sel.loadingText())}</p>`;
     return (
-      `<p class="sel-lead">Your selection: ${esc(selName())} · <b>${int(K.sel.nMarks())}</b> ${esc(marksWord(K.sel.nMarks()))} on <b>${int(K.sel.nProteins())}</b> protein${K.sel.nProteins() === 1 ? '' : 's'}</p><div ` +
-      `class="ppills">${pills}</div>`
+      `<p class="cx">${K.byprot.countLine()}</p>` +
+      (listed
+        ? ''
+        : `<div class="ppills">${pills}${
+            byP.length > cut
+              ? `<a class="ppill" href="${esc(K.link('proteins'))}">+${int(byP.length - cut)} more</a>`
+              : ''
+          }</div>`)
     );
   }
+  const PILLS = 12;
   // ---- a small selection: each selected site's own interaction evidence (the site card's block) ---------------------
   const OWN_TB = {},
     OWN_WAIT = new Set();
@@ -3072,7 +3139,8 @@
       links = pg.sections.filter((s) => s.place === 'link');
     return (
       `<div class="page-head"><h2>${esc(pg.title)}</h2><span class="tools">${K.exp.pageMenu()}</span></div>` +
-      selLine() +
+      selLine(K.byprot.on(pg.id) || ownOn(pg)) +
+      K.byprot.html(pg.id, table) +
       ownHtml(pg) +
       answerHtml(pg) +
       evidenceLine(pg) +
@@ -3090,12 +3158,26 @@
             const sig = tileSig(pg, s);
             return !sig || seenTiles.get(sig) === s.id;
           });
+          const lacks = new Map(ts.map((s) => [s, tileLacks(pg, s)])),
+            full = ts.filter((s) => !lacks.get(s)),
+            named = (why, words) => {
+              const xs = ts.filter((s) => lacks.get(s) === why);
+              return xs.length
+                ? `<p class="small muted ix-none">${words}: ${xs
+                    .map((s) => `<a href="${esc(K.link(pg.id, s.id))}">${esc(s.title)}</a>`)
+                    .join(' · ')}</p>`
+                : '';
+            };
           return ts.length
             ? K.fold(
                 `ixg-${esc(g.name.replace(/\W+/g, '-').toLowerCase())}`,
                 esc(g.name),
                 '',
-                keyLine() + `<div class="tiles">${ts.map((s) => sectionTile(pg, s)).join('')}</div>`,
+                (full.length
+                  ? keyLine() + `<div class="tiles">${full.map((s) => sectionTile(pg, tileOf(s))).join('')}</div>`
+                  : '') +
+                  named('untested', 'Not tested on this selection') +
+                  named('nothing', 'No records for this selection'),
                 g.open === true
               )
             : '';

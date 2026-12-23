@@ -6,6 +6,7 @@
 > One site card in all four explorers, with a figure and a table to download.
 > RNA and DNA evidence at each site: a figure and a table.
 > Structure and Conservation are separate headings. Back closes the last section opened.
+> A group of proteins: a table by protein on Interactions and Mutations.
 > Some download files have new names and column names; the changelog lists them.
 
 - Changed for scripts that read the downloads:
@@ -17,6 +18,14 @@
   - Interactions page: files are named by their table's title in place of `ix-na_1`, `ixs-cells_3` and so on.
   - All tests (Methods): the column `q ▴` is now `q`.
   - The Sites, Proteins and Statistics tables have the columns they had.
+- A selection of several proteins (a disease, a pathway, a gene list), the same in all four explorers:
+  - Interactions and Mutations start with a table by protein: the number of its selected sites with each kind of evidence, with a figure and a table to download.
+  - Interactions: a section whose tests could not be run on the selection, or with no records for it, is named in one line in place of an empty card. Tests that were not run are no longer shown as "n.s.".
+  - Interactions: protein complexes and Gene Ontology terms are the ones with most of the selected proteins.
+  - Interactions: the share of partners with a site is given beside the share of all human proteins in every explorer.
+  - Network: up to 30 proteins are all named, with more space between them; one line of counts, with the proteins that have no link; Download is beside the other buttons.
+  - Overview: a card with no significant row says so ("No row reaches q ≤ 0.05") in place of "None ≥ 1.1×".
+  - Mutations: Download is at the right of each heading, and the boxes that take a site show an example from the explorer.
 - Downloads: every TSV names its protein by gene and UniProt accession and gives the UniProt position of a site; numbers use a plain minus sign; links in a table (papers, PDB, ClinVar) have a column of their own. Partners outside the dataset have their full protein name (read from `data/names.json` when a table is downloaded), and an evidence grid of a longer selection says how many of its sites it lists.
 - Downloads: "Proteins at the sites" is one row per site and record, with the partner's name, accession, species and class, the method, the source and its ID, and the paper. Protein partners, complexes, predicted complexes, PDB entries, interfaces, other modifications, protein classes, disease associations, cell maps and inhibitor and knockout tables also hold every row with its identifiers and numbers.
 - Downloads: the files of the Interactions page are named by their table's title, and "Show all rows" saves all rows.
