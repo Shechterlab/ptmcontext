@@ -13,6 +13,16 @@
     [head, ...rows].map(line).join('\n') +
     '\n';
   const GENE = new Map((D.proteins || []).map((p) => [p[0], p[1] || '']));
+  // a protein's full name by accession: those of the page's data, and those of the other reviewed proteins once K.names() has read
+  // their file (D.names_file), which a table's download waits for; where it cannot be read, those names stay empty
+  const NAME = new Map((D.proteins || []).map((p) => [p[0], p[2] || '']));
+  let names = null;
+  K.names = () =>
+    (names ||= (D.names_file ? fetch(D.names_file) : Promise.reject())
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((j) => Object.entries(j).forEach(([a, n]) => NAME.has(a) || NAME.set(a, n)))
+      .catch(() => {}));
+  K.nameOf = (acc) => NAME.get(acc) || '';
   const ACC = /^(uniprot_)?accession$/;
   // the protein whose page is open, as {acc, gene}
   const pageProtein = () => {

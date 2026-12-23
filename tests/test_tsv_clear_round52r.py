@@ -108,3 +108,19 @@ def test_a_table_that_shows_less_than_there_is_names_its_data():
     card = _read('kit-sitecard.js')
     for col in ('partner_accession', 'partner_species', 'source_id', 'method', 'pubmed', 'doi', 'citation'):
         assert col in card[card.index('const REC_COLS') : card.index('function proteinRecordsTsv')], col
+
+
+@NODE
+def test_a_partner_outside_the_dataset_has_its_name_once_the_names_file_is_read():
+    js = """
+global.window = {}; global.fetch = async (u) => ({ ok: u === 'data/names.json', json: async () => ({ P1: 'other', P9: 'Protein nine' }) });
+const at = async (file) => {
+  window.PTMC_MODULES = [];
+  const K = { D: { proteins: [['P1', 'GENEA', 'Protein one']], names_file: file }, S: {}, int: String };
+  (0, eval)(SRC); window.PTMC_MODULES.forEach((m) => m(K));
+  const before = K.nameOf('P9'); await K.names(); return [before, K.nameOf('P9'), K.nameOf('P1')];
+};
+(async () => console.log(JSON.stringify([await at('data/names.json'), await at('gone.json'), await at(undefined)])))();"""
+    src = 'const SRC = ' + json.dumps(_read('kit-tsv.js')) + ';' + js
+    out = json.loads(subprocess.run(['node', '-e', src], capture_output=True, text=True, check=True).stdout)
+    assert out == [['', 'Protein nine', 'Protein one'], ['', '', 'Protein one'], ['', '', 'Protein one']]

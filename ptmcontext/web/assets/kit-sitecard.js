@@ -1707,7 +1707,7 @@
   const REC_COLS = [
     ['relation', (r) => cap(grpLabel(gKey(r)))],
     ['partner', (r) => (r.partner_kind === 'self' ? 'another copy' : partnerLabel(r))],
-    ['partner_name', (r) => r.partner_name],
+    ['partner_name', (r) => r.partner_name || K.nameOf(r.partner_accession)],
     ['partner_accession', (r) => r.partner_accession],
     ['partner_species', (r) => r.species],
   ];
@@ -1755,7 +1755,7 @@
             ...head,
             cap(wg ? grpLabel(wg) : RL.writer || 'Writer'),
             n,
-            '',
+            K.nameOf(acc),
             acc,
             '',
             ...extra.map((k) => x[k]),

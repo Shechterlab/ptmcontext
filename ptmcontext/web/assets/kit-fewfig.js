@@ -163,11 +163,15 @@
     });
   }
   // sel: the sites are the selection's, so a row says so (the kit's tail says "whole dataset" for a selection too small to test)
-  function tsv(sites, sel) {
+  // part: the page lists only the first of them, said in the file as on the page
+  function tsv(sites, sel, part) {
     const { cols, rows } = grid(sites);
     const cnt = cols.filter((c) => c.count && rows.some((r) => r.src[c.key]));
     return (
-      K.preamble('Evidence grid', 'one row per site: the number of records of each kind at it, and their sources.') +
+      K.preamble(
+        'Evidence grid',
+        `one row per site: the number of records of each kind at it, and their sources.${part ? ` ${part}` : ''}`
+      ) +
       [
         [
           'site',
@@ -215,7 +219,7 @@
         () => figure(s.title, s.sites, s.note),
         `${D.site.id}_${K.S.view || 'page'}_${idOf(s.title)}_selection`,
         el,
-        () => tsv(s.sites, true)
+        () => tsv(s.sites, true, s.note)
       );
     },
   ]);

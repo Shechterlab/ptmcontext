@@ -608,7 +608,10 @@
           total: [...t.tBodies].reduce((n, b) => n + b.rows.length, 0),
         },
         fileOf(title),
-        () => tsvOf(t, shown)
+        async () => {
+          if (t.dataset.tsv) await K.names();
+          return tsvOf(t, shown);
+        }
       );
     },
   ]);

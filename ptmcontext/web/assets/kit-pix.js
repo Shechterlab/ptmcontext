@@ -311,7 +311,7 @@
             p.gene,
             p.acc,
             r.partner,
-            IDX.get(r.partner_accession)?.[2] || '',
+            K.nameOf(r.partner_accession),
             r.partner_accession,
             r.score,
             nMarks(r.partner_accession),

@@ -3080,11 +3080,29 @@
       K.fileTsv(
         title,
         'one row per predicted complex and site at its interface',
-        ['site', 'uniprot_position', 'partner', 'partner_accession', 'source', 'score', 'distance_angstrom'],
+        [
+          'site',
+          'uniprot_position',
+          'partner',
+          'partner_name',
+          'partner_accession',
+          'source',
+          'score',
+          'distance_angstrom',
+        ],
         predPartners().flatMap((x) =>
           [...x.sites]
             .sort((a, b) => a - b)
-            .map((s) => [rl(s), s, x.partner || x.acc, x.acc, x.source, x.score ?? '', x.dist.get(s)?.toFixed(1) ?? ''])
+            .map((s) => [
+              rl(s),
+              s,
+              x.partner || x.acc,
+              K.nameOf(x.acc),
+              x.acc,
+              x.source,
+              x.score ?? '',
+              x.dist.get(s)?.toFixed(1) ?? '',
+            ])
         )
       ),
     pdbEntries: (_t, title) => (T.pdbRows ? K.fileTsv(title, 'one row per PDB entry', ...T.pdbRows()) : null),

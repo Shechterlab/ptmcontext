@@ -5785,8 +5785,8 @@
       await new Promise((r) => setTimeout(r, 40)); // let the cue paint before a long synchronous build
     }
     try {
-      if (kind === 'tsv') download(name + '.tsv', tsv(), 'text/tab-separated-values');
-      else if (kind === 'csv') download(name + '.csv', K.exp.csv(tsv()), 'text/csv');
+      if (kind === 'tsv') download(name + '.tsv', await tsv(), 'text/tab-separated-values');
+      else if (kind === 'csv') download(name + '.csv', K.exp.csv(await tsv()), 'text/csv');
       else {
         const f = K.exp.finish(K.exp.apply(make()));
         if (kind === 'svg') download(name + '.svg', f.svg, 'image/svg+xml');

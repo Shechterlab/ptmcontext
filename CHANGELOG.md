@@ -1,5 +1,5 @@
 ## Unreleased
-- Downloads: every TSV names its protein by gene and UniProt accession and gives the UniProt position of a site; numbers use a plain minus sign; links in a table (papers, PDB, ClinVar) have a column of their own.
+- Downloads: every TSV names its protein by gene and UniProt accession and gives the UniProt position of a site; numbers use a plain minus sign; links in a table (papers, PDB, ClinVar) have a column of their own. Partners outside the dataset have their full protein name (read from `data/names.json` when a table is downloaded), and an evidence grid of a longer selection says how many of its sites it lists.
 - Downloads: "Proteins at the sites" is one row per site and record, with the partner's name, accession, species and class, the method, the source and its ID, and the paper. Protein partners, complexes, predicted complexes, PDB entries, interfaces, other modifications, protein classes, disease associations, cell maps and inhibitor and knockout tables also hold every row with its identifiers and numbers.
 - Downloads: the files of the Interactions page are named by their table's title, and "Show all rows" saves all rows.
 - Mutations on a protein page: a source with no change at the residues counted has no empty chart with a Download that gives nothing.

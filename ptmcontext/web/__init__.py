@@ -1881,11 +1881,19 @@ def build(site_path: str | Path, out_root: str | Path | None = None, log=print, 
     data['light_pages'] = light
     # the current gene symbols of the snapshot's proteins without a mark: a name that is one is that protein's, never another's alias
     data.pop('absent_genes', None)
+    data.pop('names_file', None)
     if listing and fasta.exists():
         from ..snapshot import parse_fasta_headers as _heads
 
         on = {r[0] for r in listing}
-        data['absent_genes'] = sorted({h['gene'] for a, h in _heads(fasta).items() if h['gene'] and a not in on})
+        heads = {a: h for a, h in _heads(fasta).items() if a not in on}
+        data['absent_genes'] = sorted({h['gene'] for h in heads.values() if h['gene']})
+        # their full names, read when a table is downloaded (kit-tsv.js)
+        data['names_file'] = 'data/names.json'
+        (out / 'data').mkdir(parents=True, exist_ok=True)
+        (out / data['names_file']).write_text(
+            json.dumps({a: h['name'] for a, h in heads.items() if h['name']}, separators=(',', ':'))
+        )
     # the mutation propensity (website.propensity): per-protein files read when a card opens, and the frequency and oncoprint files
     data.pop('propensity', None)
     if listing and (web.get('propensity') or None):
