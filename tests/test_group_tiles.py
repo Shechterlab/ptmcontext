@@ -128,3 +128,37 @@ def test_protein_pills_name_up_to_fifteen_proteins_then_twelve_and_a_more_link(n
     pills = re.search(r'<div class="ppills">(.*?)</div>', html, re.S).group(1)
     assert len(re.findall(r'href="#protein[^"]*">G\d+', pills)) == named
     assert re.findall(r'>\+(\d+) more<', pills) == ([str(more)] if more else [])
+
+
+def test_a_grouped_tables_download_holds_that_groups_rows_under_its_heading():
+    columns = [{'name': 'kind', 'label': 'Kind', 'values': {'a': 'Alpha', 'b': 'Beta'}}, {'name': 'v', 'label': 'V'}]
+    block = {'kind': 'table', 'table': 't', 'title': 'All kinds', 'group_by': 'kind'}
+    section = {'id': 's', 'title': 'S', 'blocks': [block]}
+    page = {'id': 'interactions', 'tab': 'Interactions', 'title': 'T', 'groups': [{'name': 'G', 'sections': [section]}]}
+    data = {
+        'site': {'id': 'x'},
+        'proteins': [['P0', 'G0'], ['P1', 'G1'], ['P2', 'G2']],
+        'run': {},
+        'analyses': [],
+        'rows': [],
+        'page_tables': {'t': {'n': 3, 'key': 'protein', 'columns': columns}},
+        'pages': [page],
+    }
+    rows = [[0, 'a', 'first'], [1, 'b', 'second'], [2, 'a', 'third']]
+    inline = {'t': {'key': 'protein', 'columns': columns, 'rows': rows}}
+    setup = f"""
+document.getElementById = id => (id === 'page-table-data' ? {{ textContent: {json.dumps(json.dumps(inline))} }} : null);
+const K = {{ D: {json.dumps(data)}, W: {{ mark: 'site', marks: 'sites' }}, A: {{}}, S: {{ view: 'interactions' }}, esc, int: String,
+  cap: t => t, clicks: [], tips: [], tabs: [], views: {{}}, sections: {{}}, paramsIn: [], link: v => '#' + v,
+  preamble: title => '# ' + title + String.fromCharCode(10) }};
+"""
+    body = """
+const table = group => ({ dataset: group == null ? {} : { ixGroup: group }, closest: () => ({ dataset: { ixOpen: 'interactions.s.0' } }) });
+console.log(JSON.stringify([K.tableData.questionTable(table('a')), K.tableData.questionTable(table(null))]));"""
+    one, whole = run_modules([ASSETS / 'kit-interactions.js'], setup, body)
+
+    def last_cells(text):
+        return [x.split('\t')[-1] for x in text.splitlines()[2:]]
+
+    assert one.splitlines()[0] == '# Interactions: Alpha' and last_cells(one) == ['first', 'third']
+    assert whole.splitlines()[0] == '# Interactions: All kinds' and last_cells(whole) == ['first', 'second', 'third']

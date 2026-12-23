@@ -61,7 +61,8 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 def run_modules(files, setup, body):
     """Load the kit modules `files` (in order) with the K object that `setup` defines, run `body`, return what it prints."""
     load = ''.join(f'eval(fs.readFileSync({json.dumps(str(f))}, "utf8"));' for f in files)
-    script = DOM + setup + load + 'window.PTMC_MODULES.forEach(m => m(K));(async () => {' + body + '})();'
+    core = 'K.protName ||= i => K.D.proteins[i][1] || K.D.proteins[i][0];'  # the core's name of a protein (kit.js)
+    script = DOM + setup + core + load + 'window.PTMC_MODULES.forEach(m => m(K));(async () => {' + body + '})();'
     run = subprocess.run(['node'], input=script, capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, run.stderr[-1500:]
     return json.loads(run.stdout)
