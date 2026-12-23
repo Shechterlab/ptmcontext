@@ -1272,7 +1272,7 @@
         : `<span class="cnt">${kfmt(r.a)} / ${kfmt(r.a + r.b)}</span><span class="cnt o">${kfmt(r.c)} / ${kfmt(r.c + r.d)}</span>`) +
       `<svg aria-hidden="true">${marks}</svg><span class="val ${r.dir}"${
         !r.vs && sameWhy(r) ? ` title="${esc(sameWhy(r))}"` : ''
-      }>${r.vs ? `${pcS(share1(r))} <span class="muted">` + `· ${pcS(share2(r))}</span>` : valText(r) + shareSpan(r)}</span>` +
+      }>${r.vs ? `${pcS(share1(r))} <span class="muted">` + `· ${pcS(share2(r))}</span>` : valText(r) + foldSpan(r) + shareSpan(r)}</span>` +
       `<span class="vh">${
         r.vs
           ? `${pcS(share1(r))} of your selection vs ${pcS(share2(r))} of ${esc(vsName())}`
@@ -1733,6 +1733,9 @@
     r && r.a != null && r.a + r.b > 0 && r.c + r.d > 0 && !isSetRow(r)
       ? `${pcD(share1(r))} vs ${pcD(share2Of(r))}`
       : '';
+  // the pooled fold under the odds ratio of a test within each protein
+  const foldSpan = (r) =>
+    r.pooled != null && r.eff != null && !r.vs ? `<span class="sh">fold ${fx(r.pooled)}</span>` : '';
   const shareSpan = (r) =>
     sharePair(r) && !r.vs
       ? `<span class="sh" title="${
@@ -3491,7 +3494,7 @@
     if (!up.length && !dn.length) return '';
     const one = (r, d) =>
       `<article class="tile qtile ${d}"><h4>${d === 'more' ? 'More often' : 'Less often'}: <b>${esc(afterIn(r.label))}</b></h4>` +
-      `<p class="qt-line"><span class="qt-fold">${esc(fx(valOf(r)))}</span> <span class="muted small">q ${esc(fq(r.q))} · n = ${int(r.a)}</span></p></article>`;
+      `<p class="qt-line"><span class="qt-fold">${esc(fx(valOf(r)))}</span> <span class="muted small">${r.pooled != null ? `odds ratio · fold ${esc(fx(r.pooled))} · ` : ''}q ${esc(fq(r.q))} · n = ${int(r.a)}</span></p></article>`;
     return `<div class="tiles q-tiles">${up.map((r) => one(r, 'more')).join('')}${dn.map((r) => one(r, 'less')).join('')}</div>`;
   }
   function focus(aid) {
