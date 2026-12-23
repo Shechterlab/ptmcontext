@@ -56,6 +56,7 @@ const report = {
   dead: [],
   errors: [],
   sampled: [], // pages with more new internal links than --page-links: how many were checked
+  moved: [], // controls listed on a page and not found when it was loaded again: not clicked
   skipped: [], // pages not visited: the --budget ran out
   external: { ok: 0, broken: [], unverified: [] },
   externalUrls: [], // every external address seen: {url, where, text}
@@ -301,7 +302,8 @@ async function visit(ctx, site, label, url, sel, state, out, prog = {}) {
     } else if (/^javascript:/i.test(a.href))
       out.broken.push({ where, href: a.href, text: a.text, why: 'a javascript: link' });
   }
-  // controls
+  // controls: listed on the page as it loads (the links above have moved it to other views)
+  await open(pg, full);
   const controls = await pg.evaluate(CONTROLS);
   const max = sel ? Math.ceil(MAX / 2) : MAX;
   const body = controls.filter((c) => !c.menu),
@@ -313,11 +315,17 @@ async function visit(ctx, site, label, url, sel, state, out, prog = {}) {
   ];
   prog.controls = [0, pick.length];
   for (const c of pick) {
-    out.checked.controls++;
     prog.controls[0]++;
     await open(pg, full);
-    await pg.evaluate(CONTROLS);
-    const loc = pg.locator(`[data-lk="${c.i}"]`).first();
+    // the same control on the new page, by what it says: its place changes when the page draws one more or one less
+    const same = (await pg.evaluate(CONTROLS)).filter((x) => x.text === c.text && x.tag === c.tag && x.data === c.data);
+    if (!same.length) {
+      out.moved.push(`${where}: ${c.tag} “${c.text}”`);
+      continue;
+    }
+    const at = same.reduce((a, x) => (Math.abs(x.i - c.i) < Math.abs(a.i - c.i) ? x : a));
+    out.checked.controls++;
+    const loc = pg.locator(`[data-lk="${at.i}"]`).first();
     const e0 = errs.length;
     const d0 = downloads + popups + state.dialogs;
     try {
@@ -517,6 +525,8 @@ function finish(note) {
     console.error(
       `${report.sampled.length} pages had more new links than --page-links ${PAGE_LINKS}: ${report.sampled.join('; ')}`
     );
+  if (report.moved.length)
+    console.error(`${report.moved.length} controls not found again and not clicked: ${report.moved.join('; ')}`);
   if (report.skipped.length)
     console.error(
       `${report.skipped.length} pages not visited or not finished (--budget ${BUDGET / 60000} minutes, --page-seconds ${PAGE_LIMIT / 1000}): ${report.skipped.join('; ')}`
