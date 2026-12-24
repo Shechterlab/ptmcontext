@@ -1,5 +1,8 @@
 ## Unreleased
 
+- Data: PTM_Pipeline v1.8.0. The sites and the statistics are those of v1.7.0.
+- Mutations: ClinVar conditions are assigned to disease families by the release's rules for ClinVar names, with a new family, Epilepsy and seizures. `tests/test_clinvar_families.py` compares the families with the release's own column.
+
 ## 0.7.0 (2026-12-23)
 
 > Downloads: one row per record, with the gene, UniProt accession, position, source and paper.

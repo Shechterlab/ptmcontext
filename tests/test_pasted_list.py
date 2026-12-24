@@ -124,10 +124,10 @@ def _units(df, set_name, res, sfx):
 
 
 def test_release_site_set_rows(reference_root, tmp_path):
-    sup = Path(reference_root) / 'releases' / 'v1.7.0' / 'supporting'
-    sets = sup / 'site_set_propensity_v1.7.0.tsv'
+    sup = Path(reference_root) / 'releases' / 'v1.8.0' / 'supporting'
+    sets = sup / 'site_set_propensity_v1.8.0.tsv'
     if not sets.exists():
-        pytest.skip('no v1.7.0 release folder')
+        pytest.skip('no v1.8.0 release folder')
     rel = pd.read_csv(sets, sep='\t')
     rel = rel[
         (rel['site_set'] == 'methyllysine') | ((rel['site_set'] == 'methylarginine') & (rel['source'] != 'clinvar'))
@@ -138,7 +138,7 @@ def test_release_site_set_rows(reference_root, tmp_path):
     for _, row in rel.iterrows():
         src = row['source']
         if src not in frames:
-            frames[src] = pd.read_csv(sup / f'site_propensity_{TABLES[src]}_v1.7.0.tsv.gz', sep='\t', low_memory=False)
+            frames[src] = pd.read_csv(sup / f'site_propensity_{TABLES[src]}_v1.8.0.tsv.gz', sep='\t', low_memory=False)
         sfx = '_no_hypermutated' if row['cohort'] == 'no_hypermutated' else ''
         jobs.append((row, _units(frames[src], row['site_set'], row['residue'], sfx)))
     assert jobs

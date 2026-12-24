@@ -6631,7 +6631,7 @@
             },
             "disease_families": {
               "type": "string",
-              "description": "manifest input: the release's disease family rules (PTM_Pipeline scripts/disease_families.py: FAMILY_RULES, ADDITIONAL_FAMILY_RULES, CURATED_OVERRIDES). Read as text for those three tables and never run; each ClinVar condition name gets the family of the first rule it matches"
+              "description": "manifest input: the release's disease family rules (PTM_Pipeline scripts/disease_families.py: CLINVAR_RULES, FAMILY_RULES, ADDITIONAL_FAMILY_RULES, CURATED_OVERRIDES). Read as text for those four tables and never run; each ClinVar condition name gets the family of the first rule it matches"
             },
             "site_sets": {
               "type": "string",

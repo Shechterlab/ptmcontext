@@ -185,10 +185,15 @@ footer:
 license: "Data: CC BY-NC-SA 4.0 (non-commercial, share-alike); PhosphoSitePlus records CC BY-NC-SA 3.0 where used. Each explorer’s Download page gives its terms. For commercial use, contact info@shechterlab.org."
 references:                # lines under the intro: a label with a DOI (and all versions), or text with an optional link
   - {label: Paper, doi: "10.1016/j.chembiol.2026.09.011"}
-  - {label: Data, text: PTM_Pipeline v1.7.0, url: "https://github.com/Shechterlab/PTM_Pipeline/tree/v1.7.0", doi: "10.5281/zenodo.24429699", all_versions: "10.5281/zenodo.22696798"}
+  - {label: Data, text: PTM_Pipeline v1.8.0, url: "https://github.com/Shechterlab/PTM_Pipeline/tree/v1.8.0", doi: "TODO(v1.8.0 DOI)", all_versions: "10.5281/zenodo.22696798"}
 whats_new:             # the data releases' notes, newest first: the landing page shows them under a closed disclosure at its foot, and each site's Help the same
   title: What’s new in each data release
   releases:                # one entry per PTM_Pipeline release: title (the data release, not the website), items, doi
+    - title: PTM_Pipeline v1.8.0 data release (2026-11-23)
+      items:
+        - "ClinVar conditions are assigned to disease families by rules written for ClinVar names, with a new family, Epilepsy and seizures."
+        - "The sites and the statistics are those of v1.7.0."
+      doi: "TODO(v1.8.0 DOI)"
     - title: PTM_Pipeline v1.7.0 data release (2026-11-21)
       items:
         - "Mutation propensity: O/E and q for every tested residue in TCGA, DepMap and gnomAD, and a descriptive O/E for ClinVar."

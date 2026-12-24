@@ -4,7 +4,7 @@ Two versions are named everywhere, each with its label:
 
 - **App: PTMcontext 0.7.0.** The website's software. One number for the kit and for every explorer. There is no separate
   site version. Each explorer's citation file (`sites/<site>.citation.cff`) carries the same `version:`.
-- **Data: PTM_Pipeline v1.7.0 (doi:10.5281/zenodo.24429699).** The data release the explorers read. It is pinned in
+- **Data: PTM_Pipeline v1.8.0 (doi:TODO(v1.8.0 DOI)).** The data release the explorers read. It is pinned in
   `data_pin.json`.
 
 The app version lives in `pyproject.toml`, `ptmcontext/__init__.py`, `CITATION.cff` and every `sites/*.citation.cff`.
@@ -18,7 +18,7 @@ Semantic versioning, `MAJOR.MINOR.PATCH`.
 | Bump | When | Examples |
 |---|---|---|
 | MAJOR | An old link, URL parameter or export column stops working. | A page address is renamed without a redirect. A URL parameter (`ml=`, `mv=`) changes meaning. A column of a TSV download is renamed or removed. |
-| MINOR | A new page or feature, or a newly pinned data release. | The Disease variants page. A new question on an explorer. `data_pin.json` moves from v1.7.0 to v1.8.0. |
+| MINOR | A new page or feature, or a newly pinned data release. | The Disease variants page. A new question on an explorer. `data_pin.json` moves from v1.8.0 to v1.9.0. |
 | PATCH | A fix or a wording change. | A label that overlapped. A typo. A tooltip that said the wrong thing. |
 
 Rules of thumb:

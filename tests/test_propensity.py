@@ -133,7 +133,7 @@ def _toy_propensity(tmp_path):
     # the release's family rules, as a file that must be read and never run
     (data / 'fam_rules.py').write_text(
         'FAMILY_RULES = [("Cancer / neoplasia", r"cancer")]\n'
-        'ADDITIONAL_FAMILY_RULES = [("Eye and ear", r"retina")]\n'
+        'ADDITIONAL_FAMILY_RULES = [("Eye and ear", r"retina")]\nCLINVAR_RULES = []\n'
         'CURATED_OVERRIDES = {"Rare thing": ("Eye and ear", "included", "curated")}\n'
         'raise RuntimeError("the family file was run")\n'
     )
@@ -363,13 +363,15 @@ def test_the_family_rules_are_read_as_text_and_the_release_rule_is_applied(tmp_p
     f = tmp_path / 'rules.py'
     f.write_text(
         'FAMILY_RULES = [("A", r"alpha"), ("B", r"beta")]\nADDITIONAL_FAMILY_RULES = [("C", r"gamma")]\n'
-        'CURATED_OVERRIDES = {"beta alpha": ("C", "included", "x")}\nraise SystemExit("run")\n'
+        'CURATED_OVERRIDES = {"beta alpha": ("C", "included", "x")}\n'
+        'CLINVAR_RULES = [("D", r"delta")]\nraise SystemExit("run")\n'
     )
     rules = DF.read_rules(f)  # the file would stop the interpreter if it were run
     assert DF.family(rules, 'Alpha beta') == 'A'  # the first audited rule wins, case does not matter
     assert DF.family(rules, 'beta alpha') == 'C'  # an override comes first
     assert DF.family(rules, 'a gamma thing') == 'C'  # then the additional rules
     assert DF.family(rules, 'nothing') == DF.UNASSIGNED
+    assert DF.family(rules, 'Alpha delta') == 'D'  # a ClinVar rule comes before every other
     assert DF.condition_names('Alpha| not specified ;See cases;beta ; alpha;;') == ['Alpha', 'beta', 'alpha']
     assert DF.condition_names(None) == [] and DF.condition_names(float('nan')) == []
     f.write_text('FAMILY_RULES = []\n')

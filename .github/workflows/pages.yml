@@ -1,7 +1,7 @@
 # Build every site from its sources and publish them on GitHub Pages, with a landing page. Runs on each push to develop,
 # the working branch the site is served from, and to main (and by hand). Pages' source must be "GitHub Actions", and
 # the github-pages environment must allow develop among its deployment branches. The methylarginine site reads the release's public inputs as data, checked against inputs.json, and
-# must still equal release v1.7.0 (methylarginine data as in v1.4.3). The export audits (text overlap, legends) run in tests.yml, so a deploy does not wait for them.
+# must still equal release v1.8.0 (methylarginine data as in v1.4.3). The export audits (text overlap, legends) run in tests.yml, so a deploy does not wait for them.
 # The published sites (those with website.ci, in its order: tools/ci_plan.py) are built in parallel jobs (one matrix entry each,
 # the slowest about 45 minutes instead of all in a row, about two hours); a last job downloads their websites, assembles them with the landing page (ptmc pages) and uploads the Pages artifact.
 # Where the live site comes from is one repository variable, PAGES_MODE (Settings > Secrets and variables > Actions > Variables).
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: Shechterlab/PTM_Pipeline
-          ref: 07e0e88bba86a7b91c30e166d4cd01cffb9400ef  # PTM_Pipeline, the commit of data_pin.json; actions/checkout needs the full hash. The tag is v1.7.0 (checked by tools/check_data_pin.py); the hash is what is checked out
+          ref: cce7ccbf55bb0271fb8d736d6f5f7fcc53a9d9e5  # PTM_Pipeline, the commit of data_pin.json; actions/checkout needs the full hash. The tag is v1.8.0 (checked by tools/check_data_pin.py); the hash is what is checked out
           path: reference
           sparse-checkout: ${{ needs.plan.outputs.build_files }}
           sparse-checkout-cone-mode: false
@@ -61,7 +61,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e packages/ptmstats -e .
-      # Methylarginine: the release's public inputs as data (v1.7.0). Methyllysine (unlisted on the landing page; in the sites'
+      # Methylarginine: the release's public inputs as data (v1.8.0). Methyllysine (unlisted on the landing page; in the sites'
       # header menu), phosphosites and lysine modifications (listed): release v1.5.0 of PTM_Pipeline, pinned above, with the
       # generic inputs the methylarginine site reads. Those three have no reference release: every statistic is new. The
       # lower-confidence variant is built where the site file says so (website.ci.lower_confidence: methylarginine and methyllysine).
