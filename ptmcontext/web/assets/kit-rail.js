@@ -650,8 +650,13 @@
     }
     const vals = (sd() ? sd().attributes[id] : Object.keys(spec.values || {})).filter((v) => cnt('t:' + id, v) !== 0);
     const order = spec.values ? Object.keys(spec.values) : [];
+    const byName =
+      spec.sort === 'label'
+        ? (x, y) => valueLabel(id, x).localeCompare(valueLabel(id, y), 'en', { numeric: true })
+        : () => 0;
     const sorted = [...vals].sort(
       (x, y) =>
+        byName(x, y) ||
         (order.includes(x) ? order.indexOf(x) : 999) - (order.includes(y) ? order.indexOf(y) : 999) ||
         (cnt('t:' + id, y) || 0) - (cnt('t:' + id, x) || 0)
     );

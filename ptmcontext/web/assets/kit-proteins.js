@@ -699,6 +699,7 @@
           ev.tags?.attribute,
           ...(CC.states || []).map((s) => s.attribute),
           ...(CC.changes || []).map((x) => x.attribute),
+          ...(CC.change_lists || []),
           ...Object.keys(CC.calls?.attributes || {}),
           CC.cite?.attribute,
           CC.records?.groups,
@@ -1556,6 +1557,21 @@
       `</dd></div>`
     );
   }
+  // a list attribute of the site with each value's link, on the page of its protein and in a selection's cards
+  function changeList(c, n) {
+    const s = SPECS[n],
+      sep = s.separator || '; ',
+      ids = s.link ? String(c.attr(n + '.link') || '').split(sep) : [],
+      links = K.sel.data()?.attribute_links?.[n] || {},
+      vals = c.attr(n).split(sep);
+    return K.sel.listHtml(
+      n,
+      vals,
+      vals.map((v, i) => ids[i] || links[v] || ''),
+      c.acc,
+      true
+    );
+  }
   function mutRows(c, ready, button, p, pos) {
     const wait = '<span class="muted">loading…</span>',
       acc = p.acc,
@@ -1571,6 +1587,11 @@
       ((CC.changes || []).length || (CC.change_counts || []).length
         ? row(esc(CL_WORDS.changes), ready ? K.card.changes(c, srcOf) : wait)
         : '') +
+      // the lists that go with the changes (the cell lines that carry one): website.protein.card.change_lists
+      (CC.change_lists || [])
+        .filter((n) => SPECS[n] && c.attr(n))
+        .map((n) => row(esc(SPECS[n].label), changeList(c, n), SPECS[n].help))
+        .join('') +
       ((CC.variant_counts || []).length ? row(esc(CL_WORDS.germline), ready ? K.card.variants(c, srcOf) : wait) : '') +
       // one line: this site's O/E (changes seen over changes expected from its codon) and q in each source
       (K.prop

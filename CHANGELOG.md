@@ -2,6 +2,10 @@
 
 - Data: PTM_Pipeline v1.8.0. The sites and the statistics are those of v1.7.0.
 - Mutations: ClinVar conditions are assigned to disease families by the release's rules for ClinVar names, with a new family, Epilepsy and seizures. `tests/test_clinvar_families.py` compares the families with the release's own column.
+- DepMap cell lines at each site, in all four explorers: a filter by cell line, a column on the Sites page, a row in the site card's Mutations block (methylarginine lists them under Changes) and a column in the Sites download. Each name links to its DepMap page. Methyllysine, lysine and phosphorylation also have the filter "Changed in DepMap cell lines", as methylarginine does.
+- AlphaMissense at each site: the mean score of the 19 substitutions as a column on the Sites page and in the download, and a filter in three ranges (below 0.34, 0.34 to 0.564, 0.564 or more). No statistic uses it.
+- Sites download: `functional_band` (phosphorylation) gives the range in place of a code. Cell lines are separated by `|`, as one name holds a semicolon.
+- Site files: `marks.annotations` joins a table of one row per site (CONTRACTS.md).
 
 ## 0.7.0 (2026-12-23)
 

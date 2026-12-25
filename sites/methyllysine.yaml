@@ -83,6 +83,9 @@ marks:
   exclude:
     - {column: evidence_class, equals: by-similarity}     # in the main view their lysines count as other lysines
   residue_mismatch: error
+  annotations:         # one row per site: DepMap 24Q4 cell lines and AlphaMissense, for the attributes below (no test reads them)
+    - {input: site_annotations_methyllysine, accession: canonical_UniProtAC, position: position,
+       columns: {site_cell_lines: depmap_cell_lines, site_cell_line_ids: depmap_models, am_mean_pathogenicity: am_mean_pathogenicity}}
   attributes:          # what the website keeps for each site: to color, filter and explain it (no test reads these)
     state:
       column: state
@@ -155,6 +158,43 @@ marks:
       separator: ";"
       link: {column: pmids, url: "https://pubmed.ncbi.nlm.nih.gov/{}/"}
       help: The papers the records cite
+    depmap_any:
+      query: depmap_changed
+      column: site_cell_lines
+      present: true
+      compare: false
+      label: Changed in DepMap cell lines
+      kind: category
+      values: {"yes": Changed in a cell line, "no": Not changed}
+      filter: true
+      help: "Whether a DepMap 24Q4 cell line has a missense or stop change at this lysine"
+    depmap_cell_lines:
+      column: site_cell_lines
+      link: {column: site_cell_line_ids, url: "https://depmap.org/portal/cell_line/{}"}
+      compare: false
+      label: DepMap cell lines
+      kind: list
+      separator: "|"
+      control: select
+      sort: label
+      filter: true
+      help: "DepMap 24Q4 cell lines with a missense or stop change at this lysine"
+    alphamissense_mean:
+      column: am_mean_pathogenicity
+      decimals: 3
+      compare: false
+      label: AlphaMissense mean
+      kind: number
+      help: "Mean AlphaMissense score of the 19 substitutions at the site (0 to 1; 0.564 and above is likely pathogenic). Less reliable in disordered regions"
+    alphamissense_band:
+      column: am_mean_pathogenicity
+      bands: [0.34, 0.564]
+      compare: false
+      label: AlphaMissense mean
+      kind: category
+      values: {b0: Below 0.34, b1: 0.34 to 0.564, b2: 0.564 or more, "": No score}
+      filter: true
+      help: "Mean AlphaMissense score of the 19 substitutions at the site, in AlphaMissense's three ranges. Less reliable in disordered regions"
 analyses:              # each: one statistics row per class, pooled (fisher) and within protein (mantel_haenszel); all new: no release to match
   # Interactions: each a question of yes-or-no tests, each against the lysines its evidence could have reached: the
   # residues a structure observed or a model covers. Every candidate counts in the pooled test, and the within-protein
@@ -1747,7 +1787,7 @@ website:                  # the look and words of the website (ptmc web); layout
       method: "Each methyllysine lists the databases and studies that report it (the release's sources column). A database or study's count is the methyllysines it reports."
   filters:                 # the Filters panel: groups in order, from the questions and the sites' attributes
     - {name: Localization, analyses: [cell_region_hpa, cell_region_hcm, cell_region_organelle_ip, hpa_location, cell_hcm_compartment, cell_hcm_domain, cell_organelle_ip, cell_chromatin, condensate_proteome, eclip_rna_apexseq, eclip_gene_tsaseq, eclip_gene_hic]}
-    - {name: Disease associations and mutations, analyses: [disease_family, disease_family_additional, disease_ontology, depmap_dependency, cancer_change, clinvar_plp, gnomad_variant]}
+    - {name: Disease associations and mutations, analyses: [disease_family, disease_family_additional, disease_ontology, depmap_dependency, cancer_change, clinvar_plp, gnomad_variant], attributes: [depmap_any, depmap_cell_lines, alphamissense_band]}
     - {name: Classes and pathways, analyses: [histone, panther_group, panther_class, reactome_top_level], proteins: [marks]}
     - {name: Interaction evidence, analyses: [pdb_interface, predicted_interface, intact, complex], keys: ["b:class", "b:gene", "b:score"]}
     - {name: RNA and DNA, analyses: [pdb_interface_na, go_binding, binding_protein, crosslink, sequence_proximity]}
@@ -1766,6 +1806,7 @@ website:                  # the look and words of the website (ptmc web); layout
       - title: PTM_Pipeline v1.8.0 data release (2026-11-23)
         items:
         - "ClinVar conditions are assigned to disease families by rules written for ClinVar names, with a new family, Epilepsy and seizures."
+        - "For each site: its DepMap 24Q4 cell lines with a missense or stop change, and its mean AlphaMissense score."
         - "The sites and the statistics are those of v1.7.0."
         doi: "TODO(v1.8.0 DOI)"
       - title: PTM_Pipeline v1.7.0 data release (2026-11-21)
@@ -2140,6 +2181,8 @@ website:                  # the look and words of the website (ptmc web); layout
       - {id: struct, label: Structural context, analyses: [structure_context], hide: sm}
       - {id: cl, label: Cell line (Berryhill), attribute: berryhill_cell_lines, hide: sm}
       - {id: tcga, label: Changes in cancers, menu: "Changes in tumors (TCGA) and cell lines (DepMap)", show: [changes], hide: sm}
+      - {id: lines, label: DepMap cell lines, attribute: depmap_cell_lines, hide: sm}
+      - {id: am, label: AlphaMissense mean, attribute: alphamissense_mean, hide: sm}
   # Mutation propensity (CONTRACTS.md, "Mutation propensity"): for every candidate residue, the changes seen in each source against
   # the changes its codon predicts (PTM_Pipeline v1.8.0 supporting tables, joined on accession and position). It draws the lollipops
   # on the protein cards, the line on the site card and the Mutations page (ranked sites, tumors, inherited disease and the waterfall).
@@ -2366,6 +2409,8 @@ website:                  # the look and words of the website (ptmc web); layout
       - {analysis: condensate_proteome, best: true, label: "CD-CODE condensates, with {class}", kind: Condensates, glyph: drops, opens: p-kinds}
       - {analysis: disease_ontology, branches: true, label: Disease Ontology branches, kind: Disease, glyph: cross, opens: p-kinds, hide_in: cards}
     card:                  # the site card: its blocks, each reading a table above (a block without its data is absent)
+      change_lists: [depmap_cell_lines]   # in the Mutations block, under the counts
+      hide: [alphamissense_mean, alphamissense_band]   # the AlphaFold row gives the mean
       labels: {changes: In cancers}   # the first row of the Mutations block, as in the methylarginine explorer
       blocks: [interactions, rna, variants, experiments, site, records, questions]   # under the summary, first to last: interactions, RNA and DNA contact, mutations, experiments, position, sources, other attributes
       open: [interactions, rna, variants, experiments, site, records]   # these start open when the site has something to show in them (an empty one stays closed and says none recorded); Other attributes always starts closed; ?open=sc-variants and ?open=sc-interactions open and scroll to their block

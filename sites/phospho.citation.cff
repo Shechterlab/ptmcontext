@@ -189,6 +189,14 @@ references:   # the data sources: cited with every export
     year: 2024
     doi: "10.25452/figshare.plus.27993248"
   - type: article
+    authors: [{family-names: Cheng, given-names: J}, {family-names: Novati, given-names: G}, {family-names: Pan, given-names: J}, {name: "et al."}]
+    title: "Accurate proteome-wide missense variant effect prediction with AlphaMissense"
+    journal: "Science"
+    volume: 381
+    start: eadg7492
+    year: 2023
+    doi: "10.1126/science.adg7492"
+  - type: article
     authors: [{family-names: Tsherniak, given-names: A}, {family-names: Vazquez, given-names: F}, {family-names: Montgomery, given-names: PG}, {name: "et al."}]
     title: "Defining a Cancer Dependency Map"
     journal: "Cell"

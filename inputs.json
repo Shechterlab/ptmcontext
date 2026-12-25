@@ -1963,6 +1963,15 @@
       "licence": "MIT (the PTM_Pipeline repository)",
       "role": "input",
       "note": "The release's disease family rules for its DisGeNET families (CLINVAR_RULES, FAMILY_RULES, ADDITIONAL_FAMILY_RULES, CURATED_OVERRIDES). Read as text for those four tables and never run: the Disease variants page's inherited view gives each ClinVar condition name the family of the first rule it matches. This repository checks the bytes."
+    },
+    "site_annotations_methylarginine": {
+      "file": "releases/v1.8.0/supporting/site_annotations_methylarginine_v1.8.0.tsv",
+      "md5": "13736573441371e33cd5b7c9b357226c",
+      "source": "https://github.com/Shechterlab/PTM_Pipeline/blob/cce7ccbf55bb0271fb8d736d6f5f7fcc53a9d9e5/releases/v1.8.0/supporting/site_annotations_methylarginine_v1.8.0.tsv",
+      "version": "PTM_Pipeline v1.8.0; DepMap Public 24Q4; AlphaMissense (Cheng et al. 2023); UniProt 2026_03 canonical sequences",
+      "licence": "CC BY-NC-SA 4.0 (the release); DepMap 24Q4 CC BY 4.0; AlphaMissense predictions CC BY 4.0 (Zenodo record)",
+      "role": "input",
+      "note": "One row per site (11,632): the DepMap 24Q4 cell lines with a missense or stop change at it (count, names, model IDs) and AlphaMissense's mean and highest score over the residue's 19 substitutions, with how many of them it classes pathogenic. From the PTM_Pipeline v1.8.0 release folder; this repository checks the bytes. Cheng et al., Science 381:eadg7492 (2023), doi:10.1126/science.adg7492; predictions doi:10.5281/zenodo.10813168; DepMap, Broad (2024), doi:10.25452/figshare.plus.27993248."
     }
   }
 }

@@ -93,6 +93,9 @@ marks:
   left_out:            # sites held back: counted on neither side (none of v1.8.0's sites carries this flag; the
     - {column: flags, contains: one_sided_window}   # release keeps them in a separate table)
   residue_mismatch: error
+  annotations:         # one row per site: DepMap 24Q4 cell lines and AlphaMissense, for the attributes below (no test reads them)
+    - {input: site_annotations_methylarginine, accession: canonical_UniProtAC, position: position,
+       columns: {site_cell_lines: depmap_cell_lines, site_cell_line_ids: depmap_models, am_mean_pathogenicity: am_mean_pathogenicity}}
   attributes:          # what the website keeps for each site: to color, filter and explain it (no test reads these)
     state:
       column: methyl_state
@@ -380,6 +383,33 @@ marks:
         not_a_protein: A partner that is not a protein
         self: Another copy of the same protein
         predicted: A predicted complex only
+    depmap_cell_lines:
+      column: site_cell_lines
+      link: {column: site_cell_line_ids, url: "https://depmap.org/portal/cell_line/{}"}
+      compare: false
+      label: DepMap cell lines
+      kind: list
+      separator: "|"
+      control: select
+      sort: label
+      filter: true
+      help: "DepMap 24Q4 cell lines with a missense or stop change at this arginine"
+    alphamissense_mean:
+      column: am_mean_pathogenicity
+      decimals: 3
+      compare: false
+      label: AlphaMissense mean
+      kind: number
+      help: "Mean AlphaMissense score of the 19 substitutions at the site (0 to 1; 0.564 and above is likely pathogenic). Less reliable in disordered regions"
+    alphamissense_band:
+      column: am_mean_pathogenicity
+      bands: [0.34, 0.564]
+      compare: false
+      label: AlphaMissense mean
+      kind: category
+      values: {b0: Below 0.34, b1: 0.34 to 0.564, b2: 0.564 or more, "": No score}
+      filter: true
+      help: "Mean AlphaMissense score of the 19 substitutions at the site, in AlphaMissense's three ranges. Less reliable in disordered regions"
   tables:              # several rows per site, for the website's count questions (no test reads these): each row names
                        # its site by the marks table's site_id (CONTRACTS.md, Per-mark tables)
     maron_inhibitors:  # each site, methyl-IP antibody and inhibitor of Maron et al. 2021 Table S3
@@ -1940,7 +1970,7 @@ website:                  # the look and words of the website (ptmc web); layout
         - {name: "PRMT5 knockdown, HEK293", note: "Li WJ et al. 2021 · published call; decreased sites only", kind: knockdown, listed: true, attribute: perturbation, value: prmt5_kd_hek293, table: writer_perturbations, where: {perturbation: prmt5_kd_hek293}, change: log2_treated_over_control}
   filters:                 # the Filters panel: groups in order, from the questions and the sites' attributes
     - {name: Localization, analyses: [cell_region_hpa, cell_region_hcm, cell_region_organelle_ip, hpa_location, cell_hcm_compartment, cell_hcm_domain, cell_organelle_ip, cell_chromatin]}
-    - {name: Disease associations and mutations, analyses: [disease_family, disease_family_additional, disease_ontology, depmap_dependency, cancer_change, clinvar_plp, gnomad_variant], attributes: [tcga_any, depmap_any]}
+    - {name: Disease associations and mutations, analyses: [disease_family, disease_family_additional, disease_ontology, depmap_dependency, cancer_change, clinvar_plp, gnomad_variant], attributes: [tcga_any, depmap_any, depmap_cell_lines, alphamissense_band]}
     - {name: Classes and pathways, analyses: [panther_group, panther_class, condensate_proteome, reactome_top_level], proteins: [marks, arg_enrichment_q]}
     - {name: "PRMT inhibitors, knockouts and knockdowns", heading: Enzymes and readers, attributes: [gsk591, ms023, perturbation]}
     - {name: Interaction evidence, attributes: [interaction, evidence, nucleic_acid, nucleic_acid_type, partner_class], keys: ["o:residues", "b:class", "b:gene", "b:score"], proteins: [go_rna, go_dna]}
@@ -1960,6 +1990,7 @@ website:                  # the look and words of the website (ptmc web); layout
       - title: PTM_Pipeline v1.8.0 data release (2026-11-23)
         items:
         - "ClinVar conditions are assigned to disease families by rules written for ClinVar names, with a new family, Epilepsy and seizures."
+        - "For each site: its DepMap 24Q4 cell lines with a missense or stop change, and its mean AlphaMissense score."
         - "The sites and the statistics are those of v1.7.0."
         doi: "TODO(v1.8.0 DOI)"
       - title: PTM_Pipeline v1.7.0 data release (2026-11-21)
@@ -2342,6 +2373,8 @@ website:                  # the look and words of the website (ptmc web); layout
       - {id: dom, label: Nearest domain, show: [nearest_domain], hide: sm}
       - {id: struct, label: Structural context, analyses: [structure_context], hide: sm}
       - {id: tcga, label: Changed in tumors (TCGA), attribute: tcga_any, hide: sm}
+      - {id: lines, label: DepMap cell lines, attribute: depmap_cell_lines, hide: sm}
+      - {id: am, label: AlphaMissense mean, attribute: alphamissense_mean, hide: sm}
     download:              # the explorer's 54 columns where the release has them, and its own additions
       - {name: gene, value: gene}
       - {name: uniprot_accession, value: accession}
@@ -2381,6 +2414,9 @@ website:                  # the look and words of the website (ptmc web); layout
       - {name: references, attribute: studies, lookup: citation}
       - {name: reported_by_doi, attribute: studies, links: true}
       - {name: interaction_status, attribute: interaction}
+      - {name: depmap_cell_lines, attribute: depmap_cell_lines}
+      - {name: depmap_model_ids, attribute: depmap_cell_lines, links: true}
+      - {name: alphamissense_mean, attribute: alphamissense_mean}
       - {name: interaction_evidence, attribute: evidence}
       - {name: pdb_interface_partners, table: interactions, kinds: [pdb_protein], field: partner}
       - {name: pdb_interface_entries, table: interactions, kinds: [pdb_protein, pdb_rna, pdb_dna, pdb_self], field: ids}
@@ -2860,7 +2896,7 @@ website:                  # the look and words of the website (ptmc web); layout
       blocks: [interactions, rna, variants, experiments, site, records, questions]   # under the summary, first to last: interactions, RNA and DNA contact, mutations, experiments, position, sources, other attributes
       open: [interactions, rna, variants, experiments, site, records]   # these start open when the site has something to show in them (an empty one stays closed and says none recorded); Other attributes always starts closed; ?open=sc-variants and ?open=sc-interactions open and scroll to their block
       labels: {states: Methylation state, calls: PRMT inhibitors, knockouts and knockdowns, changes: In cancers, reported: Reported by}
-      hide: [perturbation, nucleic_acid, nucleic_acid_type, n_studies, partner_class]   # attributes the blocks show in full (calls, bound sequences; the study count the Reported by list gives; the partner classes the Writer and reader block gives)
+      hide: [depmap_cell_lines, alphamissense_mean, alphamissense_band, perturbation, nucleic_acid, nucleic_acid_type, n_studies, partner_class]   # attributes the blocks show in full (calls, bound sequences; the study count the Reported by list gives; the partner classes the Writer and reader block gives)
       hide_questions: [cancer_change]        # questions whose row repeats a block (the changes in cancers, under Variants)
       primary_questions: [motif, disorder, domain_class, idr_charge]    # the question rows shown at once; the rest are behind "All site features"
       merge:                                 # the same question asked at several windows: one row, equal answers once

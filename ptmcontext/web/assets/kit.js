@@ -283,7 +283,7 @@
   // the marks' attributes as questions, for comparing marks with marks (id '@<name>'); never tested against other
   // residues, so not among the site's analyses. Those the site file marks provenance say how the marks were found.
   const ATTRQ = Object.entries(D.attribute_specs || {})
-    .filter(([, s]) => ['category', 'list', 'number'].includes(s.kind))
+    .filter(([, s]) => ['category', 'list', 'number'].includes(s.kind) && s.compare !== false)
     .map(([n, s]) => ({
       id: '@' + n,
       kind: 'attribute',

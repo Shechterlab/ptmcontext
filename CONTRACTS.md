@@ -397,6 +397,15 @@ that lacks the column. One site file then serves a table before and after a colu
 (`yes` or `no`: "changed in tumors" over a column of changes); `pair_with` names a second list column in step with the
 first, and each value becomes `<value>:<its partner>` (a perturbation and its call; lists of different lengths are an
 error). A mark on several rows takes the first kept row's values.
+`decimals: n` keeps a number to n decimals (its bands read the table's own number); `sort: label` lists a drop-down's values
+by name instead of by count; `compare: false` keeps the attribute out of the questions that compare a selection with the
+other marks.
+
+`marks.annotations` (optional) joins tables of one row per residue to the marks table for `marks.attributes` to read:
+`[{input, accession, position, columns: {<name in the marks table>: <name in this table>}}]`. A mark the table lacks has
+empty cells; a residue on two rows, or a name the marks table already has, is an error. No test reads these columns.
+`website.protein.card.change_lists: [<list attribute>, ...]` shows such a list (the cell lines that carry a change) in the
+site card's Mutations block.
 
 `presence_only: [value, ...]` on an attribute names values of it (the RBDmap fragment and pCLAP peptide codes, say) whose
 peptides, fragments and extents may not be published. The website keeps the flag at each mark, with its label from

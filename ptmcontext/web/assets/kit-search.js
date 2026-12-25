@@ -207,10 +207,15 @@
         .slice(0, 2)
         .forEach(([s, lab]) => row(lab, a.title, [(sets ? 'p:' : 'a:') + a.id, [s]]));
     });
+    // a list the site file does not spell out (cell lines): its values are their own names, once the selection data is in
+    const namesOf = (k, s) =>
+      s.control === 'select'
+        ? Object.fromEntries((K.sel.data()?.attributes[k] || []).filter(Boolean).map((v) => [v, v]))
+        : {};
     Object.entries(SPECS)
       .filter(([, s]) => s.filter)
       .forEach(([k, s]) =>
-        Object.entries(s.flag ? {} : s.values || {})
+        Object.entries(s.flag ? {} : s.values || namesOf(k, s))
           .filter(([v, l]) => has(l) || has(v))
           .slice(0, 2)
           .forEach(([v, l]) => row(l || v, s.label, ['t:' + k, [v]]))

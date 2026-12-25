@@ -825,13 +825,15 @@
     { name: 'position', value: 'position' },
     { name: 'window_15', value: 'window' },
     ...D.analyses.filter((a) => a.kind !== 'protein_sets').map((a) => ({ name: a.id, analysis: a.id })),
-    ...Object.keys(SPECS).map((n) => ({ name: n, attribute: n })),
+    ...Object.keys(SPECS).map((n) => ({ name: n, attribute: n, labels: !!SPECS[n].bands })),
     ...(D.protein_view?.card?.role_labels?.writer
       ? [{ name: D.protein_view.card.role_labels.writer.toLowerCase(), writer: true }]
       : []),
   ];
   const dlTables = () => DL.some((c) => c.table || c.writer);
   const WRITER_LOAD_MAX = 100; // proteins whose UniProt entries a download reads for its writers; more: the records' writers only
+  // a list's values in one cell: joined with ";", or with the table's own separator when that is another sign (a value may hold a ";")
+  const dlJoin = (n) => ((SPECS[n]?.separator || ';').includes(';') ? ';' : SPECS[n].separator);
   function dlValue(c, m) {
     if (m.lc) {
       const p = m.lc.p;
@@ -851,7 +853,7 @@
       if (c.attribute)
         return lcVals(m, c.attribute)
           .map((v) => (c.labels ? short(c.attribute, v) : v))
-          .join(';');
+          .join(dlJoin(c.attribute));
       return '';
     }
     const p = pr(m[0]);
@@ -878,14 +880,14 @@
       const vs = vals(m, c.attribute).filter((v) => v !== '');
       if (c.links) {
         const l = META().attribute_links?.[c.attribute] || {};
-        return vs.map((v) => l[v] || '').join(';');
+        return vs.map((v) => l[v] || '').join(dlJoin(c.attribute));
       }
       if (c.lookup) {
         const ct = CC.cite,
           lk = D.lookups?.[c.table_lookup || ct?.lookup] || {};
         return vs.map((v) => (lk[v] || {})[c.lookup] || '').join(';');
       }
-      return vs.map((v) => (c.labels ? short(c.attribute, v) : v)).join(';');
+      return vs.map((v) => (c.labels ? short(c.attribute, v) : v)).join(dlJoin(c.attribute));
     }
     if (c.analysis)
       return K.tables

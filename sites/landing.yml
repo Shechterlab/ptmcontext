@@ -192,6 +192,7 @@ whats_new:             # the data releases' notes, newest first: the landing pag
     - title: PTM_Pipeline v1.8.0 data release (2026-11-23)
       items:
         - "ClinVar conditions are assigned to disease families by rules written for ClinVar names, with a new family, Epilepsy and seizures."
+        - "For each site: its DepMap 24Q4 cell lines with a missense or stop change, and its mean AlphaMissense score."
         - "The sites and the statistics are those of v1.7.0."
       doi: "TODO(v1.8.0 DOI)"
     - title: PTM_Pipeline v1.7.0 data release (2026-11-21)

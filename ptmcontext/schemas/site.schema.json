@@ -139,6 +139,40 @@
           ],
           "description": "a mark that is not on one of the profile's residues of the snapshot"
         },
+        "annotations": {
+          "type": "array",
+          "description": "tables of one row per residue whose columns join the marks table on accession and position, for marks.attributes to read (empty where a table has no row). No test reads them, and no mark is added or left out",
+          "items": {
+            "type": "object",
+            "required": [
+              "input",
+              "accession",
+              "position",
+              "columns"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "input": {
+                "type": "string",
+                "description": "manifest name of the table"
+              },
+              "accession": {
+                "type": "string"
+              },
+              "position": {
+                "type": "string"
+              },
+              "columns": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "the columns to join, {<name in the marks table>: <name in this table>}; none may be a column of the marks table"
+              }
+            }
+          }
+        },
         "attributes": {
           "type": "object",
           "description": "columns of the marks table the website keeps for each mark: to color sites, filter them and show where they come from. Never used by a test.",
@@ -175,6 +209,22 @@
                   "type": "string"
                 },
                 "description": "value -> its label on the page, in the order shown"
+              },
+              "decimals": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "number: the decimals kept"
+              },
+              "compare": {
+                "type": "boolean",
+                "description": "false: not among the questions that compare a selection with the other marks (a score, a list with hundreds of values)"
+              },
+              "sort": {
+                "enum": [
+                  "count",
+                  "label"
+                ],
+                "description": "filter: the values of a drop-down list by how many marks have them (default) or by their names"
               },
               "bands": {
                 "type": "array",

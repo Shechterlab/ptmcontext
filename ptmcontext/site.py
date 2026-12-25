@@ -269,7 +269,31 @@ def read_marks_table(site: dict, paths: dict) -> tuple[pd.DataFrame, dict]:
         table = pd.concat(
             [table, extra[keep], extra[aside].assign(**{LEFT_OUT_COLUMN: 'yes'})], ignore_index=True
         ).fillna('')
+    for ann in site['marks'].get('annotations') or []:
+        table = annotate_marks(site['marks'], table, read(ann['input']), ann)
     return table, added
+
+
+def annotate_marks(spec: dict, table: pd.DataFrame, extra: pd.DataFrame, ann: dict) -> pd.DataFrame:
+    """The marks table with the columns of a table of one row per residue (marks.annotations), joined on accession and
+    position; empty where that table has no row. The marks and their order stay as they are."""
+    cols, name = ann['columns'], ann['input']  # the column's name in the marks table: its name in this one
+    missing = [c for c in [ann['accession'], ann['position'], *cols.values()] if c not in extra.columns]
+    if missing:
+        raise ValueError(f'marks.annotations: {name} has no column {missing}')
+    clash = [c for c in cols if c in table.columns]
+    if clash:
+        raise ValueError(f'marks.annotations: the marks table already has a column {clash} (from {name})')
+
+    def key(t, accession, position):
+        pos = pd.to_numeric(t[position], errors='coerce').fillna(-1).astype(int).astype(str)
+        return t[accession].astype(str).str.strip() + ':' + pos
+
+    right = extra.set_index(key(extra, ann['accession'], ann['position']))
+    if right.index.has_duplicates:
+        raise ValueError(f'marks.annotations: {name} has more than one row for a residue')
+    at = key(table, spec['accession'], spec['position'])
+    return table.assign(**{c: at.map(right[col]).fillna('').to_numpy() for c, col in cols.items()})
 
 
 LEFT_OUT_COLUMN = '__left_out_by_add__'
@@ -578,6 +602,8 @@ def mark_attribute_problems(site: dict, root: str | Path) -> list[str]:
         if not extra.is_file():
             return []  # a table of the marks is missing: its columns are not known
         have |= set(pd.read_csv(extra, sep='\t', nrows=0).columns) | set(add.get('set') or {})
+    for ann in site['marks'].get('annotations') or []:
+        have |= set(ann['columns'])
     out = []
     for name, a in attrs.items():
         named = [a['column'], (a.get('link') or {}).get('column'), a.get('pair_with')]
@@ -1195,8 +1221,9 @@ def card_problems(site: dict) -> list[str]:
             out.append(f'website.protein.{where}: no attribute {name!r} in marks.attributes')
 
     card = prot.get('card') or {}
-    for a in card.get('hide') or []:
-        attr('card.hide', a)
+    for key in ('hide', 'change_lists'):
+        for a in card.get(key) or []:
+            attr(f'card.{key}', a)
     for key in ('hide_questions', 'primary_questions'):
         for a in card.get(key) or []:
             if a not in ids:
@@ -1794,6 +1821,9 @@ def mark_attributes(spec: dict, table: pd.DataFrame, marked: pd.DataFrame, rows:
             cuts = sorted(float(x) for x in a['bands'])
             num = pd.to_numeric(t[out], errors='coerce')
             t[out] = ['' if pd.isna(x) else f'b{sum(x >= c for c in cuts)}' for x in num]
+        elif a.get('decimals') is not None:  # a number kept to so many decimals (the bands read the table's own)
+            num = pd.to_numeric(t[out], errors='coerce')
+            t[out] = ['' if pd.isna(x) else f'{x:.{a["decimals"]}f}' for x in num]
         elif out in paired:  # two lists in step: each value is "<value>:<its partner>"
             sep = a.get('separator', '; ')
             t[out] = [
