@@ -2896,7 +2896,8 @@ website:                  # the look and words of the website (ptmc web); layout
       blocks: [interactions, rna, variants, experiments, site, records, questions]   # under the summary, first to last: interactions, RNA and DNA contact, mutations, experiments, position, sources, other attributes
       open: [interactions, rna, variants, experiments, site, records]   # these start open when the site has something to show in them (an empty one stays closed and says none recorded); Other attributes always starts closed; ?open=sc-variants and ?open=sc-interactions open and scroll to their block
       labels: {states: Methylation state, calls: PRMT inhibitors, knockouts and knockdowns, changes: In cancers, reported: Reported by}
-      hide: [depmap_cell_lines, alphamissense_mean, alphamissense_band, perturbation, nucleic_acid, nucleic_acid_type, n_studies, partner_class]   # attributes the blocks show in full (calls, bound sequences; the study count the Reported by list gives; the partner classes the Writer and reader block gives)
+      change_lists: [depmap_cell_lines]   # in the Mutations block, under the counts
+      hide: [alphamissense_mean, alphamissense_band, perturbation, nucleic_acid, nucleic_acid_type, n_studies, partner_class]   # attributes the blocks show in full (calls, bound sequences; the study count the Reported by list gives; the partner classes the Writer and reader block gives)
       hide_questions: [cancer_change]        # questions whose row repeats a block (the changes in cancers, under Variants)
       primary_questions: [motif, disorder, domain_class, idr_charge]    # the question rows shown at once; the rest are behind "All site features"
       merge:                                 # the same question asked at several windows: one row, equal answers once

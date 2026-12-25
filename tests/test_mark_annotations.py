@@ -57,6 +57,7 @@ def test_every_explorer_has_the_columns_and_filters(name):
     new = ['depmap_cell_lines', 'alphamissense_mean', 'alphamissense_band']
     assert all(attrs[n]['compare'] is False for n in new)  # shown and filtered, never a question of their own
     assert set(web['sites']['table'][i].get('attribute') for i in range(len(web['sites']['table']))) >= set(new[:2])
+    assert web['protein']['card']['change_lists'] == ['depmap_cell_lines']
     held = {a for g in web['filters'] for a in g.get('attributes', [])}
     assert held >= {'depmap_any', 'depmap_cell_lines', 'alphamissense_band'}
     manifest = json.loads((ROOT / site.get('manifest', 'inputs.json')).read_text())
